@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Audit implicit states, transition authority, asynchronous interleavings and ownership before prescribing another guard or test. Separate repeated internal validation from controls that protect independent trust or failure boundaries.
 - Add an optional finite state-map/evidence checker and guidance for bounded everystate model checks and trace conformance. A model result is distinct from a reachable implementation witness.
 - Correct the Python nonempty-container example to snapshot its input; a frozen wrapper alone does not stop mutation through a caller's list alias. Remove claims that sampled property tests prove an invariant or justify broad test deletion.
+- Replace the duplicate Git-only Markdown installation rule with the canonical package-boundary checker. Validate registry shape against its published JSON Schema, replacing the separate handwritten shape validator and token-presence probe; development requirements now include `jsonschema`.
 
 ### Improved (portfolio audit follow-up, 2026-11-27)
 - Larger-suite audits distinguish inventoried, selected, read and executed scope; whole-layer removal still needs complete contract accounting and keeper review.

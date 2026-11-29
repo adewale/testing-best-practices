@@ -251,6 +251,8 @@ testing-best-practices-workspace/   # Historical eval results by iteration
 
 ## Development
 
+Install `skill-development/evals/requirements.txt` before running the development gates. Registry shape comes from the published JSON Schema, evaluated by `jsonschema`; fixture ownership and suite coverage add semantic checks. The prompt runner and installed state-map tool remain stdlib-only.
+
 Run all local checks before proposing skill changes:
 
 ```bash

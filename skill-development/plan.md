@@ -1,5 +1,9 @@
 # Implementation Plan
 
+## 2026-11-29 validation amendment
+
+The historical stdlib-only shape validator below has been replaced by the published JSON Schema and `jsonschema` from the development requirements. Fixture ownership and coverage remain semantic checks. The prompt runner, package-boundary checker and installed state-map helper remain stdlib-only. This change removes a second shape policy that admitted a registry its declared schema rejected.
+
 ## Continuation update
 - G1/G2 static gates now pass: `scripts/static-audit.py` reports P0=0/P1=0.
 - Eval suite now has 27 evals and passes `scripts/score-evals.py` core coverage checks for Python, Go, TypeScript, and Rust.

@@ -31,6 +31,7 @@ COMMANDS = [
     [sys.executable, "scripts/test-gtb-output-adapter.py"],
     [sys.executable, "scripts/test-run-prompt-evals.py"],
     [sys.executable, "scripts/test-state-map.py"],
+    [sys.executable, "../research/state-machine-audit/check-package-boundary.py"],
     [sys.executable, "scripts/run-mini-repos.py"],
     [sys.executable, "scripts/test-untrusted-oracles.py"],
     ["node", "scripts/test-exhaustive-example.mjs"],

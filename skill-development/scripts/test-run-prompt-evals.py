@@ -297,7 +297,7 @@ def check_registry_enrollment() -> None:
         data = json.loads(MODULE.EVALS.read_text())
         target = next(ev for ev in data["evals"] if ev["id"] == E75)
         for name, expected in [(E75_FIXTURE.name, ""), (None, "has no registry declaration"),
-                               ("e08-deterministic-time", "duplicate oracle_fixture"), ("../fixtures", "directory name")]:
+                               ("e08-deterministic-time", "duplicate oracle_fixture"), ("../fixtures", "oracle_fixture")]:
             target["oracle_fixture"] = name
             registry.write_text(json.dumps(data))
             proc = subprocess.run([sys.executable, str(scorer), "--evals", str(registry)], capture_output=True, text=True)
@@ -306,7 +306,7 @@ def check_registry_enrollment() -> None:
         del target["oracle_fixture"]
         registry.write_text(json.dumps(data))
         proc = subprocess.run([sys.executable, str(scorer), "--evals", str(registry)], capture_output=True, text=True)
-        assert proc.returncode == 1 and "missing oracle_fixture" in proc.stderr
+        assert proc.returncode == 1 and "oracle_fixture" in proc.stderr
         with patch.object(MODULE, "EVALS", registry), patch.object(sys, "argv", [str(SCRIPT), "--eval", E75]), \
                 redirect_stderr(StringIO()) as error:
             assert MODULE.main() == 2
