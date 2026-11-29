@@ -34,3 +34,20 @@ The first receipts identify the initial implementation. After the subsequent dec
 A separate four-pair follow-up uses checkpoint `f89e42e7` as its baseline. That reader admitted raw `H=4.0000000000000001` as 4 and raw `H=2.9999999999999999` as a passing 3. The revised decoder refuses numbers it cannot round-trip before constructing a bounded score. Both become provisional with exit 1. A legitimate fractional 3.5 still completes with exit 0, and 2.9 remains a completed failing grade with exit 1. The rule preserves numeric meaning rather than requiring identical spelling; trailing zeroes do not change a value.
 
 [Four paired process receipts](numeric-admission.json) · [Reproducer](numeric-reproduce.py). Run `python3 research/state-machine-audit/outcome-controls/numeric-reproduce.py --output /tmp/new-score-number-comparison.json`; use a new output file. These are additional instrument controls, not four more model-quality trials.
+
+## Check meaning across supported number backends
+
+An additional regression initially classified `H=0e9999999999999999999` as necessarily malformed. This valid JSON number means zero. On Python 3.15.2, the C Decimal backend refuses its exponent, while the standard-library Python backend accepts it as exactly zero. Both runner outcomes correctly exit 1: the former is provisional with null grades and an unsupported-number diagnostic; the latter is a completed zero grade. Requiring a diagnostic on both implementations pinned a backend limitation rather than the scoring contract. The corrected test requires the exact response, successful command receipts and one of those two fully specified outcomes. All eleven unequivocally invalid responses still require provisional null grades.
+
+[C backend receipt](exact-zero-native-python315.json) · [Standard-library backend receipt](exact-zero-fallback-python315.json). Both ran the whole `check_invalid_judge_receipts` function, exercising twelve real CLI/judge cases. Run the native check from the repository root as follows; add `sys.modules['_decimal'] = None` before `runpy.run_path` to exercise the supported Python fallback in a fresh process.
+
+```sh
+python3 - <<'PY'
+import runpy
+import sys
+checks = runpy.run_path('skill-development/scripts/test-run-prompt-evals.py', run_name='backend-check')
+checks['check_invalid_judge_receipts']()
+PY
+```
+
+The production decoder is unchanged by this test repair. Differences in unsupported representation are not evidence that a score crossed the passing threshold.

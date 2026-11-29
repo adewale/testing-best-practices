@@ -152,7 +152,6 @@ def check_invalid_judge_receipts() -> None:
             '{"dimensions":{"H":4},"critical_failure":false,"cost":1e999}',
             '{"dimensions":{"H":4.0000000000000001},"critical_failure":false}',
             '{"dimensions":{"H":2.9999999999999999},"critical_failure":false}',
-            '{"dimensions":{"H":0e9999999999999999999},"critical_failure":false}',
             '{"incomplete_outer":{"dimensions":{"H":4},"critical_failure":false}',
             '[{"dimensions":{"H":4},"critical_failure":false}]',
             '{"dimensions":{"H":4},"critical_failure":false}\n{"dimensions":{"H":0},"critical_failure":true}',
@@ -165,6 +164,25 @@ def check_invalid_judge_receipts() -> None:
             assert result["provisional"] is True and result["score"] is None
             assert result["rubric_scores"] == {"H": None} and "eval score:" not in output
             assert (directory / "judge-output.txt").read_text().strip() == stdout
+
+        # Decimal backends differ in the exponents they support for an exact zero.
+        exact_zero = '{"dimensions":{"H":0e9999999999999999999},"critical_failure":false}'
+        judge = command(f"print({exact_zero!r})")
+        result, output, directory = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(sample), "--judge-cmd", judge)
+        assert result["exit_code"] == 1 and result["oracle_pass"] is True and result["judge_exit_code"] == 0, result
+        assert result["command_receipts"] == {
+            "judge": {"command": judge, "cwd": str(Path.cwd()), "exit_code": 0},
+            "oracle": {"command": [sys.executable, str(E75_FIXTURE / "oracle.py"), str(sample)],
+                       "cwd": str(E75_FIXTURE), "exit_code": 0},
+        }, result
+        assert (directory / "judge-output.txt").read_text() == exact_zero + "\n"
+        if result["status"] == "graded":
+            assert result["provisional"] is False and "judge_error" not in result, result
+            assert result["judge_critical_failure"] is False and result["rubric_scores"] == {"H": 0}, result
+            assert result["score"] == 0 and "eval score: 0" in output, result
+        else:
+            assert result["status"] == "provisional" and result["provisional"] is True and result.get("judge_error"), result
+            assert result["score"] is None and result["rubric_scores"] == {"H": None} and "eval score:" not in output, result
 
 
 def check_judge_process_status() -> None:

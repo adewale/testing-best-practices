@@ -41,6 +41,10 @@ All local non-model gates then passed on committed `f89e42e7`. All four hosted w
 
 After the decoder follow-up, the Python 3.12 local gate passed again. Hosted checkpoint `2b7844a3` passed three workflows but failed a numeric/framing regression assertion under Python 3.15.2. [That failed run](ci-grade-checkpoint.json) remains distinct from subsequent validation; the regression now includes the supplied input and result in its failure diagnostic.
 
+A focused separate agent reproduced the same failure signature with the supported standard-library Decimal fallback. An extreme exponent on an exact zero is accepted there but refused by the C backend. The test had demanded the C backend's refusal, although a completed zero is also a correct failing assessment. The [repaired control and both backend receipts](outcome-controls/README.md#check-meaning-across-supported-number-backends) specify those legal outcomes without changing the production decoder or relaxing any unequivocally invalid-grade check.
+
+The [diagnostic hosted run](https://github.com/adewale/testing-best-practices/actions/runs/46244188872) then identified that exact input and its completed zero result, exit 1. Its [assertion output](outcome-controls/hosted-exact-zero-diagnostic.log) confirms the input and result; the hosted Decimal implementation itself was not inspected. The complete local non-model gate subsequently passed on Python 3.15.2 as well. Both backends also passed all twelve focused response controls. Final hosted validation belongs to the PR's actual final head, not these failed checkpoints.
+
 The separate Agentic Mermaid repair has its own base, patch, red/green producer controls and runtime evidence. Its 342 affected tests and 281 bounded route comparisons do not qualify full-corpus performance. Existing Mermaid PR626 provides additional state-audit lessons with separate authorship and evidence; see [its source context](MERMAID-CONTEXT.md).
 
 ## Portfolio application
