@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+from prompt_eval_outcomes import oracle_status, unavailable_codes
+from prompt_eval_registry import calibration_samples
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "evals" / "fixtures"
 CORE_LANGS = {"python", "go", "typescript", "rust"}
@@ -40,27 +43,23 @@ def main() -> int:
 
     for manifest_path in manifests:
         fixture_dir = manifest_path.parent
-        manifest = json.loads(manifest_path.read_text())
-        oracle = fixture_dir / manifest["oracle"]
-        good_samples = manifest.get("good_samples")
-        if good_samples is None:
-            good_samples = [manifest["good_sample"]]
-        bad_samples = manifest.get("bad_samples")
-        if bad_samples is None:
-            bad_samples = [manifest["bad_sample"]]
-        unavailable = set(manifest.get("unavailable_exit_codes", []))
-        if 0 in unavailable:
-            failures.append(f"{fixture_dir.name}: success cannot be an unavailable exit code")
+        try:
+            manifest = json.loads(manifest_path.read_text())
+            oracle = fixture_dir / manifest["oracle"]
+            good_samples, bad_samples = calibration_samples(fixture_dir, manifest)
+            unavailable = unavailable_codes(manifest.get("unavailable_exit_codes", []))
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            failures.append(f"{fixture_dir.name}: {exc}")
             continue
         lang = manifest.get("language", "")
         if lang in CORE_LANGS:
             seen_langs.add(lang)
         cases = [
-            (fixture_dir / sample, f"good[{index}]", True)
+            (sample, f"good[{index}]", True)
             for index, sample in enumerate(good_samples, start=1)
         ]
         cases.extend(
-            (fixture_dir / sample, f"bad[{index}]", False)
+            (sample, f"bad[{index}]", False)
             for index, sample in enumerate(bad_samples, start=1)
         )
         for path, label, should_pass in cases:
@@ -68,15 +67,15 @@ def main() -> int:
                 failures.append(f"{fixture_dir.name}: missing {label} sample {path}")
                 continue
             proc = run([sys.executable, str(oracle), str(path)], cwd=fixture_dir)
-            if proc.returncode in unavailable:
+            status = oracle_status(proc.returncode, unavailable)
+            if status == "unavailable":
                 failures.append(
                     f"{fixture_dir.name}: {label} oracle runtime unavailable (rc={proc.returncode}); "
                     f"not a verified {'acceptance' if should_pass else 'rejection'}; "
                     f"stdout={proc.stdout!r}; stderr={proc.stderr!r}"
                 )
                 continue
-            ok = proc.returncode == 0
-            if ok != should_pass:
+            if (status == "passed") != should_pass:
                 failures.append(
                     f"{fixture_dir.name}: {label} sample expected {'pass' if should_pass else 'fail'} "
                     f"but got rc={proc.returncode}; stdout={proc.stdout!r}; stderr={proc.stderr!r}"

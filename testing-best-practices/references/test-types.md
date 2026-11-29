@@ -25,9 +25,9 @@ function's parameter type is too loose?*
 | `test_builder_rejects_missing_required_field` | Make the field a required builder argument |
 | `assert_should_never_happen` | Tighten the type so the state is unrepresentable |
 
-If a tighter type would make the assertion structural rather than defensive,
-fix the type and **don't** write the test. See
-`references/correctness-by-construction.md`.
+If a tighter type can enforce the invariant, trace every supported creation
+and mutation path. A test can expose a gap or protect the boundary that
+establishes the guarantee. [Correctness by construction](correctness-by-construction.md)
 
 This applies *inside* a trust boundary. **Across** a trust boundary (HTTP,
 file, IPC, external API, user input) the wire format is untyped, so parser
@@ -36,15 +36,10 @@ correctness-by-construction re-erected at the boundary.
 
 Ward Cunningham's CHECKS adds one calibration: validation intensity should match the action's consequence. Saving a draft, publishing, charging a card, and deleting data do not need the same checks. Test the boundary parser and the action-specific validation choke point; do not smear identical validation tests through every downstream method.
 
-### After Step Zero: the two invariant tests
+### Testing an invariant
 
-Once the invariant lives in the type, write *both* tests below. Most
-projects write only the first; the second is the highest-yield audit
-practice the testing literature underweights.
-
-**Tactic A — invariant-proof.** A property-based test asserting that, for
-any input satisfying the precondition, the postcondition holds. This is
-the runtime shadow of a Hoare triple `{P} S {Q}`.
+**Tactic A exercises postconditions.** Generate valid inputs and check a
+contract on each output. A passing sample supplies evidence for those cases.
 
 ```python
 @given(orders())
@@ -65,9 +60,9 @@ def test_paid_empty_is_unrepresentable():
         Order(status=OrderStatus.PAID, items=[])
 ```
 
-A and B together replace per-layer "rejects invalid input" tests entirely.
-A says "the function obeys its contract." B says "the contract actually
-excludes what we claim it excludes."
+Exercise model gaps through supported mutations as well as constructors.
+Before removing a guard or its test, show how a keeper catches the same
+fault. Keep checks for independent input, persistence, and recovery failures.
 
 ## The trust-boundary lens
 
@@ -173,7 +168,7 @@ A small target is distinct from a long campaign. Keep it fast, bounded, connecte
 - [ ] Domain experts supplied concrete examples that define a story or rule
 - [ ] A new feature changes the meaning of an existing action (redirects it, overrides it, alters its default) — test the composed workflow, not each feature alone; two individually well-tested features can still destroy data at their seam
 
-**Rules**: Golden path first, gate behind env vars, limit to 5-15 tests. For business-rule examples, prefer acceptance tests at the domain/API seam and only enough UI/E2E coverage to prove wiring. For a new service or first feature, build a **walking skeleton**: the thinnest build/deploy/test slice that exercises real packaging, configuration, and one path through the system. Track not-yet-implemented acceptance tests as in-progress with an issue/story link; do not hide them as unconditional skips. Record known fidelity gaps when a fake replaces a real service, and schedule a real-service check when that risk matters. Drive the golden path through trusted user input: a run through a test facade or backdoor (`window.__test`, an injected store) is not user-journey evidence. Target the artifact built from this commit (a local server, or a deployment of this SHA) — never production from a PR suite. For platform SDK wrappers, state which realism level each check reaches (static → local runtime emulation such as workerd, Pyodide in Node, or `wrangler dev` → realistic data → deployed) and keep at least one local-runtime check in CI.
+**Rules**: Start with the golden path and retain independently valuable workflows within a declared runtime budget. Required CI must enable any opt-in flags and reject unexpected skips. For business-rule examples, prefer acceptance tests at the domain/API seam and only enough UI/E2E coverage to prove wiring. For a new service or first feature, build a **walking skeleton**: the thinnest build/deploy/test slice that exercises real packaging, configuration, and one path through the system. Track not-yet-implemented acceptance tests as in-progress with an issue/story link; do not hide them as unconditional skips. Record known fidelity gaps when a fake replaces a real service, and schedule a real-service check when that risk matters. Drive the golden path through trusted user input: a run through a test facade or backdoor (`window.__test`, an injected store) is not user-journey evidence. Target the artifact built from this commit (a local server, or a deployment of this SHA) — never production from a PR suite. For platform SDK wrappers, state which realism level each check reaches (static → local runtime emulation such as workerd, Pyodide in Node, or `wrangler dev` → realistic data → deployed) and keep at least one local-runtime check in CI.
 **Cost**: High setup, slow, can be flaky.
 
 ### Documentation-Code Sync Tests
@@ -296,8 +291,7 @@ Use the engine's minimized failure and replay mechanism rather than a universal 
 ## Minimum Viable Test Suite
 
 For any project, start with:
-0. **Step Zero pass**: invariants encoded in types where the language allows.
-   You write the type instead of the test.
+0. **Step Zero pass**. Identify the owner of each material invariant and which entry points establish it.
 1. One smoke test (app starts, responds, and touches its core dependency)
 2. Unit tests for business logic (meaningful oracles, happy + sad path) — exercise
    *behavior* on the precise types, not validation the types already enforce
@@ -307,10 +301,10 @@ Add Tier 2 and 3 tests as trigger conditions apply.
 
 ## After writing tests: the dual question
 
-For each test you wrote, ask: *could a tighter type have replaced this?* If
-yes, do the type change and delete the test. The goal is a small,
-behavior-focused test suite anchored by a strong type system, not a large
-suite that re-enacts the type system at runtime.
+Ask what state the test rules out, which type or parser owns that state,
+and what independent fault the test could still catch. If a structural
+change is in scope, exercise the revised public path before deciding the
+fate of the test. [Test audit](test-audit.md)
 
 ## Cost-Benefit Summary
 

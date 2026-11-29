@@ -1,0 +1,468 @@
+{
+  "source_commit": "875466de890971dd8596a7f58dc078214661d92b",
+  "wasm_sha256": "d86c95423904d55a15d0a0e7f57a8c383e6c196edbbf28af90e85d4c0b5a1eb0",
+  "runner": "node wasm/cli.mjs",
+  "node": "v24.22.3",
+  "runs": [
+    {
+      "case": "owned model",
+      "directory": ".",
+      "arguments": [
+        "NonEmpty.tla"
+      ],
+      "exit": 0,
+      "report": {
+        "status": "ok",
+        "generated": 9,
+        "distinct": 7,
+        "queue": 0,
+        "depth": 4
+      }
+    },
+    {
+      "case": "borrowed model",
+      "directory": ".",
+      "arguments": [
+        "-config",
+        "Borrowed.cfg",
+        "NonEmpty.tla"
+      ],
+      "exit": 12,
+      "report": {
+        "status": "invariant",
+        "name": "FirstIsTotal",
+        "generated": 8,
+        "distinct": 7,
+        "queue": 1,
+        "depth": 4
+      }
+    },
+    {
+      "case": "owned trace, owned model",
+      "directory": ".",
+      "arguments": [
+        "conform",
+        "-trace",
+        "owned.jsonl",
+        "NonEmpty.tla"
+      ],
+      "exit": 0,
+      "report": {
+        "status": "conforms",
+        "observations": 4,
+        "ignored": 0,
+        "matched": 4,
+        "candidates": 1
+      }
+    },
+    {
+      "case": "borrowed trace, owned model",
+      "directory": ".",
+      "arguments": [
+        "conform",
+        "-trace",
+        "borrowed.jsonl",
+        "NonEmpty.tla"
+      ],
+      "exit": 20,
+      "report": {
+        "status": "mismatch",
+        "message": "ClearSource can happen here, but it does not produce the observed values.",
+        "line": 3,
+        "observations": 4,
+        "ignored": 0,
+        "matched": 2,
+        "candidates": 1,
+        "failed": {
+          "index": 3,
+          "line": 3,
+          "observation": {
+            "action": "ClearSource",
+            "state": {
+              "phase": "ready",
+              "inputLength": 0,
+              "valueLength": 0,
+              "result": "unread"
+            }
+          }
+        },
+        "lastMatched": {
+          "index": 2,
+          "line": 2,
+          "candidates": 1
+        },
+        "before": [
+          {
+            "phase": "ready",
+            "inputLength": 1,
+            "valueLength": 1,
+            "result": "unread"
+          }
+        ],
+        "nearest": [
+          {
+            "action": "ClearSource",
+            "differs": [
+              {
+                "var": "valueLength",
+                "observed": 0,
+                "expected": 1
+              }
+            ]
+          }
+        ],
+        "enabled": [
+          {
+            "action": "ClearSource",
+            "produces": {
+              "phase": "ready",
+              "inputLength": 0,
+              "valueLength": 1,
+              "result": "unread"
+            },
+            "matchesState": false
+          },
+          {
+            "action": "ReadFirst",
+            "produces": {
+              "phase": "ready",
+              "inputLength": 1,
+              "valueLength": 1,
+              "result": "one"
+            },
+            "matchesState": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "borrowed trace, borrowed model",
+      "directory": ".",
+      "arguments": [
+        "conform",
+        "-trace",
+        "borrowed.jsonl",
+        "-config",
+        "Borrowed.cfg",
+        "NonEmpty.tla"
+      ],
+      "exit": 12,
+      "report": {
+        "status": "invariant",
+        "name": "FirstIsTotal",
+        "message": "Invariant FirstIsTotal is violated by the recorded behaviour at line 4.",
+        "line": 4,
+        "observations": 4,
+        "ignored": 0,
+        "matched": 4,
+        "candidates": 1,
+        "lastMatched": {
+          "index": 4,
+          "line": 4,
+          "candidates": 1
+        },
+        "vars": [
+          "result",
+          "phase",
+          "inputLength",
+          "valueLength"
+        ],
+        "behavior": [
+          {
+            "line": 1,
+            "action": null,
+            "state": {
+              "result": "\"unread\"",
+              "phase": "\"raw\"",
+              "inputLength": "1",
+              "valueLength": "0"
+            }
+          },
+          {
+            "line": 2,
+            "action": "Construct",
+            "state": {
+              "result": "\"unread\"",
+              "phase": "\"ready\"",
+              "inputLength": "1",
+              "valueLength": "1"
+            }
+          },
+          {
+            "line": 3,
+            "action": "ClearSource",
+            "state": {
+              "result": "\"unread\"",
+              "phase": "\"ready\"",
+              "inputLength": "0",
+              "valueLength": "0"
+            }
+          },
+          {
+            "line": 4,
+            "action": "ReadFirst",
+            "state": {
+              "result": "\"index-error\"",
+              "phase": "\"ready\"",
+              "inputLength": "0",
+              "valueLength": "0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "owned trace, borrowed model",
+      "directory": ".",
+      "arguments": [
+        "conform",
+        "-trace",
+        "owned.jsonl",
+        "-config",
+        "Borrowed.cfg",
+        "NonEmpty.tla"
+      ],
+      "exit": 20,
+      "report": {
+        "status": "mismatch",
+        "message": "ClearSource can happen here, but it does not produce the observed values.",
+        "line": 3,
+        "observations": 4,
+        "ignored": 0,
+        "matched": 2,
+        "candidates": 1,
+        "failed": {
+          "index": 3,
+          "line": 3,
+          "observation": {
+            "action": "ClearSource",
+            "state": {
+              "phase": "ready",
+              "inputLength": 0,
+              "valueLength": 1,
+              "result": "unread"
+            }
+          }
+        },
+        "lastMatched": {
+          "index": 2,
+          "line": 2,
+          "candidates": 1
+        },
+        "before": [
+          {
+            "phase": "ready",
+            "inputLength": 1,
+            "valueLength": 1,
+            "result": "unread"
+          }
+        ],
+        "nearest": [
+          {
+            "action": "ClearSource",
+            "differs": [
+              {
+                "var": "valueLength",
+                "observed": 1,
+                "expected": 0
+              }
+            ]
+          }
+        ],
+        "enabled": [
+          {
+            "action": "ClearSource",
+            "produces": {
+              "phase": "ready",
+              "inputLength": 0,
+              "valueLength": 0,
+              "result": "unread"
+            },
+            "matchesState": false
+          },
+          {
+            "action": "ReadFirst",
+            "produces": {
+              "phase": "ready",
+              "inputLength": 1,
+              "valueLength": 1,
+              "result": "one"
+            },
+            "matchesState": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "upstream model",
+      "directory": "upstream/skills/formal-verification/example",
+      "arguments": [
+        "Charge.tla"
+      ],
+      "exit": 0,
+      "report": {
+        "status": "ok",
+        "generated": 53,
+        "distinct": 29,
+        "queue": 0,
+        "depth": 10
+      }
+    },
+    {
+      "case": "upstream broken model",
+      "directory": "upstream/skills/formal-verification/example",
+      "arguments": [
+        "-config",
+        "ChargeBroken.cfg",
+        "Charge.tla"
+      ],
+      "exit": 12,
+      "report": {
+        "status": "invariant",
+        "name": "ChargedAtMostOnce",
+        "generated": 12,
+        "distinct": 10,
+        "queue": 3,
+        "depth": 5
+      }
+    },
+    {
+      "case": "upstream ok trace",
+      "directory": "upstream/skills/formal-verification/example",
+      "arguments": [
+        "conform",
+        "-trace",
+        "charge-ok.jsonl",
+        "Charge.tla"
+      ],
+      "exit": 0,
+      "report": {
+        "status": "conforms",
+        "observations": 6,
+        "ignored": 0,
+        "matched": 6,
+        "candidates": 1
+      }
+    },
+    {
+      "case": "upstream double charge trace",
+      "directory": "upstream/skills/formal-verification/example",
+      "arguments": [
+        "conform",
+        "-trace",
+        "charge-double.jsonl",
+        "Charge.tla"
+      ],
+      "exit": 20,
+      "report": {
+        "status": "mismatch",
+        "message": "Handle can happen here, but it does not produce the observed values.",
+        "line": 5,
+        "observations": 6,
+        "ignored": 0,
+        "matched": 4,
+        "candidates": 1,
+        "failed": {
+          "index": 5,
+          "line": 5,
+          "observation": {
+            "action": "Handle",
+            "state": {
+              "charges": 2
+            }
+          }
+        },
+        "lastMatched": {
+          "index": 4,
+          "line": 4,
+          "candidates": 1
+        },
+        "before": [
+          {
+            "charges": 1
+          }
+        ],
+        "nearest": [
+          {
+            "action": "Handle",
+            "differs": [
+              {
+                "var": "charges",
+                "observed": 2,
+                "expected": 1
+              }
+            ]
+          }
+        ],
+        "enabled": [
+          {
+            "action": "Send",
+            "produces": {
+              "charges": 1
+            },
+            "matchesState": false
+          },
+          {
+            "action": "Handle",
+            "produces": {
+              "charges": 1
+            },
+            "matchesState": false
+          },
+          {
+            "action": "LoseReply",
+            "produces": {
+              "charges": 1
+            },
+            "matchesState": false
+          },
+          {
+            "action": "Receive",
+            "produces": {
+              "charges": 1
+            },
+            "matchesState": false
+          }
+        ]
+      }
+    },
+    {
+      "case": "upstream limited search",
+      "directory": "upstream/skills/formal-verification/example",
+      "arguments": [
+        "conform",
+        "-limit",
+        "1",
+        "-hidden",
+        "3",
+        "-trace",
+        "charge-ok.jsonl",
+        "Charge.tla"
+      ],
+      "exit": 22,
+      "report": {
+        "status": "limit",
+        "message": "More than 1 spec states are consistent with the trace at line 1; the check was stopped without a verdict.",
+        "observations": 6,
+        "ignored": 0,
+        "matched": 0,
+        "candidates": 0,
+        "failed": {
+          "index": 1,
+          "line": 1,
+          "observation": {
+            "state": {
+              "sent": 0,
+              "charges": 0,
+              "confirmed": false
+            }
+          }
+        },
+        "lastMatched": null,
+        "hints": [
+          "Narrow the candidates: log more variables, name the action in each observation, or use a smaller -hidden. Or raise the limit with -limit N."
+        ]
+      }
+    }
+  ]
+}

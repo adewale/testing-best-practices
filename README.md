@@ -90,7 +90,8 @@ Language-specific guidance loads on demand based on the project's language. Adva
 - Characterization testing for legacy refactors
 - Differential, shadow-model, statistical-oracle, pirate/conformance, golden/snapshot, VCR/recorded-fixture, exhaustive, and mutation-style testing when the risk boundary calls for them
 - Test data builders, customer-readable examples, fixtures, and logging fakes that keep test intent visible
-- Correctness by construction — types/schemas/contracts over repeated runtime checks; invariant-proof tests plus model-gap tests
+- Correctness by construction: put each internal invariant under one owning type, schema or transition; use property tests to search for violations and model-gap tests to challenge the representation
+- Implicit state-machine audits: map states, transition authority, ownership and asynchronous interleavings; distinguish code witnesses, bounded model results and design opportunities
 - Gate integrity: whether each check runs and can fail (dead, always-green, and unreachable gated tiers), vacuous passes, and testing custom checkers from both sides
 - Validation loop before reporting done, including checks for weak assertions, skips, sleeps, live network, mock drift, fault masking, and unverified TDD claims
 
@@ -133,7 +134,10 @@ Language-specific guidance loads on demand based on the project's language. Adva
 | `references/exhaustive-testing.md` | Small state spaces (booleans, enums) |
 | `references/mathematical-properties.md` | Domain objects with arithmetic |
 | `references/test-data-builders.md` | Need factories, fixtures, assertion helpers, or customer-readable examples |
-| `references/correctness-by-construction.md` | Same invariant checked at 3+ layers, "should never happen" tests, status enums duplicated across layers, loose strings through the system, or typed language with smart constructors |
+| `references/correctness-by-construction.md` | Repeated internal guards, "should never happen" tests, duplicated status, borrowed mutable data, or a representation that permits invalid states |
+| `references/state-machine-audit.md` | Implicit lifecycles, races, stale completions, lost updates, and deciding whether a structural change would replace repeated defensive checks |
+
+For a state audit, start with: “Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.” Read the implementation and contract before selecting an invariant. The optional stdlib tool, `python3 testing-best-practices/scripts/check-state-map.py MAP.json`, checks an explicitly supplied finite state map and its evidence records. It does not extract a model from source or verify that the model describes the code. The reference explains when to use [everystate](https://github.com/mattzcarey/everystate) for bounded TLA+ exploration and recorded trace conformance instead.
 
 ## Eval and validation status
 
@@ -200,6 +204,7 @@ testing-best-practices/             # The installable skill (ships to agents)
     test-types.md                   # Always: decision guide and test-tier hierarchy
     characterization-testing.md     # Topic: legacy code
     correctness-by-construction.md  # Topic: types/schemas/contracts vs tests
+    state-machine-audit.md          # Topic: states, transitions, interleavings and code witnesses
     deterministic-time.md           # Topic: clock injection, time virtualization, async/background seams
     differential-testing.md         # Topic: reference implementations, ports, SDKs, shadow/statistical oracles
     doc-sync-testing.md             # Topic: documentation drift
@@ -213,6 +218,8 @@ testing-best-practices/             # The installable skill (ships to agents)
     property-based-testing.md       # Topic: generators, independent oracles, collection, replay
     test-data-builders.md           # Topic: factories, fixtures, and customer-readable examples
     vcr-cassettes.md                # Topic: external APIs and recorded fixtures
+  scripts/
+    check-state-map.py              # Optional: check an explicit finite state map and evidence
 
 research/                           # Source material (does not ship)
   METHODOLOGY.md                    # How we research a practitioner (a floor, not a ceiling)

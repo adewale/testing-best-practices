@@ -13,7 +13,7 @@
 | Flaky time tests | `sleep(`, `time.time()`, `Date.now()` in tests | P2 |
 | Testing the mock | Asserted value identical to mock's configured return | P3 |
 | Stale snapshots | Snapshot updates with no code changes | P3 |
-| Logical defense-in-depth | Same invariant checked & tested at 3+ internal layers; "this should never happen" tests | P2 |
+| Logical defense-in-depth | Repeated guards for an internal invariant with ambiguous ownership | P2 |
 | Asserting through fault-masking code | Output-only assertion behind a `clamp`/`max(min())`/blanket `except`→default/`recover()`→zero; test passes even if the computation is wholly broken | P1 |
 | Logic in tests / over-DRY test code | Expected values built by concatenation/arithmetic or from the SUT's own constants; `for`/`if` in test bodies; fixtures mutated in `setUp*` far from the assertion | P1 |
 | Always-green or dead gate | `\|\| true`, `continue-on-error`, `scan --baseline`, `::warning::` + skip, coverage/mutation configured but never run, CI not executing at all | P0 |
@@ -172,7 +172,7 @@ non-adversarial, already-typed context. Every layer defends against the
 *same* failure mode in the *absence* of an adversary, instead of lifting
 the invariant into a type, schema, or contract once at the boundary.
 
-**Detection signals** (any one is enough; co-occurrence is diagnostic):
+**Candidates to trace through the code**
 - **Repeated validation everywhere** — same `is None` / `!= ""` / `len > 0`
   guard at controller, service, and repo
 - **Loose strings** flowing through the whole system instead of being
@@ -196,18 +196,13 @@ boundaries, SSRF/XSS/injection, external system failure, rate limits,
 retries, observability, recovery. Those layers and their tests are
 not this antipattern.
 
-**Fix**:
-1. Lift the invariant into a type, schema, or sealed enum at the outermost
-   trust boundary (smart constructor, branded type, `NonEmpty`,
-   `EmailAddress`, newtype, state machine, schema constraint).
-2. Delete every downstream check and **its test**.
-3. Add the two tests that survive: (A) a property-based test that *proves*
-   the invariant holds for valid inputs, and (B) a test that tries to
-   construct each invalid state the type claims to forbid and asserts the
-   construction fails. If (B) passes by *succeeding* in construction, the
-   model has a hole — fix the model, not the test.
-4. If the language cannot express the invariant in the type system, keep
-   exactly one runtime check at the outermost layer and one test for it.
+Trace writers, aliases, deserialization and persistence at the point that owns
+the invariant. Where supported by the language, use a smart constructor,
+validated variant, transition function or schema constraint there. Run a
+legal path and the suspected forbidden path. A property test samples the
+cases its generator reaches. Revisit an internal guard or test only after
+identifying its contract and showing how the keeper detects the same fault.
+Keep independent controls at trust, durability and recovery boundaries.
 
 See `references/correctness-by-construction.md` for language-specific
 patterns and the canonical lineage (Hoare → Dijkstra → Meyer →

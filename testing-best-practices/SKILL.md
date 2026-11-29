@@ -8,11 +8,11 @@ description: >
   sabotaged/skipped/weak tests. Use when writing tests, reviewing test quality,
   fixing flaky tests, improving coverage quality, or when the user mentions
   TDD, testing, coverage, mocks, invariants, types vs tests, defense in depth,
-  fuzzing, generative testing, or test quality.
+  implicit state machines, races, lost updates, fuzzing, or generative testing.
 compatibility: Agent Skills clients including Codex, OpenCode, Pi, Gemini CLI, and Claude Code.
 metadata:
   author: adewale
-  version: "0.3.3"
+  version: "0.3.4"
 ---
 
 # Testing Best Practices
@@ -70,6 +70,7 @@ Topical references by trigger:
 - Arithmetic/domain operators/laws → `references/mathematical-properties.md`
 - Fixtures/builders/assertion helpers → `references/test-data-builders.md`
 - Same invariant checked across layers, type-vs-test decisions, invalid states → `references/correctness-by-construction.md`
+- Implicit state machines, split ownership, stale completions, or lost updates → `references/state-machine-audit.md`. Map transitions to code and test a reachable witness.
 - CI/hooks/test-config changes, gated or scheduled tiers, "is this check running and can it fail?", deploy verification → `references/gate-integrity.md`
 
 ## Core principles
@@ -157,6 +158,8 @@ When an invariant is repeated across internal layers, consider lifting it to a b
 
 If user scope says “tests only” or “do not change production code,” add tests for the current API and list type/schema tightening as a follow-up.
 
+For a codebase or portfolio audit, ask where defence in depth is substituting for correctness by construction. Trace who can construct, mutate, restore or publish the value. A frozen wrapper can retain a mutable alias. A result tag can disagree with its payload. Record a concrete sequence or the missing evidence, and identify which independent boundary still needs its own check.
+
 ### Test concurrent code under a race detector, and pin the concurrency contract
 
 For code meant to be used by multiple goroutines/threads, sequential tests prove almost nothing. Drive the shared state from many workers released together (a start barrier maximizes contention) and run under a race detector or thread sanitizer (`go test -race`, ThreadSanitizer / `-fsanitize=thread`, repeated runs via `-count`). Treat a green concurrent test as weaker evidence than a sequential one — races are probabilistic.
@@ -194,7 +197,7 @@ Report evidence by severity and include positive observations. For generative te
 4. **Tier integrity**: unit tests hitting live network, integration tests mocking every boundary they claim to exercise, E2E tests that mock the system under test or drive it through a test facade, PR suites that target production, and whether the artifact under test is the artifact deployed.
 5. **Determinism**: sleeps, wall-clock time, unseeded random, order dependence, global state leaks.
 6. **Coverage quality**: branch coverage; for high-coverage suites with escaping bugs, seed a fault on the critical path and see whether any test fails, cheapest first (`references/gate-integrity.md` §5). A recurring mutation lane is not a default recommendation.
-7. **Invariant placement**: repeated internal validation that should be a type/schema/contract.
+7. **Invariant placement**. Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates. For each material finding, identify the invariant owner, a source witness, and the boundary checks that still earn their place. For an underspecified contract, record the open question.
 8. **Lifecycle fit**: throwaway probes over-tested, reusable assets under-tested, or structure-only changes getting behavior-test theater.
 9. **Example quality**: business examples buried in UI scripts, unreadable fixtures, or helpers that form a DSL but have no tests of their own.
 10. **Generative evidence**: the configured runner reaches the production path, the generator reaches the claimed domain, the oracle is independent, and seed replay is not mislabeled as active discovery. Verify the exact CI configuration when multiple runners, projects, filters, or duplicated target lists make reachability uncertain; add a permanent drift guard only for recurring risk.
@@ -247,7 +250,7 @@ After writing or changing tests:
 2. If bug-fix TDD was intended, report red evidence separately from green evidence; if the pre-fix failing run was not observed, call the red phase unverified instead of claiming completed TDD.
 3. Scan the changed tests for weak sole assertions, skips/focus markers, logging-not-asserting, sleeps, live network, and implementation-detail coupling. Also check: expected results come from an oracle independent of the SUT, at least one test value would expose dropped/defaulted/swapped inputs, relevant boundary values are still covered, and assertions are narrow to the behavior's fields.
 4. For security/transformation tests, verify both rejection/removal and preservation.
-5. For invariant work, verify both tactics where relevant: property/invariant proof and invalid-state reachability.
+5. For invariant work, exercise representative valid inputs and try to reach a forbidden state through a supported entry point. Report the input space, observed trace, and any bounds or omissions.
 6. For property/fuzz tests, confirm the claimed input domain, independent oracle, engine-native replay, and—where configuration makes it uncertain—collection or target selection with the exact CI command.
 7. Decide pass/fail from exit status, not output text. Run the exact CI entrypoint rather than a sub-mode, and compile tag-gated files you touched with their tags.
 8. When repairing CI, keep "update a stale selector" separate from "weaken an assertion or raise a timeout", and justify every weakening. Call a failure pre-existing only after reproducing it on a clean checkout of the base.

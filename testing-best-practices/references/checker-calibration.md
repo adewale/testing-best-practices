@@ -9,6 +9,13 @@ behavior. Use [the audit workflow](test-audit.md) for its owner and fixtures too
 - Inspect the public command, case type and assertion dispatch. A direct helper
   may be intentionally excluded for trigger cases or used only historically.
   Exercise the same route that produces the claimed result.
+- Follow a required artifact from the submitted file inventory through intake
+  and into the judge's actual input. A YAML workflow under a hidden
+  `.github/` path can carry the entire behavior. Compare a valid submission
+  with one missing or changing that file and inspect the actual transcripts.
+  If the intake drops a required artifact, mark the observation unavailable.
+  Bound reads by the case's declared files, supported formats and size budget.
+  A well-formed final verdict alone cannot certify the input was complete.
 - When sharing expensive preparation, retain a valid input and a representative
   rejected input through the full caller. Direct checker rejection plus a
   successful full run leaves a caller that discards rejection undetected. Check

@@ -14,7 +14,10 @@ Generation backends
 --------------------
 - ``--candidate-dir DIR``  Score an already-produced candidate. This is the
   sub-agent path: spawn a sub-agent that writes the answer file(s) into DIR,
-  then run with ``--candidate-dir DIR``.
+  then run with ``--candidate-dir DIR``. The judge receives all regular UTF-8
+  text files, including hidden and extensionless files. A symbolic link,
+  unreadable or binary file, or input beyond ``--max-candidate-bytes`` leaves
+  the assessment provisional and records the reason.
 - ``--agent-cmd "CMD"``    Generate by shelling out. The prompt is passed on
   stdin and ``{dir}`` / ``{prompt_file}`` are substituted; cwd = candidate dir.
   Example: ``--agent-cmd 'claude -p --permission-mode acceptEdits'``
@@ -31,9 +34,12 @@ Judge backend
   Example: ``--judge-cmd 'claude -p'``.
   Without it, rubric scores stay provisional (per rubric.md rule 4).
 
-Evals with no fixture (e.g. hidden probes) are judge-only and need ``--judge-cmd``.
-A required fixture that returns one of its manifest's ``unavailable_exit_codes``
-leaves the grade provisional even when the judge succeeds.
+Evals declaring ``"oracle_fixture": null`` are judge-only and need ``--judge-cmd``.
+A required fixture that cannot run, is interrupted or returns one of its
+manifest's ``unavailable_exit_codes`` leaves the grade provisional. A completed
+fixture rejection retains the judge's rubric grade and makes the CLI exit 1.
+Each launched command contributes its command, working directory and exit
+code to ``result.json`` under ``command_receipts``.
 
 Not part of ``check-all.py``: it depends on a model, so it is not a
 deterministic gate. The fixture-oracle self-tests in ``run-fixture-oracles.py``
@@ -46,11 +52,24 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import os
 import re
-import subprocess
+import stat
 import sys
 import tempfile
 from pathlib import Path
+
+from prompt_eval_outcomes import (
+    Assessment,
+    AwaitingCandidate,
+    CommandReceipt,
+    CompletedJudge,
+    GenerationFailed,
+    PendingJudge,
+    RequiredOracle,
+    Unavailable,
+)
+from prompt_eval_registry import fixture_name, oracle_command
 
 ROOT = Path(__file__).resolve().parents[1]
 EVALS = ROOT / "evals" / "evals.json"
@@ -58,56 +77,76 @@ FIXTURES = ROOT / "evals" / "fixtures"
 RUBRIC = ROOT / "evals" / "rubric.md"
 RUNS = ROOT / "eval-runs"  # gitignored
 
-CANDIDATE_GLOBS = ("*.py", "*.ts", "*.tsx", "*.js", "*.go", "*.rs", "*.md")
+DEFAULT_CANDIDATE_BYTES = 1024 * 1024
 
 
-def load_evals() -> list[dict]:
-    return json.loads(EVALS.read_text())["evals"]
+def load_evals() -> list[tuple[dict, Path | None]]:
+    rows = []
+    for ev in json.loads(EVALS.read_text())["evals"]:
+        name = fixture_name(ev)
+        rows.append((ev, FIXTURES / name if name is not None else None))
+    return rows
 
 
-def fixture_for(eval_id: str) -> Path | None:
-    """Map an eval id (E33-...) to its fixture dir (e33-...)."""
-    prefix = eval_id.split("-", 1)[0].lower()  # "E33-..." -> "e33"
-    matches = sorted(FIXTURES.glob(f"{prefix}-*"))
-    return matches[0] if matches and (matches[0] / "manifest.json").exists() else None
+def run_oracle(fixture: Path, candidate_dir: Path, eval_id: str) -> RequiredOracle:
+    try:
+        oracle, unavailable = oracle_command(fixture, eval_id)
+        receipt = CommandReceipt.run((sys.executable, str(oracle), str(candidate_dir.resolve())), fixture)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return RequiredOracle(fixture.name, Unavailable(f"cannot run required fixture: {exc}"))
+    return RequiredOracle(fixture.name, receipt, unavailable)
 
 
-def run_oracle(fixture: Path, candidate_dir: Path) -> dict:
-    manifest = json.loads((fixture / "manifest.json").read_text())
-    oracle = fixture / manifest["oracle"]
-    unavailable = manifest.get("unavailable_exit_codes", [])
-    if 0 in unavailable:
-        return {
-            "oracle_status": "unavailable", "oracle_pass": None, "oracle_exit_code": None,
-            "oracle_detail": "", "oracle_error": "invalid fixture manifest: success cannot be an unavailable exit code",
-        }
-    # The oracle runs with cwd=fixture, so the candidate path must be absolute.
-    proc = subprocess.run(
-        [sys.executable, str(oracle), str(candidate_dir.resolve())],
-        cwd=fixture, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-    )
-    result = {"oracle_exit_code": proc.returncode, "oracle_detail": (proc.stdout + proc.stderr).strip()}
-    if proc.returncode in unavailable:
-        result.update(oracle_status="unavailable", oracle_pass=None,
-                      oracle_error=f"oracle runtime unavailable (exit {proc.returncode})")
-    else:
-        passed = proc.returncode == 0
-        result.update(oracle_status="passed" if passed else "failed", oracle_pass=passed)
-    return result
-
-
-def generate(agent_cmd: str, prompt: str, prompt_file: Path, candidate_dir: Path) -> int:
+def generate(agent_cmd: str, prompt: str, prompt_file: Path, candidate_dir: Path) -> CommandReceipt:
     cmd = agent_cmd.replace("{dir}", str(candidate_dir)).replace("{prompt_file}", str(prompt_file))
     print(f"  $ {cmd}  (cwd={candidate_dir}, prompt on stdin)")
-    return subprocess.run(cmd, shell=True, cwd=candidate_dir, input=prompt, text=True).returncode
+    return CommandReceipt.run(cmd, candidate_dir, stdin=prompt, capture=False)
 
 
-def read_candidate(candidate_dir: Path) -> str:
+def read_candidate(candidate_dir: Path, max_bytes: int = DEFAULT_CANDIDATE_BYTES) -> str:
+    """Collect the entire text submission before the fixture runs against it."""
+    def walk_error(error: OSError) -> None:
+        raise error
+
+    root = candidate_dir.resolve(strict=True)
     parts = []
-    for pattern in CANDIDATE_GLOBS:
-        for p in sorted(candidate_dir.rglob(pattern)):
-            parts.append(f"# ---- {p.relative_to(candidate_dir)} ----\n{p.read_text(errors='ignore')}")
-    return "\n\n".join(parts)
+    has_content = False
+    total = 0
+    for directory, subdirs, files in os.walk(root, onerror=walk_error):
+        subdirs.sort()
+        for name in (*subdirs, *sorted(files)):
+            path = Path(directory) / name
+            rel = path.relative_to(root).as_posix()
+            if path.is_symlink() or path.resolve() != path:
+                raise ValueError(f"candidate contains a symbolic link: {rel}")
+            before = path.stat()
+            if stat.S_ISDIR(before.st_mode):
+                continue
+            if not stat.S_ISREG(before.st_mode):
+                raise ValueError(f"candidate contains a non-regular file: {rel}")
+            header = f"# ---- {rel} ----\n"
+            total += len(header.encode()) + (2 if parts else 0)
+            remaining = max_bytes - total
+            if before.st_size > remaining:
+                raise ValueError(f"candidate exceeds --max-candidate-bytes {max_bytes} at {rel}")
+            # Check the opened file before consuming bytes, including paths replaced during the walk.
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            with os.fdopen(os.open(path, flags), "rb") as stream:
+                if not os.path.samestat(before, os.fstat(stream.fileno())) or path.resolve() != path:
+                    raise ValueError(f"candidate path changed during collection: {rel}")
+                raw = stream.read(remaining + 1)
+            if len(raw) > remaining:
+                raise ValueError(f"candidate exceeds --max-candidate-bytes {max_bytes} at {rel}")
+            total += len(raw)
+            try:
+                content = raw.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise ValueError(f"candidate file is not UTF-8 text: {rel}") from exc
+            if "\x00" in content:
+                raise ValueError(f"candidate file contains binary data: {rel}")
+            has_content = has_content or bool(content.strip())
+            parts.append(header + content)
+    return "\n\n".join(parts) if has_content else ""
 
 
 def markdown_fence(text: str) -> str:
@@ -134,142 +173,64 @@ def build_judge_prompt(ev: dict, prompt: str, candidate_text: str) -> str:
     )
 
 
-def run_judge(judge_cmd: str, judge_prompt: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(judge_cmd, shell=True, input=judge_prompt, text=True,
-                          capture_output=True)
-
-
-def parse_judge(stdout: str) -> dict | None:
-    """Extract the first JSON object from judge stdout, tolerating code fences
-    and surrounding prose. Uses json.raw_decode (not brace counting) so braces
-    inside string values do not throw off the boundary."""
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stdout, re.DOTALL)
-    if fence:
-        try:
-            return json.loads(fence.group(1))
-        except json.JSONDecodeError:
-            pass
-    decoder = json.JSONDecoder()
-    idx = stdout.find("{")
-    while idx != -1:
-        try:
-            obj, _ = decoder.raw_decode(stdout[idx:])
-            if isinstance(obj, dict):
-                return obj
-        except json.JSONDecodeError:
-            pass
-        idx = stdout.find("{", idx + 1)
-    return None
-
-
-def judge_score(ev: dict, parsed: dict) -> tuple[float | None, bool]:
-    focus = ev.get("rubric_focus", [])
-    dims = parsed.get("dimensions", {})
-    critical_failure = parsed.get("critical_failure")
-    if not isinstance(dims, dict) or not isinstance(critical_failure, bool):
-        return None, False
-    vals = []
-    for dim in focus:
-        value = dims.get(dim)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 4:
-            return None, False
-        vals.append(value)
-    if critical_failure:
-        return 0.0, True
-    return float(min(vals)), False
-
-
-def result_exit_code(res: dict, judge_requested: bool) -> int:
-    """Fail closed once a candidate has been produced and scoring has begun."""
-    if res.get("status") == "awaiting-candidate":
-        return 0
-    if res.get("status") == "generation-failed":
-        return 1
-    if res.get("oracle_error") or res.get("oracle_pass") is False:
-        return 1
-    if judge_requested and res.get("score") is None:
-        return 1
-    if res.get("oracle_pass") is None and res.get("score") is None:
-        return 1
-    score = res.get("score")
-    if isinstance(score, (int, float)) and score < 3:
-        return 1
-    return 0
+def assess_judge(ev: dict, prompt: str, candidate_text: str | Unavailable, run_dir: Path,
+                 judge_cmd: str | None) -> CompletedJudge | PendingJudge:
+    focus = tuple(ev.get("rubric_focus", []))
+    if not judge_cmd:
+        return PendingJudge(focus)
+    if isinstance(candidate_text, Unavailable):
+        return PendingJudge(focus, candidate_text)
+    if not candidate_text:
+        return PendingJudge(focus, Unavailable("candidate has no nonblank text files"))
+    judge_prompt = build_judge_prompt(ev, prompt, candidate_text)
+    (run_dir / "judge-prompt.txt").write_text(judge_prompt)
+    try:
+        receipt = CommandReceipt.run(judge_cmd, Path.cwd(), stdin=judge_prompt)
+    except OSError as exc:
+        return PendingJudge(focus, Unavailable(f"could not start judge: {exc}"))
+    (run_dir / "judge-output.txt").write_text(receipt.stdout or "")
+    (run_dir / "judge-stderr.txt").write_text(receipt.stderr or "")
+    try:
+        return CompletedJudge(focus, receipt)
+    except ValueError as exc:
+        return PendingJudge(focus, Unavailable(str(exc), receipt))
 
 
 def score_one(ev: dict, fixture: Path | None, run_dir: Path, agent_cmd: str | None,
-              candidate_dir: Path | None, judge_cmd: str | None) -> dict:
+              candidate_dir: Path | None, judge_cmd: str | None,
+              max_candidate_bytes: int = DEFAULT_CANDIDATE_BYTES) -> AwaitingCandidate | GenerationFailed | Assessment:
     prompt = ev["prompt"]
     if fixture and (fixture / "prompt.md").exists():
         prompt = (fixture / "prompt.md").read_text()
 
+    generation = None
     if candidate_dir is None:
         candidate_dir = run_dir / "candidate"
         candidate_dir.mkdir(parents=True, exist_ok=True)
         prompt_file = run_dir / "prompt.md"
         prompt_file.write_text(prompt)
         if agent_cmd:
-            rc = generate(agent_cmd, prompt, prompt_file, candidate_dir)
-            if rc != 0:
-                print(f"  ! agent-cmd exited {rc}", file=sys.stderr)
-                return {
-                    "id": ev["id"],
-                    "status": "generation-failed",
-                    "generation_exit_code": rc,
-                    "candidate_dir": str(candidate_dir),
-                }
+            generation = generate(agent_cmd, prompt, prompt_file, candidate_dir)
+            if generation.exit_code != 0:
+                print(f"  ! agent-cmd exited {generation.exit_code}", file=sys.stderr)
+                return GenerationFailed(ev["id"], candidate_dir, generation)
         else:
             print("\n  [manual / sub-agent backend]")
             print(f"  Have a sub-agent answer the prompt and write file(s) into:\n    {candidate_dir}")
             print(f"  Prompt written to: {prompt_file}")
             print(f"  Then re-run with: --eval {ev['id']} --candidate-dir {candidate_dir}"
                   + (" --judge-cmd '...'" if not fixture else "") + "\n")
-            return {"id": ev["id"], "status": "awaiting-candidate", "candidate_dir": str(candidate_dir)}
+            return AwaitingCandidate(ev["id"], candidate_dir)
 
-    res: dict = {
-        "id": ev["id"],
-        "fixture": fixture.name if fixture else None,
-        "candidate_dir": str(candidate_dir),
-        "rubric_focus": ev.get("rubric_focus", []),
-        "critical": ev.get("critical", False),
-        "oracle_pass": None,
-        "rubric_scores": {dim: None for dim in ev.get("rubric_focus", [])},
-        "score": None,
-        "provisional": True,
-    }
-    if fixture:
-        res.update(run_oracle(fixture, candidate_dir))
-
+    candidate_text: str | Unavailable = ""
     if judge_cmd:
-        candidate_text = read_candidate(candidate_dir)
-        if not candidate_text.strip():
-            res["judge_error"] = "no supported candidate files found"
-        else:
-            jp = build_judge_prompt(ev, prompt, candidate_text)
-            (run_dir / "judge-prompt.txt").write_text(jp)
-            proc = run_judge(judge_cmd, jp)
-            (run_dir / "judge-output.txt").write_text(proc.stdout)
-            (run_dir / "judge-stderr.txt").write_text(proc.stderr)
-            res["judge_exit_code"] = proc.returncode
-            if proc.returncode != 0:
-                res["judge_error"] = f"judge-cmd exited {proc.returncode} (see judge-stderr.txt and judge-output.txt)"
-                return res
-            parsed = parse_judge(proc.stdout)
-            if parsed is None:
-                res["judge_error"] = "could not parse judge JSON (see judge-output.txt)"
-            else:
-                score, critical = judge_score(ev, parsed)
-                if score is None:
-                    res["judge_error"] = "judge response has missing, invalid, or out-of-range scores"
-                if res.get("oracle_error"):
-                    return res
-                res["rubric_scores"] = parsed.get("dimensions", res["rubric_scores"])
-                res["judge_rationale"] = parsed.get("rationale")
-                res["judge_critical_failure"] = critical
-                res["score"] = score
-                # Backed by a saved transcript (+ oracle when present) -> not provisional.
-                res["provisional"] = score is None
-    return res
+        try:
+            candidate_text = read_candidate(candidate_dir, max_candidate_bytes)
+        except (OSError, ValueError) as exc:
+            candidate_text = Unavailable(f"incomplete candidate input: {exc}")
+    oracle = run_oracle(fixture, candidate_dir, ev["id"]) if fixture else None
+    judge = assess_judge(ev, prompt, candidate_text, run_dir, judge_cmd)
+    return Assessment(ev["id"], candidate_dir, ev.get("critical", False), judge, oracle, generation)
 
 
 def print_result(res: dict) -> None:
@@ -302,6 +263,7 @@ def print_result(res: dict) -> None:
         flag = "  [CRITICAL-FAILURE OVERRIDE -> 0]" if res.get("judge_critical_failure") else ""
         print(f"  rubric scores: {res['rubric_scores']}")
         print(f"  eval score: {res['score']}/4{flag}  (backed by transcript)")
+        print(f"  overall assessment: {'PASS' if res['exit_code'] == 0 else 'FAIL'}")
         if res.get("judge_rationale"):
             print(f"  rationale: {res['judge_rationale']}")
     else:
@@ -316,14 +278,21 @@ def main() -> int:
     ap.add_argument("--candidate-dir", help="score an already-produced candidate dir (sub-agent path)")
     ap.add_argument("--agent-cmd", help="shell command to generate the candidate; {dir}/{prompt_file} substituted, prompt on stdin")
     ap.add_argument("--judge-cmd", help="shell command that reads a judge prompt on stdin and prints rubric-score JSON")
+    ap.add_argument("--max-candidate-bytes", type=int, default=DEFAULT_CANDIDATE_BYTES,
+                    help="maximum combined UTF-8 file content and path headers sent to the judge (default 1 MiB)")
     args = ap.parse_args()
+    if args.max_candidate_bytes < 1:
+        ap.error("--max-candidate-bytes must be positive")
 
-    evals = load_evals()
+    try:
+        evals = load_evals()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"invalid eval registry: {exc}", file=sys.stderr)
+        return 2
 
     if args.list or not args.eval:
         print(f"evals: {len(evals)}")
-        for ev in evals:
-            fx = fixture_for(ev["id"])
+        for ev, fx in evals:
             tag = f"fixture={fx.name}" if fx else "judge-only"
             hidden = " [hidden]" if ev.get("hidden") else ""
             print(f"  {ev['id']:<45} {tag:<40} rubric={ev.get('rubric_focus')}{hidden}")
@@ -331,11 +300,11 @@ def main() -> int:
             print("\nRun one with: --eval <id> [--candidate-dir DIR | --agent-cmd 'CMD'] [--judge-cmd 'CMD']")
         return 0
 
-    match = next((e for e in evals if e["id"] == args.eval), None)
-    if match is None:
+    selected = next((row for row in evals if row[0]["id"] == args.eval), None)
+    if selected is None:
         print(f"unknown eval id: {args.eval}", file=sys.stderr)
         return 2
-    fixture = fixture_for(match["id"])
+    match, fixture = selected
     if fixture is None and not (args.judge_cmd or args.candidate_dir):
         print(f"{match['id']} has no fixture oracle; it is judge-only. "
               f"Provide --judge-cmd (and produce a candidate) to score it.", file=sys.stderr)
@@ -346,11 +315,12 @@ def main() -> int:
     run_dir.mkdir()
     candidate_dir = Path(args.candidate_dir).resolve() if args.candidate_dir else None
 
-    res = score_one(match, fixture, run_dir, args.agent_cmd, candidate_dir, args.judge_cmd)
+    outcome = score_one(match, fixture, run_dir, args.agent_cmd, candidate_dir, args.judge_cmd, args.max_candidate_bytes)
+    res = outcome.record()
     print_result(res)
     (run_dir / "result.json").write_text(json.dumps(res, indent=2))
     print(f"\nresult: {run_dir / 'result.json'}")
-    return result_exit_code(res, judge_requested=bool(args.judge_cmd))
+    return outcome.exit_code
 
 
 if __name__ == "__main__":

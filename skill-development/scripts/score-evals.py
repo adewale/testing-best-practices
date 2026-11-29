@@ -12,6 +12,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from prompt_eval_registry import fixture_name, oracle_command
+
 REQUIRED_TOP = {"skill_name", "version", "how_to_use", "evals"}
 REQUIRED_EVAL = {
     "id",
@@ -61,7 +63,7 @@ def fail(errors: list[str], message: str) -> None:
     errors.append(message)
 
 
-def validate(data: dict) -> tuple[list[str], dict[str, Counter]]:
+def validate(data: dict, fixtures: Path) -> tuple[list[str], dict[str, Counter]]:
     errors: list[str] = []
     missing = REQUIRED_TOP - set(data)
     if missing:
@@ -74,6 +76,7 @@ def validate(data: dict) -> tuple[list[str], dict[str, Counter]]:
         return errors, {}
 
     ids: set[str] = set()
+    enrolled: set[str] = set()
     counters: dict[str, Counter] = defaultdict(Counter)
     for i, ev in enumerate(evals):
         if not isinstance(ev, dict):
@@ -83,6 +86,15 @@ def validate(data: dict) -> tuple[list[str], dict[str, Counter]]:
         if ev_id in ids:
             fail(errors, f"duplicate eval id: {ev_id}")
         ids.add(ev_id)
+        try:
+            name = fixture_name(ev)
+            if name is not None:
+                if name in enrolled:
+                    fail(errors, f"{ev_id}: duplicate oracle_fixture {name}")
+                enrolled.add(name)
+                oracle_command(fixtures / name, ev_id)
+        except (ValueError, OSError) as exc:
+            fail(errors, f"{ev_id}: {exc}")
         missing = REQUIRED_EVAL - set(ev)
         if missing:
             fail(errors, f"{ev_id}: missing fields {sorted(missing)}")
@@ -149,6 +161,10 @@ def validate(data: dict) -> tuple[list[str], dict[str, Counter]]:
         counters["mode"][ev.get("mode")] += 1
         counters["critical"]["critical" if ev.get("critical") else "noncritical"] += 1
 
+    for manifest in sorted(fixtures.glob("*/manifest.json")):
+        if manifest.parent.name not in enrolled:
+            fail(errors, f"fixture {manifest.parent.name} has no registry declaration")
+
     missing_modes = MODES - set(counters["mode"])
     if missing_modes:
         fail(errors, f"missing mode coverage: {sorted(missing_modes)}")
@@ -190,7 +206,7 @@ def main() -> int:
     except Exception as exc:
         print(f"ERROR: failed to read {path}: {exc}", file=sys.stderr)
         return 2
-    errors, counters = validate(data)
+    errors, counters = validate(data, path.parent / "fixtures")
     print(f"evals: {len(data.get('evals', []))}")
     for key in ["mode", "critical", "language_framework", "techniques", "risk_classes", "failure_modes"]:
         print(f"\n[{key}]")

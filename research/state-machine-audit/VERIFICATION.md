@@ -1,0 +1,34 @@
+# What the revised skill and tools actually establish
+
+The implementation starts from `a14d3531f5a501a22ba0999594056dad78249179` (skill 0.3.3). The revised skill is 0.3.4. These are targeted known-case controls and a fresh source review, not a comparative model-effect benchmark.
+
+## Structural repairs
+
+- Validated process, judge and oracle outcomes own the grade and exit decision. A completed rejection remains a valid assessment with a failing overall exit. An unavailable required execution cannot acquire a final grade.
+- The evaluation registry explicitly enrolls 56 required fixtures and 23 judge-only cases. Required artifacts cannot disappear into directory discovery. Calibration needs both nonempty positive and negative groups; a zero-case self-test cannot publish a successful calibration.
+- Judge intake captures a complete bounded UTF-8 submission before evaluation, including hidden workflows, YAML and extensionless files. Unsupported, unreadable or incomplete intake remains provisional. Its byte budget is an explicit runtime option. No subject code is executed by text intake.
+- The published nonempty container owns a tuple snapshot. The state-map helper distinguishes counterexamples, incomplete evidence and malformed input. It refuses numeric observations that cannot round-trip, preserving exact integer units and distinct logical numeric values.
+
+## Replays and independent follow-up
+
+[Thirteen paired CLI controls](outcome-controls/README.md) use actual processes with deterministic judge responses, unchanged task inputs and the two runner implementations. They retain completed acceptance and rejection while eliminating demonstrated false final grades and missing workflow input. A live model judge was not used.
+
+[The alias experiment](README.md) executes the actual baseline and repaired Markdown examples. The independently observed Python recordings agree with the bounded TLA+ model results. The model covers one caller, collection lengths zero and one, construction, clearing and reading; it is not a proof about arbitrary Python.
+
+A fresh separate reviewer froze an intermediate candidate before reading its source. It found three additional mechanisms: required YAML absent from judge intake; distinct high-precision decimal observations folded into one value; and empty positive/negative calibration groups accepted. Those findings are retained in the portfolio's candidate report, together with their source revisions and controlled witnesses. The final implementation was independently checked on a second scoped source snapshot:
+
+| Boundary | Before | After |
+|---|---|---|
+| E70 YAML-only submission | Oracle accepted; requested judge never received the artifact | Judge receives `ci.yml`, returns a final grade; exit 0 |
+| E76 hidden workflow present/absent | Different oracle verdicts but identical judge input | Judge input includes the supplied workflow and changes when it is omitted |
+| Nanosecond decimal facts | Distinct values reported equal, exit 0 | Unsupported precision explicitly refused, exit 2; exact integer-nanosecond control passes and its one-unit difference fails |
+| Empty calibration groups | Zero negative cases, or zero cases in both groups, exit 0 | Invalid enrollment, exit 1 |
+| Failed judge and same-second runs | Known default-main controls accepted a nonzero judge or overwrote evidence | Failed judge remains provisional with its exit; same-second runs retain distinct receipts |
+
+The intermediate candidate and final scoped source have separate manifests. Worked examples in the guide can lead a reviewer toward known patterns; these are guided verification when applicable, not blind novel discovery. No skill ranking or portfolio discovery rate follows from this table.
+
+## Local gates
+
+The full `skill-development/scripts/check-all.py` non-model gate passed with Python 3.12.14, Go 1.27.4 and Node 24.22.3. This includes all fixture oracles, runner/receipt regressions and the new state-map checks. Ruff 0.16.0 and the install-boundary check also passed. The installed skill has no Everystate dependency; model exploration used the separately pinned upstream WASM artifact described in the alias experiment.
+
+The separate Agentic Mermaid repair has its own base, patch, red/green producer controls and runtime evidence. Its 342 affected tests and 281 bounded route comparisons do not qualify full-corpus performance. Existing Mermaid PR626 provides additional state-audit lessons with separate authorship and evidence; see [its source context](MERMAID-CONTEXT.md).
