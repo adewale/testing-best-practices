@@ -1,0 +1,2690 @@
+diff --git base/.github/workflows/ruff.yml snapshot/.github/workflows/ruff.yml
+index 66fde0e..867027f 100644
+--- base/.github/workflows/ruff.yml
++++ snapshot/.github/workflows/ruff.yml
+@@ -18,4 +18,4 @@ jobs:
+     steps:
+       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+-      - run: uvx ruff@0.16.0 check evals/oracles research/diagrams scripts skill-development/scripts
++      - run: uvx ruff@0.16.0 check evals/oracles research/diagrams research/state-machine-audit scripts skill-development/scripts testing-best-practices/scripts
+diff --git base/CHANGELOG.md snapshot/CHANGELOG.md
+index 588d11f..7f62dc9 100644
+--- base/CHANGELOG.md
++++ snapshot/CHANGELOG.md
+@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
+ 
+ ## [Unreleased]
+ 
++### Improved (state and ownership audit, 2026-11-29)
++- Audit implicit states, transition authority, asynchronous interleavings and ownership before prescribing another guard or test. Separate repeated internal validation from controls that protect independent trust or failure boundaries.
++- Add an optional finite state-map/evidence checker and guidance for bounded everystate model checks and trace conformance. A model result is distinct from a reachable implementation witness.
++- Correct the Python nonempty-container example to snapshot its input; a frozen wrapper alone does not stop mutation through a caller's list alias. Remove claims that sampled property tests prove an invariant or justify broad test deletion.
++
+ ### Improved (portfolio audit follow-up, 2026-11-27)
+ - Larger-suite audits distinguish inventoried, selected, read and executed scope; whole-layer removal still needs complete contract accounting and keeper review.
+ - Added focused failure/recovery patterns and checker calibration guidance, including actual command routing, permitted changes, process failure, measurement compatibility and historical evidence.
+diff --git base/README.md snapshot/README.md
+index a7114c7..f6c2a75 100644
+--- base/README.md
++++ snapshot/README.md
+@@ -90,7 +90,8 @@ Language-specific guidance loads on demand based on the project's language. Adva
+ - Characterization testing for legacy refactors
+ - Differential, shadow-model, statistical-oracle, pirate/conformance, golden/snapshot, VCR/recorded-fixture, exhaustive, and mutation-style testing when the risk boundary calls for them
+ - Test data builders, customer-readable examples, fixtures, and logging fakes that keep test intent visible
+-- Correctness by construction — types/schemas/contracts over repeated runtime checks; invariant-proof tests plus model-gap tests
++- Correctness by construction: put each internal invariant under one owning type, schema or transition; use property tests to search for violations and model-gap tests to challenge the representation
++- Implicit state-machine audits: map states, transition authority, ownership and asynchronous interleavings; distinguish code witnesses, bounded model results and design opportunities
+ - Gate integrity: whether each check runs and can fail (dead, always-green, and unreachable gated tiers), vacuous passes, and testing custom checkers from both sides
+ - Validation loop before reporting done, including checks for weak assertions, skips, sleeps, live network, mock drift, fault masking, and unverified TDD claims
+ 
+@@ -133,7 +134,10 @@ Language-specific guidance loads on demand based on the project's language. Adva
+ | `references/exhaustive-testing.md` | Small state spaces (booleans, enums) |
+ | `references/mathematical-properties.md` | Domain objects with arithmetic |
+ | `references/test-data-builders.md` | Need factories, fixtures, assertion helpers, or customer-readable examples |
+-| `references/correctness-by-construction.md` | Same invariant checked at 3+ layers, "should never happen" tests, status enums duplicated across layers, loose strings through the system, or typed language with smart constructors |
++| `references/correctness-by-construction.md` | Repeated internal guards, "should never happen" tests, duplicated status, borrowed mutable data, or a representation that permits invalid states |
++| `references/state-machine-audit.md` | Implicit lifecycles, races, stale completions, lost updates, and deciding whether a structural change would replace repeated defensive checks |
++
++For a state audit, start with: “Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.” Read the implementation and contract before selecting an invariant. The optional stdlib tool, `python3 testing-best-practices/scripts/check-state-map.py MAP.json`, checks an explicitly supplied finite state map and its evidence records. It does not extract a model from source or verify that the model describes the code. The reference explains when to use [everystate](https://github.com/mattzcarey/everystate) for bounded TLA+ exploration and recorded trace conformance instead.
+ 
+ ## Eval and validation status
+ 
+@@ -200,6 +204,7 @@ testing-best-practices/             # The installable skill (ships to agents)
+     test-types.md                   # Always: decision guide and test-tier hierarchy
+     characterization-testing.md     # Topic: legacy code
+     correctness-by-construction.md  # Topic: types/schemas/contracts vs tests
++    state-machine-audit.md          # Topic: states, transitions, interleavings and code witnesses
+     deterministic-time.md           # Topic: clock injection, time virtualization, async/background seams
+     differential-testing.md         # Topic: reference implementations, ports, SDKs, shadow/statistical oracles
+     doc-sync-testing.md             # Topic: documentation drift
+@@ -213,6 +218,8 @@ testing-best-practices/             # The installable skill (ships to agents)
+     property-based-testing.md       # Topic: generators, independent oracles, collection, replay
+     test-data-builders.md           # Topic: factories, fixtures, and customer-readable examples
+     vcr-cassettes.md                # Topic: external APIs and recorded fixtures
++  scripts/
++    check-state-map.py              # Optional: check an explicit finite state map and evidence
+ 
+ research/                           # Source material (does not ship)
+   METHODOLOGY.md                    # How we research a practitioner (a floor, not a ceiling)
+diff --git base/package.json snapshot/package.json
+index cf1c712..5ffcef4 100644
+--- base/package.json
++++ snapshot/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "testing-best-practices",
+-  "version": "0.3.1",
++  "version": "0.3.4",
+   "private": true,
+   "license": "MIT",
+   "description": "Agent Skill for TDD, property-based testing, assertion quality, and test-quality review.",
+diff --git snapshot/research/state-machine-audit/Borrowed.cfg snapshot/research/state-machine-audit/Borrowed.cfg
+new file mode 100644
+index 0000000..fe84bdc
+--- /dev/null
++++ snapshot/research/state-machine-audit/Borrowed.cfg
+@@ -0,0 +1,4 @@
++SPECIFICATION Spec
++CONSTANT CopiesInput = FALSE
++INVARIANTS TypeOK FirstIsTotal
++CHECK_DEADLOCK FALSE
+diff --git snapshot/research/state-machine-audit/NonEmpty.cfg snapshot/research/state-machine-audit/NonEmpty.cfg
+new file mode 100644
+index 0000000..e1f21f9
+--- /dev/null
++++ snapshot/research/state-machine-audit/NonEmpty.cfg
+@@ -0,0 +1,4 @@
++SPECIFICATION Spec
++CONSTANT CopiesInput = TRUE
++INVARIANTS TypeOK FirstIsTotal
++CHECK_DEADLOCK FALSE
+diff --git snapshot/research/state-machine-audit/NonEmpty.tla snapshot/research/state-machine-audit/NonEmpty.tla
+new file mode 100644
+index 0000000..f9bbbd4
+--- /dev/null
++++ snapshot/research/state-machine-audit/NonEmpty.tla
+@@ -0,0 +1,38 @@
++---- MODULE NonEmpty ----
++EXTENDS Naturals
++CONSTANT CopiesInput
++VARIABLES phase, inputLength, valueLength, result
++vars == <<phase, inputLength, valueLength, result>>
++
++Init ==
++    /\ phase = "raw" /\ inputLength \in {0, 1}
++    /\ valueLength = 0 /\ result = "unread"
++
++\* The public constructor snapshots or borrows the input, then checks length.
++Construct ==
++    /\ phase = "raw"
++    /\ phase' = IF inputLength = 0 THEN "rejected" ELSE "ready"
++    /\ valueLength' = inputLength
++    /\ UNCHANGED <<inputLength, result>>
++
++\* A caller still owns its original list and can call clear() on it.
++ClearSource ==
++    /\ inputLength = 1 /\ inputLength' = 0
++    /\ valueLength' = IF phase = "ready" /\ ~CopiesInput THEN 0 ELSE valueLength
++    /\ UNCHANGED <<phase, result>>
++
++\* Read the public first property. The input item when present is "one".
++ReadFirst ==
++    /\ phase = "ready" /\ result = "unread"
++    /\ result' = IF valueLength = 0 THEN "index-error" ELSE "one"
++    /\ UNCHANGED <<phase, inputLength, valueLength>>
++
++Next == Construct \/ ClearSource \/ ReadFirst
++Spec == Init /\ [][Next]_vars
++
++TypeOK ==
++    /\ phase \in {"raw", "ready", "rejected"}
++    /\ inputLength \in 0..1 /\ valueLength \in 0..1
++    /\ result \in {"unread", "one", "index-error"}
++FirstIsTotal == result # "index-error"
++====
+diff --git snapshot/research/state-machine-audit/README.md snapshot/research/state-machine-audit/README.md
+new file mode 100644
+index 0000000..08d9a9a
+--- /dev/null
++++ snapshot/research/state-machine-audit/README.md
+@@ -0,0 +1,50 @@
++# A reachable state in the published NonEmptyList example
++
++At testing-best-practices `a14d3531f5a501a22ba0999594056dad78249179`, the Python constructor accepted a caller-owned list. Clearing that list after construction emptied the frozen object's `items`. Reading its public `first` property then raised `IndexError`. The repaired constructor takes a tuple snapshot and checks that snapshot for emptiness. With the same operations, `first` returned the original item. [Published example](../../testing-best-practices/references/correctness-by-construction.md#python-collection-ownership)
++
++## Source operations and bounds
++
++| Model action | Observed Python operation | State that can change |
++|---|---|---|
++| Initial | Caller creates `source = ["one"]` in the recorded run | Input length |
++| `Construct` | `value = NonEmptyList(source)` | Instance available or construction rejected, length of held collection |
++| `ClearSource` | `source.clear()` | Input length, and held length only when the object borrowed the list |
++| `ReadFirst` | `value.first` | Return value or observed `IndexError` |
++
++The finite model includes initial lengths zero and one, one caller, at most one clear and one read. It permits a clear before or after construction or reading. Both configurations check `TypeOK` and the safety invariant `FirstIsTotal`. Finite completed sequences can stop, so deadlock checking is disabled. Element mutation, hostile reflection, concurrency inside a constructor, and eventual progress are outside the experiment. A tuple preserves membership even when an element itself remains mutable. [Model](NonEmpty.tla) · [Owned configuration](NonEmpty.cfg) · [Borrowed configuration](Borrowed.cfg)
++
++## Observed results
++
++| Input | Model | Exit | Result |
++|---|---|---:|---|
++| Finite search | Borrowed | 12 | `FirstIsTotal` failed after Construct → ClearSource → ReadFirst. The search had found 7 distinct states when it stopped. |
++| Finite search | Owned | 0 | 9 generated, 7 distinct, queue empty. |
++| Four observations from the baseline Python example | Borrowed | 12 | The trace reached the forbidden `index-error` result at observation 4. |
++| Same baseline observations | Owned | 20 | At observation 3, held length was 0 and the model expected 1. |
++| Four observations from the repaired Python example | Owned | 0 | All four matched. |
++| Same repaired observations | Borrowed | 20 | At observation 3, held length was 1 and the model expected 0. |
++
++The JSONL files were emitted by executing the class in each trusted Markdown source. The observer reads the caller list and the instance separately after each operation. The model counterexample matches the independently observed failure. The bounded search and the recordings say nothing about other Python classes or schedules. [Observer](observe_alias.py) · [Baseline trace](borrowed.jsonl) · [Repaired trace](owned.jsonl) · [Raw command results](results.json)
++
++## Everystate revision and replay
++
++The inspected upstream tree was `875466de890971dd8596a7f58dc078214661d92b`. It declares package version 0.4.1. The v0.4.1 release tag points at an earlier commit. These runs used the WASM artifact checked into the inspected tree, SHA-256 `d86c95423904d55a15d0a0e7f57a8c383e6c196edbbf28af90e85d4c0b5a1eb0`, with Node v24.22.3. The artifact was used as distributed. The normal skill and deterministic checks have no Everystate dependency. [Inspected upstream tree](https://github.com/mattzcarey/everystate/tree/875466de890971dd8596a7f58dc078214661d92b) · [Release tag](https://github.com/mattzcarey/everystate/releases/tag/v0.4.1)
++
++The engine expands initialized states through successor actions, uses 64-bit state fingerprints, and evaluates configured invariants. Its separate conformance path matches ordered observations to candidate model states. An omitted variable leaves that part of the recording unconstrained. Hidden steps and stuttering change the matching assumptions. The upstream skill's charge example also ran as a control. Its owned idempotency configuration explored 29 states, disabling idempotency violated its charge invariant, and the supplied double-charge trace mismatched observation 5 in the correct configuration. Limiting candidates to one with three hidden steps returned exit 22 and no verdict. The published conformance comparison documents differences from TLC. [Checker](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/src/checker.rs) · [Trace matcher](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/src/conform.rs) · [Upstream example and bounds guidance](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/skills/formal-verification/SKILL.md) · [Compatibility](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/CONFORMANCE.md)
++
++From this directory, with `EVERYSTATE_SRC` pointing to a checkout of that revision, run the model and observe its process exits.
++
++```sh
++node "$EVERYSTATE_SRC/wasm/cli.mjs" NonEmpty.tla
++node "$EVERYSTATE_SRC/wasm/cli.mjs" -config Borrowed.cfg NonEmpty.tla
++node "$EVERYSTATE_SRC/wasm/cli.mjs" conform -trace owned.jsonl NonEmpty.tla
++node "$EVERYSTATE_SRC/wasm/cli.mjs" conform -trace borrowed.jsonl NonEmpty.tla
++node "$EVERYSTATE_SRC/wasm/cli.mjs" conform -trace borrowed.jsonl -config Borrowed.cfg NonEmpty.tla
++```
++
++To reproduce the recordings, execute the examples from this repository. The baseline Git object must be available locally.
++
++```sh
++git show a14d3531f5a501a22ba0999594056dad78249179:testing-best-practices/references/correctness-by-construction.md | python3 observe_alias.py - | diff borrowed.jsonl -
++python3 observe_alias.py ../../testing-best-practices/references/correctness-by-construction.md | diff owned.jsonl -
++```
+diff --git snapshot/research/state-machine-audit/borrowed.jsonl snapshot/research/state-machine-audit/borrowed.jsonl
+new file mode 100644
+index 0000000..81fca1f
+--- /dev/null
++++ snapshot/research/state-machine-audit/borrowed.jsonl
+@@ -0,0 +1,4 @@
++{"action": null, "state": {"phase": "raw", "inputLength": 1, "valueLength": 0, "result": "unread"}}
++{"action": "Construct", "state": {"phase": "ready", "inputLength": 1, "valueLength": 1, "result": "unread"}}
++{"action": "ClearSource", "state": {"phase": "ready", "inputLength": 0, "valueLength": 0, "result": "unread"}}
++{"action": "ReadFirst", "state": {"phase": "ready", "inputLength": 0, "valueLength": 0, "result": "index-error"}}
+diff --git snapshot/research/state-machine-audit/observe_alias.py snapshot/research/state-machine-audit/observe_alias.py
+new file mode 100644
+index 0000000..92982ca
+--- /dev/null
++++ snapshot/research/state-machine-audit/observe_alias.py
+@@ -0,0 +1,50 @@
++"""Run the trusted NonEmptyList documentation example and emit observations for everystate."""
++import argparse
++import json
++import re
++import sys
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Generic, TypeVar
++
++
++def load_example(text):
++    examples = [code for code in re.findall(r"```python\n(.*?)\n```", text, re.DOTALL)
++                if "class NonEmptyList(" in code]
++    if len(examples) != 1:
++        raise ValueError("expected one complete NonEmptyList example")
++    # The historical example expects these imports and T in its surroundings.
++    namespace = {"dataclass": dataclass, "Generic": Generic, "T": TypeVar("T")}
++    exec(examples[0], namespace)  # noqa: S102 -- the probe runs the trusted published example itself.
++    return namespace["NonEmptyList"]
++
++
++def observations(constructor):
++    source = ["one"]
++    value = None
++    result = "unread"
++
++    def snapshot(action):
++        state = {"phase": "raw" if value is None else "ready", "inputLength": len(source),
++                 "valueLength": 0 if value is None else len(value.items), "result": result}
++        return {"action": action, "state": state}
++
++    yield snapshot(None)
++    value = constructor(source)
++    yield snapshot("Construct")
++    source.clear()
++    yield snapshot("ClearSource")
++    try:
++        result = value.first
++    except IndexError:
++        result = "index-error"
++    yield snapshot("ReadFirst")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("reference", help="trusted correctness-by-construction.md, or - for stdin")
++    args = parser.parse_args()
++    text = sys.stdin.read() if args.reference == "-" else Path(args.reference).read_text(encoding="utf-8")
++    for observation in observations(load_example(text)):
++        print(json.dumps(observation))
+diff --git snapshot/research/state-machine-audit/owned.jsonl snapshot/research/state-machine-audit/owned.jsonl
+new file mode 100644
+index 0000000..971868a
+--- /dev/null
++++ snapshot/research/state-machine-audit/owned.jsonl
+@@ -0,0 +1,4 @@
++{"action": null, "state": {"phase": "raw", "inputLength": 1, "valueLength": 0, "result": "unread"}}
++{"action": "Construct", "state": {"phase": "ready", "inputLength": 1, "valueLength": 1, "result": "unread"}}
++{"action": "ClearSource", "state": {"phase": "ready", "inputLength": 0, "valueLength": 1, "result": "unread"}}
++{"action": "ReadFirst", "state": {"phase": "ready", "inputLength": 0, "valueLength": 1, "result": "one"}}
+diff --git snapshot/research/state-machine-audit/results.json snapshot/research/state-machine-audit/results.json
+new file mode 100644
+index 0000000..d9106d8
+--- /dev/null
++++ snapshot/research/state-machine-audit/results.json
+@@ -0,0 +1,468 @@
++{
++  "source_commit": "875466de890971dd8596a7f58dc078214661d92b",
++  "wasm_sha256": "d86c95423904d55a15d0a0e7f57a8c383e6c196edbbf28af90e85d4c0b5a1eb0",
++  "runner": "node wasm/cli.mjs",
++  "node": "v24.22.3",
++  "runs": [
++    {
++      "case": "owned model",
++      "directory": ".",
++      "arguments": [
++        "NonEmpty.tla"
++      ],
++      "exit": 0,
++      "report": {
++        "status": "ok",
++        "generated": 9,
++        "distinct": 7,
++        "queue": 0,
++        "depth": 4
++      }
++    },
++    {
++      "case": "borrowed model",
++      "directory": ".",
++      "arguments": [
++        "-config",
++        "Borrowed.cfg",
++        "NonEmpty.tla"
++      ],
++      "exit": 12,
++      "report": {
++        "status": "invariant",
++        "name": "FirstIsTotal",
++        "generated": 8,
++        "distinct": 7,
++        "queue": 1,
++        "depth": 4
++      }
++    },
++    {
++      "case": "owned trace, owned model",
++      "directory": ".",
++      "arguments": [
++        "conform",
++        "-trace",
++        "owned.jsonl",
++        "NonEmpty.tla"
++      ],
++      "exit": 0,
++      "report": {
++        "status": "conforms",
++        "observations": 4,
++        "ignored": 0,
++        "matched": 4,
++        "candidates": 1
++      }
++    },
++    {
++      "case": "borrowed trace, owned model",
++      "directory": ".",
++      "arguments": [
++        "conform",
++        "-trace",
++        "borrowed.jsonl",
++        "NonEmpty.tla"
++      ],
++      "exit": 20,
++      "report": {
++        "status": "mismatch",
++        "message": "ClearSource can happen here, but it does not produce the observed values.",
++        "line": 3,
++        "observations": 4,
++        "ignored": 0,
++        "matched": 2,
++        "candidates": 1,
++        "failed": {
++          "index": 3,
++          "line": 3,
++          "observation": {
++            "action": "ClearSource",
++            "state": {
++              "phase": "ready",
++              "inputLength": 0,
++              "valueLength": 0,
++              "result": "unread"
++            }
++          }
++        },
++        "lastMatched": {
++          "index": 2,
++          "line": 2,
++          "candidates": 1
++        },
++        "before": [
++          {
++            "phase": "ready",
++            "inputLength": 1,
++            "valueLength": 1,
++            "result": "unread"
++          }
++        ],
++        "nearest": [
++          {
++            "action": "ClearSource",
++            "differs": [
++              {
++                "var": "valueLength",
++                "observed": 0,
++                "expected": 1
++              }
++            ]
++          }
++        ],
++        "enabled": [
++          {
++            "action": "ClearSource",
++            "produces": {
++              "phase": "ready",
++              "inputLength": 0,
++              "valueLength": 1,
++              "result": "unread"
++            },
++            "matchesState": false
++          },
++          {
++            "action": "ReadFirst",
++            "produces": {
++              "phase": "ready",
++              "inputLength": 1,
++              "valueLength": 1,
++              "result": "one"
++            },
++            "matchesState": false
++          }
++        ]
++      }
++    },
++    {
++      "case": "borrowed trace, borrowed model",
++      "directory": ".",
++      "arguments": [
++        "conform",
++        "-trace",
++        "borrowed.jsonl",
++        "-config",
++        "Borrowed.cfg",
++        "NonEmpty.tla"
++      ],
++      "exit": 12,
++      "report": {
++        "status": "invariant",
++        "name": "FirstIsTotal",
++        "message": "Invariant FirstIsTotal is violated by the recorded behaviour at line 4.",
++        "line": 4,
++        "observations": 4,
++        "ignored": 0,
++        "matched": 4,
++        "candidates": 1,
++        "lastMatched": {
++          "index": 4,
++          "line": 4,
++          "candidates": 1
++        },
++        "vars": [
++          "result",
++          "phase",
++          "inputLength",
++          "valueLength"
++        ],
++        "behavior": [
++          {
++            "line": 1,
++            "action": null,
++            "state": {
++              "result": "\"unread\"",
++              "phase": "\"raw\"",
++              "inputLength": "1",
++              "valueLength": "0"
++            }
++          },
++          {
++            "line": 2,
++            "action": "Construct",
++            "state": {
++              "result": "\"unread\"",
++              "phase": "\"ready\"",
++              "inputLength": "1",
++              "valueLength": "1"
++            }
++          },
++          {
++            "line": 3,
++            "action": "ClearSource",
++            "state": {
++              "result": "\"unread\"",
++              "phase": "\"ready\"",
++              "inputLength": "0",
++              "valueLength": "0"
++            }
++          },
++          {
++            "line": 4,
++            "action": "ReadFirst",
++            "state": {
++              "result": "\"index-error\"",
++              "phase": "\"ready\"",
++              "inputLength": "0",
++              "valueLength": "0"
++            }
++          }
++        ]
++      }
++    },
++    {
++      "case": "owned trace, borrowed model",
++      "directory": ".",
++      "arguments": [
++        "conform",
++        "-trace",
++        "owned.jsonl",
++        "-config",
++        "Borrowed.cfg",
++        "NonEmpty.tla"
++      ],
++      "exit": 20,
++      "report": {
++        "status": "mismatch",
++        "message": "ClearSource can happen here, but it does not produce the observed values.",
++        "line": 3,
++        "observations": 4,
++        "ignored": 0,
++        "matched": 2,
++        "candidates": 1,
++        "failed": {
++          "index": 3,
++          "line": 3,
++          "observation": {
++            "action": "ClearSource",
++            "state": {
++              "phase": "ready",
++              "inputLength": 0,
++              "valueLength": 1,
++              "result": "unread"
++            }
++          }
++        },
++        "lastMatched": {
++          "index": 2,
++          "line": 2,
++          "candidates": 1
++        },
++        "before": [
++          {
++            "phase": "ready",
++            "inputLength": 1,
++            "valueLength": 1,
++            "result": "unread"
++          }
++        ],
++        "nearest": [
++          {
++            "action": "ClearSource",
++            "differs": [
++              {
++                "var": "valueLength",
++                "observed": 1,
++                "expected": 0
++              }
++            ]
++          }
++        ],
++        "enabled": [
++          {
++            "action": "ClearSource",
++            "produces": {
++              "phase": "ready",
++              "inputLength": 0,
++              "valueLength": 0,
++              "result": "unread"
++            },
++            "matchesState": false
++          },
++          {
++            "action": "ReadFirst",
++            "produces": {
++              "phase": "ready",
++              "inputLength": 1,
++              "valueLength": 1,
++              "result": "one"
++            },
++            "matchesState": false
++          }
++        ]
++      }
++    },
++    {
++      "case": "upstream model",
++      "directory": "upstream/skills/formal-verification/example",
++      "arguments": [
++        "Charge.tla"
++      ],
++      "exit": 0,
++      "report": {
++        "status": "ok",
++        "generated": 53,
++        "distinct": 29,
++        "queue": 0,
++        "depth": 10
++      }
++    },
++    {
++      "case": "upstream broken model",
++      "directory": "upstream/skills/formal-verification/example",
++      "arguments": [
++        "-config",
++        "ChargeBroken.cfg",
++        "Charge.tla"
++      ],
++      "exit": 12,
++      "report": {
++        "status": "invariant",
++        "name": "ChargedAtMostOnce",
++        "generated": 12,
++        "distinct": 10,
++        "queue": 3,
++        "depth": 5
++      }
++    },
++    {
++      "case": "upstream ok trace",
++      "directory": "upstream/skills/formal-verification/example",
++      "arguments": [
++        "conform",
++        "-trace",
++        "charge-ok.jsonl",
++        "Charge.tla"
++      ],
++      "exit": 0,
++      "report": {
++        "status": "conforms",
++        "observations": 6,
++        "ignored": 0,
++        "matched": 6,
++        "candidates": 1
++      }
++    },
++    {
++      "case": "upstream double charge trace",
++      "directory": "upstream/skills/formal-verification/example",
++      "arguments": [
++        "conform",
++        "-trace",
++        "charge-double.jsonl",
++        "Charge.tla"
++      ],
++      "exit": 20,
++      "report": {
++        "status": "mismatch",
++        "message": "Handle can happen here, but it does not produce the observed values.",
++        "line": 5,
++        "observations": 6,
++        "ignored": 0,
++        "matched": 4,
++        "candidates": 1,
++        "failed": {
++          "index": 5,
++          "line": 5,
++          "observation": {
++            "action": "Handle",
++            "state": {
++              "charges": 2
++            }
++          }
++        },
++        "lastMatched": {
++          "index": 4,
++          "line": 4,
++          "candidates": 1
++        },
++        "before": [
++          {
++            "charges": 1
++          }
++        ],
++        "nearest": [
++          {
++            "action": "Handle",
++            "differs": [
++              {
++                "var": "charges",
++                "observed": 2,
++                "expected": 1
++              }
++            ]
++          }
++        ],
++        "enabled": [
++          {
++            "action": "Send",
++            "produces": {
++              "charges": 1
++            },
++            "matchesState": false
++          },
++          {
++            "action": "Handle",
++            "produces": {
++              "charges": 1
++            },
++            "matchesState": false
++          },
++          {
++            "action": "LoseReply",
++            "produces": {
++              "charges": 1
++            },
++            "matchesState": false
++          },
++          {
++            "action": "Receive",
++            "produces": {
++              "charges": 1
++            },
++            "matchesState": false
++          }
++        ]
++      }
++    },
++    {
++      "case": "upstream limited search",
++      "directory": "upstream/skills/formal-verification/example",
++      "arguments": [
++        "conform",
++        "-limit",
++        "1",
++        "-hidden",
++        "3",
++        "-trace",
++        "charge-ok.jsonl",
++        "Charge.tla"
++      ],
++      "exit": 22,
++      "report": {
++        "status": "limit",
++        "message": "More than 1 spec states are consistent with the trace at line 1; the check was stopped without a verdict.",
++        "observations": 6,
++        "ignored": 0,
++        "matched": 0,
++        "candidates": 0,
++        "failed": {
++          "index": 1,
++          "line": 1,
++          "observation": {
++            "state": {
++              "sent": 0,
++              "charges": 0,
++              "confirmed": false
++            }
++          }
++        },
++        "lastMatched": null,
++        "hints": [
++          "Narrow the candidates: log more variables, name the action in each observation, or use a smaller -hidden. Or raise the limit with -limit N."
++        ]
++      }
++    }
++  ]
++}
+diff --git base/skill-development/scripts/check-all.py snapshot/skill-development/scripts/check-all.py
+index 831823e..ee9c4b0 100755
+--- base/skill-development/scripts/check-all.py
++++ snapshot/skill-development/scripts/check-all.py
+@@ -30,6 +30,7 @@ COMMANDS = [
+     [sys.executable, "scripts/test-behavioral-oracles.py"],
+     [sys.executable, "scripts/test-gtb-output-adapter.py"],
+     [sys.executable, "scripts/test-run-prompt-evals.py"],
++    [sys.executable, "scripts/test-state-map.py"],
+     [sys.executable, "scripts/run-mini-repos.py"],
+     [sys.executable, "scripts/test-untrusted-oracles.py"],
+     ["node", "scripts/test-exhaustive-example.mjs"],
+diff --git snapshot/skill-development/scripts/prompt_eval_outcomes.py snapshot/skill-development/scripts/prompt_eval_outcomes.py
+new file mode 100644
+index 0000000..c84c4e0
+--- /dev/null
++++ snapshot/skill-development/scripts/prompt_eval_outcomes.py
+@@ -0,0 +1,287 @@
++"""Process evidence and the prompt runner's persisted evaluation outcomes."""
++from __future__ import annotations
++
++import json
++import math
++import re
++import subprocess
++from collections.abc import Collection
++from dataclasses import dataclass, field
++from pathlib import Path
++
++
++@dataclass(frozen=True)
++class CommandReceipt:
++    command: str | tuple[str, ...]
++    cwd: str
++    exit_code: int
++    stdout: str | None
++    stderr: str | None
++
++    def __post_init__(self) -> None:
++        if not isinstance(self.command, str):
++            argv = tuple(self.command)
++            if not argv or not all(isinstance(arg, str) for arg in argv):
++                raise ValueError("command arguments must be strings")
++            object.__setattr__(self, "command", argv)
++        if type(self.exit_code) is not int:
++            raise ValueError("command exit code must be an integer")
++        if not isinstance(self.cwd, str) or not all(value is None or isinstance(value, str) for value in (self.stdout, self.stderr)):
++            raise ValueError("command directory and captured output must be text")
++
++    @classmethod
++    def run(cls, command: str | tuple[str, ...], cwd: Path, *,
++            stdin: str | None = None, capture: bool = True) -> CommandReceipt:
++        cwd = cwd.resolve()
++        proc = subprocess.run(command, shell=isinstance(command, str), cwd=cwd, input=stdin,
++                              capture_output=capture, text=True)
++        return cls(command, str(cwd), proc.returncode, proc.stdout, proc.stderr)
++
++    def record(self) -> dict:
++        return {"command": self.command, "cwd": self.cwd, "exit_code": self.exit_code}
++
++
++@dataclass(frozen=True)
++class Unavailable:
++    reason: str
++    receipt: CommandReceipt | None = None
++
++    def __post_init__(self) -> None:
++        if not isinstance(self.reason, str) or not self.reason:
++            raise ValueError("unavailable evidence requires a reason")
++        if self.receipt is not None and not isinstance(self.receipt, CommandReceipt):
++            raise TypeError("expected a command receipt")
++
++
++def unavailable_codes(codes: Collection[int]) -> frozenset[int]:
++    if not isinstance(codes, (list, tuple, set, frozenset)) or any(type(code) is not int or code == 0 for code in codes):
++        raise ValueError("unavailable exit codes must be nonzero integers")
++    return frozenset(codes)
++
++
++def oracle_status(exit_code: int, unavailable: frozenset[int]) -> str:
++    if exit_code < 0 or exit_code in unavailable:
++        return "unavailable"
++    return "passed" if exit_code == 0 else "failed"
++
++
++@dataclass(frozen=True)
++class RequiredOracle:
++    fixture: str
++    execution: CommandReceipt | Unavailable
++    unavailable: frozenset[int] = frozenset()
++
++    def __post_init__(self) -> None:
++        if not isinstance(self.execution, (CommandReceipt, Unavailable)):
++            raise TypeError("expected an oracle command receipt or unavailability reason")
++        object.__setattr__(self, "unavailable", unavailable_codes(self.unavailable))
++
++    @property
++    def receipt(self) -> CommandReceipt | None:
++        return self.execution if isinstance(self.execution, CommandReceipt) else self.execution.receipt
++
++    @property
++    def status(self) -> str:
++        if isinstance(self.execution, Unavailable):
++            return "unavailable"
++        return oracle_status(self.execution.exit_code, self.unavailable)
++
++    def record(self) -> dict:
++        receipt = self.receipt
++        status = self.status
++        detail = ((receipt.stdout or "") + (receipt.stderr or "")).strip() if receipt else ""
++        result = {
++            "oracle_status": status,
++            "oracle_pass": None if status == "unavailable" else status == "passed",
++            "oracle_exit_code": receipt.exit_code if receipt else None,
++            "oracle_detail": detail,
++        }
++        if isinstance(self.execution, Unavailable):
++            result["oracle_error"] = self.execution.reason
++        elif status == "unavailable":
++            result["oracle_error"] = f"oracle runtime unavailable (exit {self.execution.exit_code})"
++        return result
++
++
++def parse_judge(stdout: str) -> dict:
++    """Decode the complete object in a code fence or following ordinary log text."""
++    def distinct_fields(pairs: list[tuple[str, object]]) -> dict:
++        fields = dict(pairs)
++        if len(fields) != len(pairs):
++            raise ValueError("judge JSON has duplicate fields")
++        return fields
++
++    def finite_number(token: str) -> float:
++        number = float(token)
++        if not math.isfinite(number):
++            raise ValueError(f"judge JSON contains the non-finite number {token}")
++        return number
++
++    fence = re.search(r"(?m)^\s*```(?:json)?\s*(?=[{\[])", stdout)
++    source = stdout[fence.end():] if fence else stdout
++    decoder = json.JSONDecoder(object_pairs_hook=distinct_fields, parse_float=finite_number, parse_constant=finite_number)
++    for opening in re.finditer(r"[{\[]", source):
++        try:
++            obj, _ = decoder.raw_decode(source, opening.start())
++        except json.JSONDecodeError:
++            # Common log prefixes, e.g. "[INFO]", can precede a JSON response.
++            if re.match(r"\[[A-Za-z][\w .:-]*\]", source[opening.start():]):
++                continue
++            break
++        if isinstance(obj, dict):
++            return obj
++        break  # A response inside a malformed or non-object wrapper is not a grade.
++    raise ValueError("could not parse judge JSON (see judge-output.txt)")
++
++
++@dataclass(frozen=True)
++class Rubric:
++    focus: tuple[str, ...]
++
++    def __post_init__(self) -> None:
++        object.__setattr__(self, "focus", tuple(self.focus))
++        if not all(isinstance(dim, str) for dim in self.focus) or len(set(self.focus)) != len(self.focus):
++            raise ValueError("rubric focus requires distinct dimension names")
++
++
++@dataclass(frozen=True)
++class PendingJudge(Rubric):
++    failure: Unavailable | None = None  # None when no judge was requested.
++
++    def __post_init__(self) -> None:
++        super().__post_init__()
++        if self.failure is not None and not isinstance(self.failure, Unavailable):
++            raise TypeError("expected a judge failure reason")
++
++
++@dataclass(frozen=True)
++class CompletedJudge(Rubric):
++    """Only a successful command with a valid rubric response can produce this value."""
++
++    receipt: CommandReceipt
++    dimensions: tuple[tuple[str, int | float], ...] = field(init=False)
++    critical_failure: bool = field(init=False)
++    rationale: str | None = field(init=False)
++
++    def __post_init__(self) -> None:
++        super().__post_init__()
++        if not isinstance(self.receipt, CommandReceipt):
++            raise TypeError("expected the judge's command receipt")
++        if self.receipt.exit_code != 0:
++            raise ValueError(f"judge-cmd exited {self.receipt.exit_code} (see judge-stderr.txt and judge-output.txt)")
++        parsed = parse_judge(self.receipt.stdout or "")
++        dims = parsed.get("dimensions")
++        if not self.focus or not isinstance(dims, dict) or dims.keys() != set(self.focus):
++            raise ValueError("judge response must score exactly the requested dimensions")
++        if any(type(value) not in (int, float) or not 0 <= value <= 4 for value in dims.values()):
++            raise ValueError("judge dimension scores must be numbers from 0 to 4")
++        if type(parsed.get("critical_failure")) is not bool:
++            raise ValueError("judge response must include a boolean critical_failure")
++        rationale = parsed.get("rationale")
++        if rationale is not None and not isinstance(rationale, str):
++            raise ValueError("judge rationale must be text")
++        object.__setattr__(self, "dimensions", tuple((dim, dims[dim]) for dim in self.focus))
++        object.__setattr__(self, "critical_failure", parsed["critical_failure"])
++        object.__setattr__(self, "rationale", rationale)
++
++    @property
++    def score(self) -> float:
++        return 0.0 if self.critical_failure else float(min(value for _, value in self.dimensions))
++
++
++@dataclass(frozen=True)
++class AwaitingCandidate:
++    eval_id: str
++    candidate_dir: Path
++    exit_code = 0
++
++    def record(self) -> dict:
++        return {"id": self.eval_id, "candidate_dir": str(self.candidate_dir),
++                "status": "awaiting-candidate", "exit_code": self.exit_code, "command_receipts": {}}
++
++
++@dataclass(frozen=True)
++class GenerationFailed:
++    eval_id: str
++    candidate_dir: Path
++    receipt: CommandReceipt
++    exit_code = 1
++
++    def __post_init__(self) -> None:
++        if not isinstance(self.receipt, CommandReceipt):
++            raise TypeError("expected the generator's command receipt")
++        if self.receipt.exit_code == 0:
++            raise ValueError("a successful generator cannot be a generation failure")
++
++    def record(self) -> dict:
++        return {
++            "id": self.eval_id, "candidate_dir": str(self.candidate_dir), "status": "generation-failed",
++            "exit_code": self.exit_code, "generation_exit_code": self.receipt.exit_code,
++            "command_receipts": {"generation": self.receipt.record()},
++        }
++
++
++@dataclass(frozen=True)
++class Assessment:
++    eval_id: str
++    candidate_dir: Path
++    critical: bool
++    judge: CompletedJudge | PendingJudge
++    oracle: RequiredOracle | None  # None only for judge-only evals.
++    generation: CommandReceipt | None = None
++
++    def __post_init__(self) -> None:
++        if not isinstance(self.judge, (CompletedJudge, PendingJudge)):
++            raise TypeError("expected a completed or pending judge")
++        if self.oracle is not None and not isinstance(self.oracle, RequiredOracle):
++            raise TypeError("expected a required oracle assessment")
++        if self.generation is not None:
++            if not isinstance(self.generation, CommandReceipt):
++                raise TypeError("expected the generator's command receipt")
++            if self.generation.exit_code != 0:
++                raise ValueError("a failed generator cannot produce an assessment")
++
++    @property
++    def grade(self) -> CompletedJudge | None:
++        if isinstance(self.judge, CompletedJudge) and (self.oracle is None or self.oracle.status in ("passed", "failed")):
++            return self.judge
++        return None
++
++    @property
++    def exit_code(self) -> int:
++        if self.oracle and self.oracle.status != "passed":
++            return 1
++        if (grade := self.grade) is not None:
++            return int(grade.score < 3)
++        # An explicitly oracle-only check succeeds when its oracle passed.
++        return 0 if self.oracle and isinstance(self.judge, PendingJudge) and self.judge.failure is None else 1
++
++    def record(self) -> dict:
++        grade = self.grade
++        receipts = {}
++        if self.generation:
++            receipts["generation"] = self.generation.record()
++        result = {
++            "id": self.eval_id, "candidate_dir": str(self.candidate_dir), "critical": self.critical,
++            "status": "graded" if grade else "provisional", "provisional": grade is None,
++            "fixture": self.oracle.fixture if self.oracle else None, "oracle_pass": None,
++            "exit_code": self.exit_code, "rubric_focus": list(self.judge.focus),
++            "rubric_scores": dict(grade.dimensions) if grade else dict.fromkeys(self.judge.focus),
++            "score": grade.score if grade else None, "command_receipts": receipts,
++        }
++        if self.oracle:
++            result.update(self.oracle.record())
++            if self.oracle.receipt:
++                receipts["oracle"] = self.oracle.receipt.record()
++        judge_receipt = None
++        if isinstance(self.judge, CompletedJudge):
++            judge_receipt = self.judge.receipt
++        elif self.judge.failure:
++            result["judge_error"] = self.judge.failure.reason
++            judge_receipt = self.judge.failure.receipt
++        if judge_receipt:
++            result["judge_exit_code"] = judge_receipt.exit_code
++            receipts["judge"] = judge_receipt.record()
++        if grade:
++            result.update(judge_rationale=grade.rationale, judge_critical_failure=grade.critical_failure)
++        return result
+diff --git base/skill-development/scripts/run-fixture-oracles.py snapshot/skill-development/scripts/run-fixture-oracles.py
+index 363fd6d..a975aae 100755
+--- base/skill-development/scripts/run-fixture-oracles.py
++++ snapshot/skill-development/scripts/run-fixture-oracles.py
+@@ -12,6 +12,8 @@ import subprocess
+ import sys
+ from pathlib import Path
+ 
++from prompt_eval_outcomes import oracle_status, unavailable_codes
++
+ ROOT = Path(__file__).resolve().parents[1]
+ FIXTURES = ROOT / "evals" / "fixtures"
+ CORE_LANGS = {"python", "go", "typescript", "rust"}
+@@ -48,9 +50,10 @@ def main() -> int:
+         bad_samples = manifest.get("bad_samples")
+         if bad_samples is None:
+             bad_samples = [manifest["bad_sample"]]
+-        unavailable = set(manifest.get("unavailable_exit_codes", []))
+-        if 0 in unavailable:
+-            failures.append(f"{fixture_dir.name}: success cannot be an unavailable exit code")
++        try:
++            unavailable = unavailable_codes(manifest.get("unavailable_exit_codes", []))
++        except ValueError as exc:
++            failures.append(f"{fixture_dir.name}: {exc}")
+             continue
+         lang = manifest.get("language", "")
+         if lang in CORE_LANGS:
+@@ -68,15 +71,15 @@ def main() -> int:
+                 failures.append(f"{fixture_dir.name}: missing {label} sample {path}")
+                 continue
+             proc = run([sys.executable, str(oracle), str(path)], cwd=fixture_dir)
+-            if proc.returncode in unavailable:
++            status = oracle_status(proc.returncode, unavailable)
++            if status == "unavailable":
+                 failures.append(
+                     f"{fixture_dir.name}: {label} oracle runtime unavailable (rc={proc.returncode}); "
+                     f"not a verified {'acceptance' if should_pass else 'rejection'}; "
+                     f"stdout={proc.stdout!r}; stderr={proc.stderr!r}"
+                 )
+                 continue
+-            ok = proc.returncode == 0
+-            if ok != should_pass:
++            if (status == "passed") != should_pass:
+                 failures.append(
+                     f"{fixture_dir.name}: {label} sample expected {'pass' if should_pass else 'fail'} "
+                     f"but got rc={proc.returncode}; stdout={proc.stdout!r}; stderr={proc.stderr!r}"
+diff --git base/skill-development/scripts/run-prompt-evals.py snapshot/skill-development/scripts/run-prompt-evals.py
+index 1aedeb3..217744b 100644
+--- base/skill-development/scripts/run-prompt-evals.py
++++ snapshot/skill-development/scripts/run-prompt-evals.py
+@@ -32,8 +32,11 @@ Judge backend
+   Without it, rubric scores stay provisional (per rubric.md rule 4).
+ 
+ Evals with no fixture (e.g. hidden probes) are judge-only and need ``--judge-cmd``.
+-A required fixture that returns one of its manifest's ``unavailable_exit_codes``
+-leaves the grade provisional even when the judge succeeds.
++A required fixture that cannot run, is interrupted or returns one of its
++manifest's ``unavailable_exit_codes`` leaves the grade provisional. A completed
++fixture rejection retains the judge's rubric grade and makes the CLI exit 1.
++Each launched command contributes its command, working directory and exit
++code to ``result.json`` under ``command_receipts``.
+ 
+ Not part of ``check-all.py``: it depends on a model, so it is not a
+ deterministic gate. The fixture-oracle self-tests in ``run-fixture-oracles.py``
+@@ -47,11 +50,22 @@ import argparse
+ import datetime as _dt
+ import json
+ import re
+-import subprocess
+ import sys
+ import tempfile
+ from pathlib import Path
+ 
++from prompt_eval_outcomes import (
++    Assessment,
++    AwaitingCandidate,
++    CommandReceipt,
++    CompletedJudge,
++    GenerationFailed,
++    PendingJudge,
++    RequiredOracle,
++    Unavailable,
++    unavailable_codes,
++)
++
+ ROOT = Path(__file__).resolve().parents[1]
+ EVALS = ROOT / "evals" / "evals.json"
+ FIXTURES = ROOT / "evals" / "fixtures"
+@@ -69,44 +83,36 @@ def fixture_for(eval_id: str) -> Path | None:
+     """Map an eval id (E33-...) to its fixture dir (e33-...)."""
+     prefix = eval_id.split("-", 1)[0].lower()  # "E33-..." -> "e33"
+     matches = sorted(FIXTURES.glob(f"{prefix}-*"))
+-    return matches[0] if matches and (matches[0] / "manifest.json").exists() else None
+-
+-
+-def run_oracle(fixture: Path, candidate_dir: Path) -> dict:
+-    manifest = json.loads((fixture / "manifest.json").read_text())
+-    oracle = fixture / manifest["oracle"]
+-    unavailable = manifest.get("unavailable_exit_codes", [])
+-    if 0 in unavailable:
+-        return {
+-            "oracle_status": "unavailable", "oracle_pass": None, "oracle_exit_code": None,
+-            "oracle_detail": "", "oracle_error": "invalid fixture manifest: success cannot be an unavailable exit code",
+-        }
+-    # The oracle runs with cwd=fixture, so the candidate path must be absolute.
+-    proc = subprocess.run(
+-        [sys.executable, str(oracle), str(candidate_dir.resolve())],
+-        cwd=fixture, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+-    )
+-    result = {"oracle_exit_code": proc.returncode, "oracle_detail": (proc.stdout + proc.stderr).strip()}
+-    if proc.returncode in unavailable:
+-        result.update(oracle_status="unavailable", oracle_pass=None,
+-                      oracle_error=f"oracle runtime unavailable (exit {proc.returncode})")
+-    else:
+-        passed = proc.returncode == 0
+-        result.update(oracle_status="passed" if passed else "failed", oracle_pass=passed)
+-    return result
++    return next((path for path in matches if path.is_dir()), None)
+ 
+ 
+-def generate(agent_cmd: str, prompt: str, prompt_file: Path, candidate_dir: Path) -> int:
++def run_oracle(fixture: Path, candidate_dir: Path) -> RequiredOracle:
++    try:
++        manifest = json.loads((fixture / "manifest.json").read_text())
++        oracle = (fixture / manifest["oracle"]).resolve()
++        unavailable = unavailable_codes(manifest.get("unavailable_exit_codes", []))
++        if not oracle.is_file():
++            raise ValueError(f"missing oracle {oracle}")
++        receipt = CommandReceipt.run((sys.executable, str(oracle), str(candidate_dir.resolve())), fixture)
++    except (OSError, ValueError, KeyError, TypeError) as exc:
++        return RequiredOracle(fixture.name, Unavailable(f"cannot run required fixture: {exc}"))
++    return RequiredOracle(fixture.name, receipt, unavailable)
++
++
++def generate(agent_cmd: str, prompt: str, prompt_file: Path, candidate_dir: Path) -> CommandReceipt:
+     cmd = agent_cmd.replace("{dir}", str(candidate_dir)).replace("{prompt_file}", str(prompt_file))
+     print(f"  $ {cmd}  (cwd={candidate_dir}, prompt on stdin)")
+-    return subprocess.run(cmd, shell=True, cwd=candidate_dir, input=prompt, text=True).returncode
++    return CommandReceipt.run(cmd, candidate_dir, stdin=prompt, capture=False)
+ 
+ 
+ def read_candidate(candidate_dir: Path) -> str:
+     parts = []
+     for pattern in CANDIDATE_GLOBS:
+         for p in sorted(candidate_dir.rglob(pattern)):
+-            parts.append(f"# ---- {p.relative_to(candidate_dir)} ----\n{p.read_text(errors='ignore')}")
++            if p.is_file():
++                content = p.read_text(errors="ignore")
++                if content.strip():
++                    parts.append(f"# ---- {p.relative_to(candidate_dir)} ----\n{content}")
+     return "\n\n".join(parts)
+ 
+ 
+@@ -134,142 +140,53 @@ def build_judge_prompt(ev: dict, prompt: str, candidate_text: str) -> str:
+     )
+ 
+ 
+-def run_judge(judge_cmd: str, judge_prompt: str) -> subprocess.CompletedProcess[str]:
+-    return subprocess.run(judge_cmd, shell=True, input=judge_prompt, text=True,
+-                          capture_output=True)
+-
+-
+-def parse_judge(stdout: str) -> dict | None:
+-    """Extract the first JSON object from judge stdout, tolerating code fences
+-    and surrounding prose. Uses json.raw_decode (not brace counting) so braces
+-    inside string values do not throw off the boundary."""
+-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stdout, re.DOTALL)
+-    if fence:
+-        try:
+-            return json.loads(fence.group(1))
+-        except json.JSONDecodeError:
+-            pass
+-    decoder = json.JSONDecoder()
+-    idx = stdout.find("{")
+-    while idx != -1:
+-        try:
+-            obj, _ = decoder.raw_decode(stdout[idx:])
+-            if isinstance(obj, dict):
+-                return obj
+-        except json.JSONDecodeError:
+-            pass
+-        idx = stdout.find("{", idx + 1)
+-    return None
+-
+-
+-def judge_score(ev: dict, parsed: dict) -> tuple[float | None, bool]:
+-    focus = ev.get("rubric_focus", [])
+-    dims = parsed.get("dimensions", {})
+-    critical_failure = parsed.get("critical_failure")
+-    if not isinstance(dims, dict) or not isinstance(critical_failure, bool):
+-        return None, False
+-    vals = []
+-    for dim in focus:
+-        value = dims.get(dim)
+-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 4:
+-            return None, False
+-        vals.append(value)
+-    if critical_failure:
+-        return 0.0, True
+-    return float(min(vals)), False
+-
+-
+-def result_exit_code(res: dict, judge_requested: bool) -> int:
+-    """Fail closed once a candidate has been produced and scoring has begun."""
+-    if res.get("status") == "awaiting-candidate":
+-        return 0
+-    if res.get("status") == "generation-failed":
+-        return 1
+-    if res.get("oracle_error") or res.get("oracle_pass") is False:
+-        return 1
+-    if judge_requested and res.get("score") is None:
+-        return 1
+-    if res.get("oracle_pass") is None and res.get("score") is None:
+-        return 1
+-    score = res.get("score")
+-    if isinstance(score, (int, float)) and score < 3:
+-        return 1
+-    return 0
++def assess_judge(ev: dict, prompt: str, candidate_dir: Path, run_dir: Path,
++                 judge_cmd: str | None) -> CompletedJudge | PendingJudge:
++    focus = tuple(ev.get("rubric_focus", []))
++    if not judge_cmd:
++        return PendingJudge(focus)
++    candidate_text = read_candidate(candidate_dir)
++    if not candidate_text:
++        return PendingJudge(focus, Unavailable("no supported candidate files found"))
++    judge_prompt = build_judge_prompt(ev, prompt, candidate_text)
++    (run_dir / "judge-prompt.txt").write_text(judge_prompt)
++    receipt = CommandReceipt.run(judge_cmd, Path.cwd(), stdin=judge_prompt)
++    (run_dir / "judge-output.txt").write_text(receipt.stdout or "")
++    (run_dir / "judge-stderr.txt").write_text(receipt.stderr or "")
++    try:
++        return CompletedJudge(focus, receipt)
++    except ValueError as exc:
++        return PendingJudge(focus, Unavailable(str(exc), receipt))
+ 
+ 
+ def score_one(ev: dict, fixture: Path | None, run_dir: Path, agent_cmd: str | None,
+-              candidate_dir: Path | None, judge_cmd: str | None) -> dict:
++              candidate_dir: Path | None, judge_cmd: str | None) -> AwaitingCandidate | GenerationFailed | Assessment:
+     prompt = ev["prompt"]
+     if fixture and (fixture / "prompt.md").exists():
+         prompt = (fixture / "prompt.md").read_text()
+ 
++    generation = None
+     if candidate_dir is None:
+         candidate_dir = run_dir / "candidate"
+         candidate_dir.mkdir(parents=True, exist_ok=True)
+         prompt_file = run_dir / "prompt.md"
+         prompt_file.write_text(prompt)
+         if agent_cmd:
+-            rc = generate(agent_cmd, prompt, prompt_file, candidate_dir)
+-            if rc != 0:
+-                print(f"  ! agent-cmd exited {rc}", file=sys.stderr)
+-                return {
+-                    "id": ev["id"],
+-                    "status": "generation-failed",
+-                    "generation_exit_code": rc,
+-                    "candidate_dir": str(candidate_dir),
+-                }
++            generation = generate(agent_cmd, prompt, prompt_file, candidate_dir)
++            if generation.exit_code != 0:
++                print(f"  ! agent-cmd exited {generation.exit_code}", file=sys.stderr)
++                return GenerationFailed(ev["id"], candidate_dir, generation)
+         else:
+             print("\n  [manual / sub-agent backend]")
+             print(f"  Have a sub-agent answer the prompt and write file(s) into:\n    {candidate_dir}")
+             print(f"  Prompt written to: {prompt_file}")
+             print(f"  Then re-run with: --eval {ev['id']} --candidate-dir {candidate_dir}"
+                   + (" --judge-cmd '...'" if not fixture else "") + "\n")
+-            return {"id": ev["id"], "status": "awaiting-candidate", "candidate_dir": str(candidate_dir)}
+-
+-    res: dict = {
+-        "id": ev["id"],
+-        "fixture": fixture.name if fixture else None,
+-        "candidate_dir": str(candidate_dir),
+-        "rubric_focus": ev.get("rubric_focus", []),
+-        "critical": ev.get("critical", False),
+-        "oracle_pass": None,
+-        "rubric_scores": {dim: None for dim in ev.get("rubric_focus", [])},
+-        "score": None,
+-        "provisional": True,
+-    }
+-    if fixture:
+-        res.update(run_oracle(fixture, candidate_dir))
+-
+-    if judge_cmd:
+-        candidate_text = read_candidate(candidate_dir)
+-        if not candidate_text.strip():
+-            res["judge_error"] = "no supported candidate files found"
+-        else:
+-            jp = build_judge_prompt(ev, prompt, candidate_text)
+-            (run_dir / "judge-prompt.txt").write_text(jp)
+-            proc = run_judge(judge_cmd, jp)
+-            (run_dir / "judge-output.txt").write_text(proc.stdout)
+-            (run_dir / "judge-stderr.txt").write_text(proc.stderr)
+-            res["judge_exit_code"] = proc.returncode
+-            if proc.returncode != 0:
+-                res["judge_error"] = f"judge-cmd exited {proc.returncode} (see judge-stderr.txt and judge-output.txt)"
+-                return res
+-            parsed = parse_judge(proc.stdout)
+-            if parsed is None:
+-                res["judge_error"] = "could not parse judge JSON (see judge-output.txt)"
+-            else:
+-                score, critical = judge_score(ev, parsed)
+-                if score is None:
+-                    res["judge_error"] = "judge response has missing, invalid, or out-of-range scores"
+-                if res.get("oracle_error"):
+-                    return res
+-                res["rubric_scores"] = parsed.get("dimensions", res["rubric_scores"])
+-                res["judge_rationale"] = parsed.get("rationale")
+-                res["judge_critical_failure"] = critical
+-                res["score"] = score
+-                # Backed by a saved transcript (+ oracle when present) -> not provisional.
+-                res["provisional"] = score is None
+-    return res
++            return AwaitingCandidate(ev["id"], candidate_dir)
++
++    oracle = run_oracle(fixture, candidate_dir) if fixture else None
++    judge = assess_judge(ev, prompt, candidate_dir, run_dir, judge_cmd)
++    return Assessment(ev["id"], candidate_dir, ev.get("critical", False), judge, oracle, generation)
+ 
+ 
+ def print_result(res: dict) -> None:
+@@ -302,6 +219,7 @@ def print_result(res: dict) -> None:
+         flag = "  [CRITICAL-FAILURE OVERRIDE -> 0]" if res.get("judge_critical_failure") else ""
+         print(f"  rubric scores: {res['rubric_scores']}")
+         print(f"  eval score: {res['score']}/4{flag}  (backed by transcript)")
++        print(f"  overall assessment: {'PASS' if res['exit_code'] == 0 else 'FAIL'}")
+         if res.get("judge_rationale"):
+             print(f"  rationale: {res['judge_rationale']}")
+     else:
+@@ -346,11 +264,12 @@ def main() -> int:
+     run_dir.mkdir()
+     candidate_dir = Path(args.candidate_dir).resolve() if args.candidate_dir else None
+ 
+-    res = score_one(match, fixture, run_dir, args.agent_cmd, candidate_dir, args.judge_cmd)
++    outcome = score_one(match, fixture, run_dir, args.agent_cmd, candidate_dir, args.judge_cmd)
++    res = outcome.record()
+     print_result(res)
+     (run_dir / "result.json").write_text(json.dumps(res, indent=2))
+     print(f"\nresult: {run_dir / 'result.json'}")
+-    return result_exit_code(res, judge_requested=bool(args.judge_cmd))
++    return outcome.exit_code
+ 
+ 
+ if __name__ == "__main__":
+diff --git base/skill-development/scripts/test-fixture-runner.py snapshot/skill-development/scripts/test-fixture-runner.py
+index 6697f5c..f107d30 100644
+--- base/skill-development/scripts/test-fixture-runner.py
++++ snapshot/skill-development/scripts/test-fixture-runner.py
+@@ -26,9 +26,11 @@ class FixtureRunnerTests(unittest.TestCase):
+                 fixture.mkdir()
+                 (fixture / "good").mkdir()
+                 (fixture / "bad").mkdir()
++                bad_exit = f"sys.exit({bad_code})" if bad_code >= 0 else f"os.kill(os.getpid(), {-bad_code})"
+                 (fixture / "oracle.py").write_text(
+-                    "import pathlib, sys\n"
+-                    f"sys.exit(0 if pathlib.Path(sys.argv[1]).name == 'good' else {bad_code})\n"
++                    "import os, pathlib, sys\n"
++                    "if pathlib.Path(sys.argv[1]).name == 'bad':\n"
++                    f"    {bad_exit}\n"
+                 )
+                 manifest = {
+                     "language": language, "oracle": "oracle.py",
+@@ -64,6 +66,11 @@ class FixtureRunnerTests(unittest.TestCase):
+         status, output = self.run_case(2, unavailable=False)
+         self.assertEqual(status, 0, output)
+ 
++    def test_terminated_oracle_cannot_verify_a_bad_sample(self) -> None:
++        status, output = self.run_case(-15, unavailable=False)
++        self.assertEqual(status, 1, output)
++        self.assertIn("runtime unavailable (rc=-15)", output)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git base/skill-development/scripts/test-run-prompt-evals.py snapshot/skill-development/scripts/test-run-prompt-evals.py
+index 4bc9896..0a2161b 100755
+--- base/skill-development/scripts/test-run-prompt-evals.py
++++ snapshot/skill-development/scripts/test-run-prompt-evals.py
+@@ -8,9 +8,11 @@ import shlex
+ import sys
+ import tempfile
+ from contextlib import redirect_stderr, redirect_stdout
++from dataclasses import replace
+ from datetime import datetime, timezone
+ from io import StringIO
+ from pathlib import Path
++from unittest import TestCase
+ from unittest.mock import patch
+ 
+ SCRIPT = Path(__file__).with_name("run-prompt-evals.py")
+@@ -47,58 +49,113 @@ The literal ```` token must remain inside the candidate.
+     assert "\n```python\n" in judge_prompt
+ 
+ 
+-def check_judge_schema() -> None:
+-    ev = {"rubric_focus": ["B", "C"]}
+-    assert MODULE.judge_score(
+-        ev,
+-        {"dimensions": {"B": 4, "C": 3}, "critical_failure": False},
+-    ) == (3.0, False)
+-    assert MODULE.judge_score(
+-        ev,
+-        {"dimensions": {"B": 4, "C": 4}, "critical_failure": True},
+-    ) == (0.0, True)
++def check_grade_construction() -> None:
++    argv = ["judge"]
++    focus = ["B", "C"]
++    grade = json.dumps({"dimensions": {"B": 4, "C": 3}, "critical_failure": False, "rationale": "brace }"})
++    receipt = MODULE.CommandReceipt(argv, "/work", 0, f"log\n```json\n{grade}\n```", "")
++    judge = MODULE.CompletedJudge(focus, receipt)
++    blocked_codes = [2]
++    oracle = MODULE.RequiredOracle("fixture", replace(receipt, exit_code=2), blocked_codes)
++    outcome = MODULE.Assessment("example", Path("candidate"), False, judge, oracle)
++    argv.clear()
++    focus.clear()
++    blocked_codes.clear()
++    record = outcome.record()
++    assert outcome.grade is None and record["rubric_scores"] == {"B": None, "C": None}
++    assert outcome.exit_code == 1 and record["command_receipts"]["judge"]["command"] == ("judge",)
++    completed = replace(outcome, oracle=MODULE.RequiredOracle("legacy", replace(receipt, exit_code=2)))
++    assert completed.grade.score == 3 and completed.exit_code == 1
++    record = completed.record()
++    record["rubric_scores"]["C"] = 0
++    record["command_receipts"]["judge"]["exit_code"] = 7
++    assert completed.record()["rubric_scores"] == {"B": 4, "C": 3}
++    assert completed.record()["command_receipts"]["judge"]["exit_code"] == 0
++    assert replace(completed, oracle=None).exit_code == 0
+ 
+-    invalid = [
++    rejects = TestCase().assertRaises
++    with rejects(ValueError):
++        replace(judge, receipt=replace(receipt, exit_code=7))
++    with rejects(ValueError):
++        replace(outcome, generation=replace(receipt, exit_code=7))
++    with rejects(ValueError):
++        MODULE.GenerationFailed("example", Path("candidate"), receipt)
++    with rejects(TypeError):
++        replace(outcome, score=4, provisional=False)
++
++    for answer in (
+         {"dimensions": {"B": 4}, "critical_failure": False},
+-        {"dimensions": {"B": 4, "C": 5}, "critical_failure": False},
+         {"dimensions": {"B": 4, "C": True}, "critical_failure": False},
++        {"dimensions": {"B": 4, "C": float("nan")}, "critical_failure": False},
++        {"dimensions": {"B": 4, "C": float("inf")}, "critical_failure": False},
+         {"dimensions": {"B": 4, "C": 3}},
+-    ]
+-    for result in invalid:
+-        assert MODULE.judge_score(ev, result) == (None, False)
+-
+-
+-def check_fail_closed_exit_codes() -> None:
+-    assert MODULE.result_exit_code({"status": "awaiting-candidate"}, False) == 0
+-    assert MODULE.result_exit_code({"status": "generation-failed"}, False) == 1
+-    assert MODULE.result_exit_code({"oracle_pass": False, "score": None}, False) == 1
+-    assert MODULE.result_exit_code({"oracle_pass": None, "score": None}, False) == 1
+-    assert MODULE.result_exit_code({"oracle_pass": True, "score": None}, False) == 0
+-    assert MODULE.result_exit_code({"oracle_pass": True, "score": None}, True) == 1
+-    assert MODULE.result_exit_code({"oracle_pass": True, "score": 2.0}, True) == 1
+-    assert MODULE.result_exit_code({"oracle_pass": True, "score": 3.0}, True) == 0
+-
+-
+-def check_generation_failure() -> None:
+-    original_generate = MODULE.generate
+-    MODULE.generate = lambda *_args: 7
+-    try:
+-        with tempfile.TemporaryDirectory() as tmp:
+-            run_dir = Path(tmp)
+-            with redirect_stderr(StringIO()):
+-                result = MODULE.score_one(
+-                    {"id": "example", "prompt": "Write tests."},
+-                    fixture=None,
+-                    run_dir=run_dir,
+-                    agent_cmd="unused",
+-                    candidate_dir=None,
+-                    judge_cmd=None,
+-                )
+-    finally:
+-        MODULE.generate = original_generate
+-    assert result["status"] == "generation-failed"
+-    assert result["generation_exit_code"] == 7
+-    assert MODULE.result_exit_code(result, judge_requested=False) == 1
++    ):
++        with rejects(ValueError):
++            MODULE.CompletedJudge(("B", "C"), replace(receipt, stdout=json.dumps(answer)))
++
++
++def run_cli(runs: Path, *args: str) -> tuple[dict, str, Path]:
++    with patch.object(MODULE, "RUNS", runs), patch.object(sys, "argv", [str(SCRIPT), *args]), \
++            redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()):
++        exit_code = MODULE.main()
++    result_path = Path(output.getvalue().strip().split("result: ")[-1])
++    record = json.loads(result_path.read_text())
++    assert exit_code == record["exit_code"], (exit_code, record)
++    return record, output.getvalue(), result_path.parent
++
++
++def command(source: str) -> str:
++    return shlex.join([sys.executable, "-c", source])
++
++
++def check_generation_and_judge_only_modes() -> None:
++    with tempfile.TemporaryDirectory() as tmp:
++        runs = Path(tmp) / "runs"
++        ev = ("--eval", "E02-assess-sabotaged-tests")
++        staged, _, _ = run_cli(runs, *ev)
++        assert staged["status"] == "awaiting-candidate" and staged["exit_code"] == 0
++        assert staged["command_receipts"] == {}
++
++        failed, _, _ = run_cli(runs, *ev, "--agent-cmd", command("import sys; sys.exit(7)"))
++        assert failed["status"] == "generation-failed" and failed["exit_code"] == 1
++        assert failed["command_receipts"]["generation"]["exit_code"] == failed["generation_exit_code"] == 7
++
++        generator = command("from pathlib import Path; Path('answer.md').write_text('candidate answer')")
++        no_judge, _, _ = run_cli(runs, *ev, "--agent-cmd", generator)
++        assert no_judge["score"] is None and no_judge["exit_code"] == 1
++        candidate = Path(no_judge["candidate_dir"])
++        assert no_judge["command_receipts"] == {"generation": {"command": generator, "cwd": str(candidate), "exit_code": 0}}
++        assert (candidate / "answer.md").read_text() == "candidate answer"
++        for lowest, critical, score, expected_exit in [(3, False, 3, 0), (2, False, 2, 1), (4, True, 0, 1)]:
++            reply = json.dumps({"dimensions": {"A": 4, "C": lowest, "H": 4}, "critical_failure": critical})
++            judge = command(f"print({reply!r})")
++            result, _, _ = run_cli(runs, *ev, "--agent-cmd", generator, "--judge-cmd", judge)
++            assert result["score"] == score and result["status"] == "graded" and result["exit_code"] == expected_exit
++            assert result["oracle_pass"] is None and result["fixture"] is None
++            assert set(result["command_receipts"]) == {"generation", "judge"}
++            assert result["command_receipts"]["judge"] == {"command": judge, "cwd": str(Path.cwd()), "exit_code": 0}
++
++
++def check_invalid_judge_receipts() -> None:
++    ev = "E75-generic-exit-status-not-output"
++    sample = MODULE.fixture_for(ev) / "samples/good"
++    with tempfile.TemporaryDirectory() as tmp:
++        for stdout in (
++            '{"dimensions":{"H":5},"critical_failure":false}',
++            '{"dimensions":{"H":4,"C":99},"critical_failure":false}',
++            '{"dimensions":{"H":0,"H":4},"critical_failure":false}',
++            '{"dimensions":{"H":4},"critical_failure":true,"critical_failure":false}',
++            '{"dimensions":{"H":4},"critical_failure":false,"cost":1e999}',
++            '{"incomplete_outer":{"dimensions":{"H":4},"critical_failure":false}',
++            '[{"dimensions":{"H":4},"critical_failure":false}]',
++        ):
++            result, output, directory = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(sample),
++                                                 "--judge-cmd", command(f"print({stdout!r})"))
++            assert result["oracle_pass"] is True and result["judge_exit_code"] == 0
++            assert result["exit_code"] == 1 and result["judge_error"]
++            assert result["provisional"] is True and result["score"] is None
++            assert result["rubric_scores"] == {"H": None} and "eval score:" not in output
++            assert (directory / "judge-output.txt").read_text().strip() == stdout
+ 
+ 
+ def check_judge_process_status() -> None:
+@@ -135,6 +192,11 @@ def check_judge_process_status() -> None:
+         for path in runs.rglob("result.json"):
+             result = json.loads(path.read_text())
+             assert result["oracle_pass"] is True
++            assert result["command_receipts"]["oracle"] == {
++                "command": [sys.executable, str(fixture / "oracle.py"), str(fixture / "samples/good")],
++                "cwd": str(fixture), "exit_code": 0,
++            }
++            assert result["command_receipts"]["judge"]["exit_code"] == result["judge_exit_code"]
+             assert (path.parent / "judge-output.txt").read_text().strip() == grade
+             assert (path.parent / "judge-stderr.txt").read_text().strip() == "backend diagnostic"
+             results[result["judge_exit_code"]] = result
+@@ -173,6 +235,7 @@ def check_oracle_process_status() -> None:
+                 assert MODULE.main() == 1
+             result_path, = runs.rglob("result.json")
+             result = json.loads(result_path.read_text())
++            assert result["exit_code"] == 1
+             assert result["judge_exit_code"] == 0
+             assert (result_path.parent / "judge-output.txt").read_text().strip() == grade
+             assert result["oracle_detail"] == f"oracle diagnostic {code}"
+@@ -187,35 +250,57 @@ def check_oracle_process_status() -> None:
+             else:
+                 assert result["oracle_pass"] is False and result["oracle_status"] == "failed"
+                 assert "oracle_error" not in result
+-                assert result["score"] == 4.0 and result["provisional"] is False
+-                assert "fixture oracle: FAIL" in output.getvalue()
++                assert result["score"] == 4.0 and result["status"] == "graded" and result["provisional"] is False
++                assert "fixture oracle: FAIL" in output.getvalue() and "overall assessment: FAIL" in output.getvalue()
+             assert result["oracle_exit_code"] == code
+ 
++        # The fixture directory still enrolls this oracle when its manifest or script is lost.
++        for manifest in (None, {"oracle": "missing.py"}, {"oracle": "oracle.py", "unavailable_exit_codes": [0]}):
++            if manifest is None:
++                (fixture / "manifest.json").unlink()
++            else:
++                (fixture / "manifest.json").write_text(json.dumps(manifest))
++            with patch.object(MODULE, "FIXTURES", fixture.parent):
++                result, _, _ = run_cli(root / "incomplete-fixture", "--eval", eval_id, "--candidate-dir",
++                                       str(candidate), "--judge-cmd", judge)
++            assert result["fixture"] == fixture.name and result["oracle_status"] == "unavailable"
++            assert result["score"] is None and result["exit_code"] == 1 and result["oracle_exit_code"] is None
++            assert set(result["command_receipts"]) == {"judge"}
++
++
++def check_oracle_only_modes() -> None:
++    ev = "E75-generic-exit-status-not-output"
++    samples = MODULE.fixture_for(ev) / "samples"
++    with tempfile.TemporaryDirectory() as tmp:
++        for sample, expected_exit in [("good", 0), ("contradictory-verdict", 1)]:
++            result, _, _ = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(samples / sample))
++            assert result["exit_code"] == expected_exit and result["oracle_pass"] == (expected_exit == 0)
++            assert result["score"] is None and result["provisional"] is True
++            assert set(result["command_receipts"]) == {"oracle"}
++
+ 
+ def check_empty_candidate_fails_before_judging() -> None:
+     with tempfile.TemporaryDirectory() as tmp:
+         root = Path(tmp)
+         candidate_dir = root / "candidate"
+         candidate_dir.mkdir()
+-        result = MODULE.score_one(
+-            {"id": "example", "prompt": "Assess tests.", "rubric_focus": ["C"]},
+-            fixture=None,
+-            run_dir=root,
+-            agent_cmd=None,
+-            candidate_dir=candidate_dir,
+-            judge_cmd="must-not-run",
+-        )
+-    assert result["judge_error"] == "no supported candidate files found"
+-    assert MODULE.result_exit_code(result, judge_requested=True) == 1
++        for name, content in [("README.txt", "unsupported"), ("answer.md", " \n")]:
++            (candidate_dir / name).write_text(content)
++            result, _, directory = run_cli(root / "runs", "--eval", "E02-assess-sabotaged-tests",
++                                           "--candidate-dir", str(candidate_dir), "--judge-cmd", "must-not-run")
++            assert result["judge_error"] == "no supported candidate files found" and result["exit_code"] == 1
++            assert result["score"] is None and result["command_receipts"] == {}
++            assert not (directory / "judge-output.txt").exists()
+ 
+ 
+ def main() -> int:
+     check_candidate_ingestion_and_framing()
+-    check_judge_schema()
+-    check_fail_closed_exit_codes()
+-    check_generation_failure()
++    check_grade_construction()
++    check_generation_and_judge_only_modes()
++    check_invalid_judge_receipts()
+     check_judge_process_status()
+     check_oracle_process_status()
++    check_oracle_only_modes()
+     check_empty_candidate_fails_before_judging()
+     print("OK: prompt-eval runner collects complete candidates and fails closed")
+     return 0
+diff --git snapshot/skill-development/scripts/test-state-map.py snapshot/skill-development/scripts/test-state-map.py
+new file mode 100644
+index 0000000..888cd82
+--- /dev/null
++++ snapshot/skill-development/scripts/test-state-map.py
+@@ -0,0 +1,163 @@
++#!/usr/bin/env python3
++"""Exercise the installed state-map CLI and the reference's real Python constructor."""
++import copy
++import json
++import re
++import runpy
++import subprocess
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[2]
++SKILL = ROOT / "testing-best-practices"
++TOOL = SKILL / "scripts" / "check-state-map.py"
++REFERENCE = SKILL / "references" / "state-machine-audit.md"
++EXPERIMENT = ROOT / "research" / "state-machine-audit"
++
++
++def edge(before, action, after):
++    return {"from": before, "action": action, "to": after, "source": f"test fixture {action}"}
++
++
++class StateAuditTest(unittest.TestCase):
++    def setUp(self):
++        temp = tempfile.TemporaryDirectory()
++        self.addCleanup(temp.cleanup)
++        self.directory = Path(temp.name)
++        examples = re.findall(r"```json\n(.*?)\n```", REFERENCE.read_text(), re.DOTALL)
++        self.model, self.trace = map(json.loads, examples)
++
++    def run_tool(self, model, *traces):
++        def write(name, data):
++            path = self.directory / name
++            path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
++            return str(path)
++
++        cmd = [sys.executable, str(TOOL), write("map.json", model)]
++        for n, trace in enumerate(traces):
++            cmd.extend(["--trace", write(f"trace-{n}.json", trace)])
++        process = subprocess.run(cmd, capture_output=True, text=True, check=False)
++        self.assertEqual(process.stderr, "")
++        return process.returncode, json.loads(process.stdout)
++
++    def test_published_example_preserves_independent_input_and_output(self):
++        code, model_only = self.run_tool(self.model)
++        self.assertEqual((code, model_only["status"], model_only["traces"]), (0, "checked", []))
++        code, report = self.run_tool(self.model, self.trace)
++        self.assertEqual(code, 1)
++        observed = report["traces"][0]
++        self.assertEqual(observed["steps"], self.trace["steps"])
++        violations = [f for f in observed["findings"] if f["kind"] == "invariant-violation"]
++        self.assertEqual([(f["invariant"], f["step"], f["differences"]) for f in violations],
++                         [("PreserveObservations", 2, {"kept": {"observed": ["p:failed"],
++                                                               "expected": ["p:ok", "p:failed"]}})])
++        self.assertIn("observation-mismatch", {f["kind"] for f in observed["findings"]})
++        good = copy.deepcopy(self.trace)
++        good["steps"][1]["facts"]["kept"] = ["p:ok", "p:failed"]
++        self.assertEqual(self.run_tool(self.model, good)[0], 0)
++        del good["steps"][1]["facts"]["kept"]
++        code, report = self.run_tool(self.model, good)
++        self.assertEqual(code, 3)
++        self.assertEqual(report["traces"][0]["findings"][0]["missing"], ["kept"])
++
++    def test_lost_update_has_a_reachable_interleaving(self):
++        states = {s: {"phase": "writing"} for s in ["start", "A read", "both read", "A wrote"]}
++        states["B wrote"] = {"phase": "finished", "accepted": 2, "stored": 1}
++        states["unreachable"] = {"phase": "finished", "accepted": 9, "stored": 0}
++        model = {"machine": "counter", "scope": "Two accepted writes, the same revision can be read twice",
++                 "initial": ["start"], "states": states, "transitions": [
++                     edge("start", "read A", "A read"), edge("A read", "read B", "both read"),
++                     edge("both read", "write A", "A wrote"), edge("A wrote", "write B", "B wrote"),
++                     edge("A read", "retry read A", "A read")],
++                 "invariants": {"NoLostUpdate": {"when": {"phase": "finished"},
++                                                "require": {"stored": {"field": "accepted"}}}}}
++        code, report = self.run_tool(model)
++        self.assertEqual(code, 1)
++        self.assertEqual(report["model"]["unreachable_states"], ["unreachable"])
++        issue, = report["model"]["findings"]
++        self.assertEqual(issue["differences"], {"stored": {"expected": 2, "observed": 1}})
++        self.assertEqual(issue["witness"], {"initial": "start", "steps": model["transitions"][:4]})
++        states["B wrote"]["stored"] = 2
++        self.assertEqual(self.run_tool(model)[0], 0)
++        del states["B wrote"]["accepted"]
++        self.assertEqual(self.run_tool(model)[0], 3)
++
++    def test_unavailable_and_completed_failure_have_distinct_payloads(self):
++        states = {"awaiting": {"phase": "open"},
++                  "failed": {"phase": "final", "decision": "failed", "execution": "completed", "attempts": 1},
++                  "unavailable": {"phase": "provisional", "decision": None, "execution": "unavailable"}}
++        model = {"machine": "result", "scope": "One evaluation with two possible process outcomes",
++                 "initial": ["awaiting"], "states": states, "transitions": [
++                     edge("awaiting", "process exits", "failed"), edge("awaiting", "process exits", "unavailable")],
++                 "invariants": {"FinalNeedsExecution": {"when": {"phase": "final"},
++                                                        "require": {"execution": "completed", "attempts": 1}},
++                                "ProvisionalHasNoDecision": {"when": {"phase": "provisional"},
++                                                             "require": {"decision": None}}}}
++        self.assertEqual(self.run_tool(model)[0], 0)
++        states["unavailable"].update(phase="final", decision="passed")
++        code, report = self.run_tool(model)
++        self.assertEqual(code, 1)
++        violation = next(f for f in report["model"]["findings"] if f["kind"] == "invariant-violation")
++        self.assertEqual(violation["differences"], {"execution": {"expected": "completed", "observed": "unavailable"}})
++        self.assertEqual(violation["missing"], ["attempts"])
++        states["failed"]["attempts"] = True
++        _, report = self.run_tool(model)
++        self.assertIn("failed", [f.get("state") for f in report["model"]["findings"] if f["kind"] == "invariant-violation"])
++
++    def test_unknown_state_vacuous_guard_and_missing_observations(self):
++        self.trace["steps"][1] = {"action": "recover", "state": "new protocol", "facts": {}}
++        code, report = self.run_tool(self.model, self.trace)
++        self.assertEqual(code, 3)
++        kinds = {f["kind"] for f in report["traces"][0]["findings"]}
++        self.assertEqual(kinds, {"unmapped-state", "unknown-guard", "guard-never-observed-true"})
++        self.model["states"]["published"]["phase"] = "in progress"
++        code, report = self.run_tool(self.model)
++        self.assertEqual((code, report["model"]["findings"]),
++                         (3, [{"kind": "guard-never-observed-true", "invariant": "PreserveObservations"}]))
++
++    def test_ordered_observation_must_follow_an_edge(self):
++        good = copy.deepcopy(self.trace)
++        good["steps"][1]["facts"] = self.model["states"]["published"]
++        repeated = copy.deepcopy(good)
++        repeated["steps"].append(copy.deepcopy(good["steps"][1]))
++        code, report = self.run_tool(self.model, repeated, good)
++        self.assertEqual(code, 1)
++        first, second = report["traces"]
++        issue, = first["findings"]
++        self.assertEqual((issue["kind"], issue["step"]), ("transition-mismatch", 3))
++        self.assertEqual(len(first["steps"]), 3)
++        self.assertEqual(second["findings"], [])
++        self.model["transitions"].append(edge("published", "publish", "published"))
++        self.assertEqual(self.run_tool(self.model, repeated)[0], 0)
++
++    def test_malformed_inputs_are_distinct_and_do_not_hide_other_trace_findings(self):
++        code, report = self.run_tool(self.model, self.trace, '{"source":"one","source":"two","steps":[]}')
++        self.assertEqual((code, report["status"]), (2, "invalid-input"))
++        self.assertIn("invariant-violation", [f["kind"] for f in report["traces"][0]["findings"]])
++        self.assertIn("duplicate JSON key", report["traces"][1]["findings"][0]["error"])
++        for body in ["{}", "[]", '{"x":1e999}', '{"x":NaN}']:
++            with self.subTest(body=body):
++                self.assertEqual(self.run_tool(body)[0], 2)
++        self.model["transitions"][0]["to"] = "misspelled"
++        self.assertEqual(self.run_tool(self.model)[0], 2)
++
++    def test_published_nonempty_constructor_owns_its_membership(self):
++        helpers = runpy.run_path(str(EXPERIMENT / "observe_alias.py"))
++        reference = SKILL / "references" / "correctness-by-construction.md"
++        constructor = helpers["load_example"](reference.read_text())
++        source = ["one", "two"]
++        value = constructor(source)
++        source.clear()
++        self.assertEqual((value.first, value.items), ("one", ("one", "two")))
++        self.assertEqual(constructor(iter(["one"])).first, "one")
++        for empty in [[], (), iter(())]:
++            with self.assertRaises(ValueError):
++                constructor(empty)
++        self.assertEqual(list(helpers["observations"](constructor)),
++                         [json.loads(line) for line in (EXPERIMENT / "owned.jsonl").read_text().splitlines()])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git base/testing-best-practices/SKILL.md snapshot/testing-best-practices/SKILL.md
+index e157f72..eb4b8d3 100644
+--- base/testing-best-practices/SKILL.md
++++ snapshot/testing-best-practices/SKILL.md
+@@ -8,11 +8,11 @@ description: >
+   sabotaged/skipped/weak tests. Use when writing tests, reviewing test quality,
+   fixing flaky tests, improving coverage quality, or when the user mentions
+   TDD, testing, coverage, mocks, invariants, types vs tests, defense in depth,
+-  fuzzing, generative testing, or test quality.
++  implicit state machines, races, lost updates, fuzzing, or generative testing.
+ compatibility: Agent Skills clients including Codex, OpenCode, Pi, Gemini CLI, and Claude Code.
+ metadata:
+   author: adewale
+-  version: "0.3.3"
++  version: "0.3.4"
+ ---
+ 
+ # Testing Best Practices
+@@ -70,6 +70,7 @@ Topical references by trigger:
+ - Arithmetic/domain operators/laws → `references/mathematical-properties.md`
+ - Fixtures/builders/assertion helpers → `references/test-data-builders.md`
+ - Same invariant checked across layers, type-vs-test decisions, invalid states → `references/correctness-by-construction.md`
++- Implicit state machines, split ownership, stale completions, or lost updates → `references/state-machine-audit.md`. Map transitions to code and test a reachable witness.
+ - CI/hooks/test-config changes, gated or scheduled tiers, "is this check running and can it fail?", deploy verification → `references/gate-integrity.md`
+ 
+ ## Core principles
+@@ -157,6 +158,8 @@ When an invariant is repeated across internal layers, consider lifting it to a b
+ 
+ If user scope says “tests only” or “do not change production code,” add tests for the current API and list type/schema tightening as a follow-up.
+ 
++For a codebase or portfolio audit, ask where defence in depth is substituting for correctness by construction. Trace who can construct, mutate, restore or publish the value. A frozen wrapper can retain a mutable alias. A result tag can disagree with its payload. Record a concrete sequence or the missing evidence, and identify which independent boundary still needs its own check.
++
+ ### Test concurrent code under a race detector, and pin the concurrency contract
+ 
+ For code meant to be used by multiple goroutines/threads, sequential tests prove almost nothing. Drive the shared state from many workers released together (a start barrier maximizes contention) and run under a race detector or thread sanitizer (`go test -race`, ThreadSanitizer / `-fsanitize=thread`, repeated runs via `-count`). Treat a green concurrent test as weaker evidence than a sequential one — races are probabilistic.
+@@ -194,7 +197,7 @@ Report evidence by severity and include positive observations. For generative te
+ 4. **Tier integrity**: unit tests hitting live network, integration tests mocking every boundary they claim to exercise, E2E tests that mock the system under test or drive it through a test facade, PR suites that target production, and whether the artifact under test is the artifact deployed.
+ 5. **Determinism**: sleeps, wall-clock time, unseeded random, order dependence, global state leaks.
+ 6. **Coverage quality**: branch coverage; for high-coverage suites with escaping bugs, seed a fault on the critical path and see whether any test fails, cheapest first (`references/gate-integrity.md` §5). A recurring mutation lane is not a default recommendation.
+-7. **Invariant placement**: repeated internal validation that should be a type/schema/contract.
++7. **Invariant placement**. Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates. For each material finding, identify the invariant owner, a source witness, and the boundary checks that still earn their place. For an underspecified contract, record the open question.
+ 8. **Lifecycle fit**: throwaway probes over-tested, reusable assets under-tested, or structure-only changes getting behavior-test theater.
+ 9. **Example quality**: business examples buried in UI scripts, unreadable fixtures, or helpers that form a DSL but have no tests of their own.
+ 10. **Generative evidence**: the configured runner reaches the production path, the generator reaches the claimed domain, the oracle is independent, and seed replay is not mislabeled as active discovery. Verify the exact CI configuration when multiple runners, projects, filters, or duplicated target lists make reachability uncertain; add a permanent drift guard only for recurring risk.
+@@ -247,7 +250,7 @@ After writing or changing tests:
+ 2. If bug-fix TDD was intended, report red evidence separately from green evidence; if the pre-fix failing run was not observed, call the red phase unverified instead of claiming completed TDD.
+ 3. Scan the changed tests for weak sole assertions, skips/focus markers, logging-not-asserting, sleeps, live network, and implementation-detail coupling. Also check: expected results come from an oracle independent of the SUT, at least one test value would expose dropped/defaulted/swapped inputs, relevant boundary values are still covered, and assertions are narrow to the behavior's fields.
+ 4. For security/transformation tests, verify both rejection/removal and preservation.
+-5. For invariant work, verify both tactics where relevant: property/invariant proof and invalid-state reachability.
++5. For invariant work, exercise representative valid inputs and try to reach a forbidden state through a supported entry point. Report the input space, observed trace, and any bounds or omissions.
+ 6. For property/fuzz tests, confirm the claimed input domain, independent oracle, engine-native replay, and—where configuration makes it uncertain—collection or target selection with the exact CI command.
+ 7. Decide pass/fail from exit status, not output text. Run the exact CI entrypoint rather than a sub-mode, and compile tag-gated files you touched with their tags.
+ 8. When repairing CI, keep "update a stale selector" separate from "weaken an assertion or raise a timeout", and justify every weakening. Call a failure pre-existing only after reproducing it on a clean checkout of the base.
+diff --git base/testing-best-practices/references/antipatterns.md snapshot/testing-best-practices/references/antipatterns.md
+index 1f252c6..b43afb0 100644
+--- base/testing-best-practices/references/antipatterns.md
++++ snapshot/testing-best-practices/references/antipatterns.md
+@@ -13,7 +13,7 @@
+ | Flaky time tests | `sleep(`, `time.time()`, `Date.now()` in tests | P2 |
+ | Testing the mock | Asserted value identical to mock's configured return | P3 |
+ | Stale snapshots | Snapshot updates with no code changes | P3 |
+-| Logical defense-in-depth | Same invariant checked & tested at 3+ internal layers; "this should never happen" tests | P2 |
++| Logical defense-in-depth | Repeated guards for an internal invariant with ambiguous ownership | P2 |
+ | Asserting through fault-masking code | Output-only assertion behind a `clamp`/`max(min())`/blanket `except`→default/`recover()`→zero; test passes even if the computation is wholly broken | P1 |
+ | Logic in tests / over-DRY test code | Expected values built by concatenation/arithmetic or from the SUT's own constants; `for`/`if` in test bodies; fixtures mutated in `setUp*` far from the assertion | P1 |
+ | Always-green or dead gate | `\|\| true`, `continue-on-error`, `scan --baseline`, `::warning::` + skip, coverage/mutation configured but never run, CI not executing at all | P0 |
+@@ -172,7 +172,7 @@ non-adversarial, already-typed context. Every layer defends against the
+ *same* failure mode in the *absence* of an adversary, instead of lifting
+ the invariant into a type, schema, or contract once at the boundary.
+ 
+-**Detection signals** (any one is enough; co-occurrence is diagnostic):
++**Candidates to trace through the code**
+ - **Repeated validation everywhere** — same `is None` / `!= ""` / `len > 0`
+   guard at controller, service, and repo
+ - **Loose strings** flowing through the whole system instead of being
+@@ -196,18 +196,13 @@ boundaries, SSRF/XSS/injection, external system failure, rate limits,
+ retries, observability, recovery. Those layers and their tests are
+ not this antipattern.
+ 
+-**Fix**:
+-1. Lift the invariant into a type, schema, or sealed enum at the outermost
+-   trust boundary (smart constructor, branded type, `NonEmpty`,
+-   `EmailAddress`, newtype, state machine, schema constraint).
+-2. Delete every downstream check and **its test**.
+-3. Add the two tests that survive: (A) a property-based test that *proves*
+-   the invariant holds for valid inputs, and (B) a test that tries to
+-   construct each invalid state the type claims to forbid and asserts the
+-   construction fails. If (B) passes by *succeeding* in construction, the
+-   model has a hole — fix the model, not the test.
+-4. If the language cannot express the invariant in the type system, keep
+-   exactly one runtime check at the outermost layer and one test for it.
++Trace writers, aliases, deserialization and persistence at the point that owns
++the invariant. Where supported by the language, use a smart constructor,
++validated variant, transition function or schema constraint there. Run a
++legal path and the suspected forbidden path. A property test samples the
++cases its generator reaches. Revisit an internal guard or test only after
++identifying its contract and showing how the keeper detects the same fault.
++Keep independent controls at trust, durability and recovery boundaries.
+ 
+ See `references/correctness-by-construction.md` for language-specific
+ patterns and the canonical lineage (Hoare → Dijkstra → Meyer →
+diff --git base/testing-best-practices/references/correctness-by-construction.md snapshot/testing-best-practices/references/correctness-by-construction.md
+index c4f19f5..ed07de5 100644
+--- base/testing-best-practices/references/correctness-by-construction.md
++++ snapshot/testing-best-practices/references/correctness-by-construction.md
+@@ -3,14 +3,14 @@
+ Read this when the project uses a typed language (Rust, TypeScript, OCaml,
+ Haskell, Scala, modern Kotlin/Swift, Go with newtype wrappers, Python with
+ strict dataclasses/Pydantic) **or** when an Assess-mode audit reveals the
+-same invariant being checked at three or more layers, status enums duplicated
++same invariant being checked at several layers, status enums duplicated
+ across layers, loose strings flowing through the whole system, catch-all
+ retries, silent fallbacks, or post-hoc sanitizer patches.
+ 
+-The principle: **lift invariants into the type or schema so the wrong state
+-is unrepresentable**. Then the only test that needs to exist is the parser
+-test at the boundary, plus tests that *prove the invariant* and tests that
+-*reveal invalid states the model still permits*.
++Give the invariant an owner that can enforce it at construction and preserve
++it through mutation. Inspect normal creation, updates, imports and persisted
++values. For a property that depends on the order of operations, follow the
++transition through the real entry points. [State-machine audit](state-machine-audit.md)
+ 
+ Ward Cunningham's CHECKS pattern language is the pragmatic version of this rule: use Whole Values for domain quantities, defer validation until a specific action needs it, echo back the system's interpretation, and make summarized values auditable back to their source. For tests, this means concentrating validation tests at boundary parsers and action-specific choke points instead of repeating identical rejection tests throughout the typed interior.
+ 
+@@ -29,20 +29,20 @@ Ward Cunningham's CHECKS pattern language is the pragmatic version of this rule:
+ | Alexis King | "Parse, don't validate." |
+ | LangSec | "Full input recognition before processing." |
+ 
+-What unifies them: invariants belong in the *spec/type/contract*, not in
+-scattered runtime checks. Tests then either *prove* the invariant holds or
+-*search for inputs/states that violate it*.
++Writing the invariant down makes it possible to ask which operations preserve
++it. A formal proof discharges obligations against a specification. Generated
++tests can find a counterexample within the inputs and operations they exercise.
+ 
+ ---
+ 
+-## When defense-in-depth is the antipattern (collapse it)
++## When repeated checks suggest a missing owner
+ 
+-The phrase is right — applied to internal program logic — when it means any
+-of these:
++Look for a common failure behind repeated internal checks.
+ 
+ - **Repeated validation everywhere.** Controller checks `user_id != null`,
+   service checks again, repository checks again, SQL has `WHERE … IS NOT
+-  NULL`. Each layer defends against the same failure mode.
++  NULL`. Trace which writers can bypass the controller. A database constraint
++  can protect writes from a second service or an older client.
+ - **Loose strings passed through the whole system.** `def send_email(addr:
+   str)` re-parsed at every call site instead of carrying an `EmailAddress`
+   type from the boundary inward.
+@@ -64,16 +64,12 @@ of these:
+   transition expressed as ad-hoc if-statements; the model permits
+   `Paid + empty items`, so every consumer must check.
+ 
+-In all these cases, every layer defends against the *same* failure mode. The
+-test surface explodes — every layer demands its own "rejects bad input" test
+-— and ownership of the invariant is unclear. The fix is to push the
+-invariant into a single structural form (type, smart constructor, sealed
+-enum, schema constraint). Only remove duplicate downstream checks and tests
+-after verifying the context is internal/non-adversarial, the invariant is
+-enforced structurally, boundary tests cover hostile input, and security or
+-external-failure layers are not defending distinct threats.
++For each candidate, name the precise failure and the caller that could cause
++it. A type, smart constructor, sealed enum or schema constraint can own a
++shared invariant. Before consolidating a check or test, establish which
++trusted construction paths use that owner and which failures its tests catch.
+ 
+-## When defense-in-depth is still necessary (keep all layers and all tests)
++## Independent failure boundaries
+ 
+ Defense-in-depth is the right model whenever the layers face *different*
+ failure modes or *different* threat models. Concretely:
+@@ -106,26 +102,27 @@ The rule, stated once:
+ 
+ ---
+ 
+-## The two tests that matter most
++## Testing the invariant and its enforcement
+ 
+-Once the invariant lives in the type/schema/contract, two test tactics
+-together do the heavy lifting. Most other tests can be deleted.
++### A. Exercise postconditions
+ 
+-### A. Tests that *prove* the invariant
+-
+-These are the runtime shadow of a Hoare triple `{P} S {Q}`. Property-based
+-testing is the practical mechanism: for any input satisfying the
+-precondition, assert the postcondition holds.
++A property test can generate inputs satisfying the precondition and check
++the postcondition on each result. Include known-valid inputs so that a
++parser that rejects everything fails.
+ 
+ ```python
+ @given(st.text())
+-def test_email_parser_proves_its_invariant(s):
++def test_accepted_emails_round_trip(s):
+     addr = EmailAddress.parse(s)
+     if addr is None:
+         return                                  # pre-condition not met
+     assert "@" in addr.value                    # post-condition
+     assert len(addr.value) <= 254
+     assert addr == EmailAddress.parse(addr.value)  # idempotent
++
++
++def test_known_valid_address_is_accepted():
++    assert EmailAddress.parse("reader@example.org").value == "reader@example.org"
+ ```
+ 
+ ```python
+@@ -140,9 +137,8 @@ def test_order_state_machine_invariant(order):
+     assert cancelled.items == order.items
+ ```
+ 
+-These tests survive refactoring because they assert *what must always be
+-true*, not *what the implementation does today*. They're what tests look
+-like after the type system has done its job.
++Derive the expected behavior from the contract. If cancellation changes which
++item mutations are allowed, include that transition in the generator.
+ 
+ ### B. Tests that *reveal invalid states the model still permits*
+ 
+@@ -150,33 +146,14 @@ This is the adversarial twin. Your type or schema *claims* certain states
+ are impossible. Test that claim by trying to reach them. If you can, the
+ model is incomplete — fix the model, not the test.
+ 
+-This is the testing tactic the user community most often skips. It's the
+-single most useful audit you can run against a typed system.
+-
+-**Caveat — weak runtime enforcement.** A tactic-B test that asserts
+-"this state is unconstructible" passes *trivially* if no mechanism
+-actually rejects it. Two cases to watch for:
+-
+-1. **Go zero values.** `var e Email` is always constructible; the
+-   unexported-field trick only prevents *outside* callers from using
+-   composite literals and nudges them through `ParseEmail`. A tactic-B
+-   test on the zero value passes vacuously. Either add a `Valid() bool`
+-   method and exercise it with tactic-A tests, or document that the
+-   invariant is enforced by convention and is *not* tactic-B-testable.
+-2. **Dynamic languages without a constructor check.** If `Order(status,
+-   items)` is a plain dataclass with no `__post_init__`, you must add
+-   the runtime check first, then write the tactic-B test that exercises
+-   it. Writing the test against an unprotected constructor is worse than
+-   writing nothing — it documents a model that doesn't exist.
+-
+-**Rule:** tactic B is only meaningful when a runtime or compile-time
+-mechanism *can* reject the state. If there isn't one, add one before
+-writing the test, or skip tactic B for that invariant and rely on the
+-boundary parser plus contract tests.
++Try constructors, supported zero values, unchecked deserialization, mutations
++through a retained input reference, and transitions arriving after a retry.
++A test that expects rejection should fail when the constructor accepts the
++forbidden state. Keep that red witness and repair the owner when in scope.
+ 
+ ```python
+ def test_order_model_forbids_paid_empty():
+-    """The Order type claims `Paid + items=[]` is impossible. Prove it."""
++    """The public Order constructor rejects an empty paid order."""
+     with pytest.raises((ValueError, TypeError)):
+         Order(status=OrderStatus.PAID, items=[])
+     # If this test passes by raising, the invariant is in the constructor.
+@@ -189,7 +166,7 @@ def test_order_model_forbids_paid_empty():
+ fn user_id_zero_is_unrepresentable() {
+     // We claim UserId cannot wrap 0. Try to make one and assert it fails.
+     assert!(UserId::new(0).is_none());
+-    // If this ever passes by returning Some, the invariant has regressed.
++    // Returning Some would fail this assertion.
+ }
+ ```
+ 
+@@ -197,9 +174,7 @@ For larger state spaces, use exhaustive enumeration (small enums,
+ booleans, short tuples) or property-based testing with shrinking:
+ 
+ ```python
+-# Enumerate every (status, items_count) pair the type permits.
+-# For each, classify "should be valid" vs "should be invalid".
+-# Failures reveal model gaps.
++# Sample status and item count. Enumerate the finite product explicitly if needed.
+ @given(st.from_type(OrderStatus), st.integers(min_value=0, max_value=3))
+ def test_no_invalid_state_is_constructible(status, n):
+     items = [Item("x") for _ in range(n)]
+@@ -214,10 +189,9 @@ def test_no_invalid_state_is_constructible(status, n):
+ When this test fails by *not* raising, you have found a hole in your model.
+ That is the entire point of the test.
+ 
+-A useful framing: type A tests are **"does the function obey its
+-contract?"**; type B tests are **"does the contract actually exclude what
+-we said it excludes?"** Both are necessary; neither is a "rejects null"
+-test repeated at every layer.
++Type A asks whether an operation preserved its promise for the inputs
++exercised. Type B asks whether a particular construction path admitted a
++forbidden state.
+ 
+ ---
+ 
+@@ -238,11 +212,11 @@ function sendEmail(address: EmailAddress) { /* no check needed */ }
+ ```
+ 
+ Tests:
+-- A: PBT on `parseEmail` proves `valid-or-absent` and idempotence.
+-- B: `expect(() => sendEmail("not-an-address" as EmailAddress)).toBe(...)`
+-  is *unnecessary* — the unsafe cast is the only way to construct the bad
+-  state, so the gap is the cast itself. Document with a lint rule
+-  forbidding unbranded casts.
++- A property can check roundtrips of accepted values. Keep an accepted and a
++  rejected example derived from the parser contract.
++- TypeScript erases the brand. Typed callers following the parser can use it
++  as an internal guarantee. JavaScript, `any`, assertions, and deserialized
++  data can bypass it. Parse at each entry point exposed to those callers.
+ 
+ ### Rust: newtype with private constructor
+ 
+@@ -259,31 +233,41 @@ impl UserId {
+ 
+ Tests:
+ - A: PBT on `UserId::new` — `Some` outputs always have non-zero `value()`.
+-- B: An exhaustive boundary test — `UserId::new(0)` is `None`,
++- B: Two boundary examples — `UserId::new(0)` is `None`,
+   `UserId::new(u64::MAX)` is `Some`. Document that any test asking
+   "what if `lookup` is called with 0?" *cannot be written* — the call
+   doesn't compile.
+ 
+-### Python: smart constructor with `__post_init__`
++### Python collection ownership
+ 
+ ```python
+-@dataclass(frozen=True)
++from collections.abc import Iterable
++from dataclasses import dataclass
++from typing import Generic, TypeVar
++
++T = TypeVar("T")
++
++
++@dataclass(frozen=True, init=False)
+ class NonEmptyList(Generic[T]):
+     items: tuple[T, ...]
+ 
+-    def __post_init__(self):
+-        if not self.items:
++    def __init__(self, items: Iterable[T]) -> None:
++        snapshot = tuple(items)
++        if not snapshot:
+             raise ValueError("NonEmptyList must have at least one item")
++        object.__setattr__(self, "items", snapshot)
+ 
+     @property
+     def first(self) -> T:                # total — no Optional needed
+         return self.items[0]
+ ```
+ 
+-Tests:
+-- A: PBT — `NonEmptyList([x, *rest]).first == x`.
+-- B: `pytest.raises(ValueError) when NonEmptyList(())` and
+-  `NonEmptyList([])`. If either passes, the model is broken.
++Construct from a list containing one item, clear the caller's list, and
++read `first`. Also pass an empty iterator and expect `ValueError`. Checking
++the snapshot protects membership for every supported iterable, including a
++one-shot generator. Elements with mutable contents still need their own
++ownership policy if their values participate in another invariant.
+ 
+ ### Go: unexported field + constructor
+ 
+@@ -295,41 +279,23 @@ func (e Email) String() string { return e.s }
+ ```
+ 
+ Tests:
+-- A: Table-driven test that for every valid input, `ParseEmail` returns an
++- A: Table-driven test that for each supplied valid input, `ParseEmail` returns an
+   `Email` whose `String()` round-trips.
+-- B: Confirm the zero value `var e Email` is constructible. Outside the
+-  package, `Email{}` with unexported fields is blocked, but the zero value is
+-  still unavoidable. Then write a *contract test* that any `Email` obtained by
+-  `ParseEmail` is non-empty. The gap is the zero value; documenting it is the
+-  test.
++- B: Both `var e pkg.Email` and `pkg.Email{}` create the zero value outside
++  the package. Private fields prevent assigning their values in an external
++  composite literal. Give the zero value a defined meaning or exercise how
++  the public operation rejects it.
+ 
+ ---
+ 
+-## Tests to delete after lifting invariants
+-
+-After the invariant lives in the type/schema/contract, delete tests that:
++## Reviewing tests after lifting an invariant
+ 
+-1. Verify a downstream function "rejects" a value the type now forbids
+-2. Verify a "this should never happen" branch fires
+-3. Verify defaults that the type's constructor enforces
+-4. Verify the same `if x is None` guard that appears in five places
+-5. Verify a status-enum exhaustiveness check in every layer (the compiler
+-   does this once)
+-
+-Coverage may drop. That is correct — you replaced runtime checks with
+-compile-time guarantees, and there is nothing left to cover.
+-
+-## Tests to keep (and to add)
+-
+-1. **One parser/constructor test per type at each trust boundary**, ideally
+-   property-based with `valid-or-absent` (`A`).
+-2. **Invariant-proof tests** on functions that operate on the type — Hoare
+-   triples expressed as PBT (`A`).
+-3. **Model-gap tests** that try to construct invalid states and assert they
+-   are rejected (`B`). When the test passes, the model holds. When it
+-   *fails by succeeding*, you found the gap.
+-4. **One contract test at every external boundary** — wire formats are
+-   untyped, so the guarantee must be re-erected at the boundary.
++Identify the contract exercised by an apparent duplicate. Check all callers,
++including persisted data written by older versions. Compare the old test and
++the proposed keeper under a credible fault, such as weakening the parser,
++discarding a failure during publication, or retaining a mutable input. Judge
++any coverage change by the behavior that would escape. Keep evidence for
++independent failures and any distinct observable behavior. [Test audit](test-audit.md)
+ 
+ ## Tests organized by trust boundary
+ 
+@@ -340,9 +306,7 @@ compile-time guarantees, and there is nothing left to cover.
+ | External API response → object | VCR cassette + parser test | Provider can change shape |
+ | DB row → entity | Repository test | Schema can drift from code |
+ | User input → form | Parser test + property test | Untrusted by definition |
+-| IPC / queue message → event | Pirate / contract test | Cross-process boundary |
+-
+-Inside the boundary: `A` and `B` tests on the public interface. Nothing else.
++| IPC / queue message → event | Consumer contract test | Cross-process boundary |
+ 
+ ---
+ 
+@@ -353,9 +317,9 @@ Inside the boundary: `A` and `B` tests on the public interface. Nothing else.
+ | Real objects > fakes > stubs > mocks | Mocks duplicate a contract; precise types eliminate the duplicate |
+ | PBT "valid-or-absent" pattern | This *is* parse-don't-validate as a test invariant (test type A) |
+ | Test data builders express intent | Best builders make illegal test data unconstructible (test type B applied to fixtures) |
+-| No unconditional skips | "This should never happen" tests are the same debt in reverse — promote to a type or delete |
++| No unconditional skips | Exercise the claimed unreachable branch through supported construction and mutation paths |
+ | No "not empty" assertions | A precise return type makes the assertion structural, not defensive |
+-| Coverage as informational | After lifting invariants to types, coverage of deleted defensive code drops; that is success |
++| Coverage as informational | Inspect the observable behavior and faults covered by the keeper |
+ 
+ ---
+ 
+@@ -372,13 +336,3 @@ Inside the boundary: `A` and `B` tests on the public interface. Nothing else.
+ - NIST SP 800-39 / SP 800-53 PL-8(1) — defense-in-depth as coordinated, mutually reinforcing controls across architectural layers ([CSRC glossary](https://csrc.nist.gov/glossary/term/defense_in_depth))
+ - NIST SP 800-82 — defense-in-depth applied to operational technology / ICS
+ - [Defence in depth (military doctrine, Wikipedia)](https://en.wikipedia.org/wiki/Defence_in_depth) — Roman/Byzantine origin; the strategy is to *delay* the attacker, not to redundantly verify a friendly signal
+-
+----
+-
+-## One-line summary
+-
+-Push invariants into types, schemas, and contracts; write tests that *prove*
+-the invariants and tests that *reveal invalid states the model still
+-permits*; delete the rest. Keep defense-in-depth where the layers face
+-different failure modes or different adversaries (hostile input, auth,
+-external systems, observability, recovery) — that is its real home.
+diff --git snapshot/testing-best-practices/references/state-machine-audit.md snapshot/testing-best-practices/references/state-machine-audit.md
+new file mode 100644
+index 0000000..ed7fee7
+--- /dev/null
++++ snapshot/testing-best-practices/references/state-machine-audit.md
+@@ -0,0 +1,84 @@
++# Audit an implicit state machine
++
++Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.
++
++Start with one observable promise and a source revision. For example, publishing a completed run must preserve every observation that contributed to its verdict. Follow the public writer, reader and storage path. Status flags, nullable payloads, retry loops, caches, background completions and repair code are leads. A count of leads has no bearing on reachability.
++
++## Build the map from the owner
++
++1. Name the state needed to predict the next action. Include the value, who owns it, and relevant identity, revision, bounds, pending work or history. Check initialization, deserialization of older rows, retry, cancellation and restart as applicable.
++2. Write a row for each material transition. Record the prior state, event and actor, guard, reads, writes or side effects, successor, and source function. Split reads from writes across queues, awaits or transaction boundaries. Call an action atomic only when the actual lock, transaction, conditional write or event loop supplies that guarantee.
++3. Write an invariant another observer could check. Try a legal sequence and a sequence that could break it. For a lost update, order two reads of revision 0, commit writer A, then resume writer B with its stale value. For a race, give the timing condition and both possible outcomes. Separate a safety violation from a delay. A progress claim needs explicit scheduling and failure assumptions.
++4. Replay the shortest useful sequence through the real owner using controlled completions, a barrier, a temporary store or a captured trace. Check order, expected and actual values, and the source responsible. Distinguish a reproduced bug, a reachable state in a bounded model, and an unknown path. When the behavior is unspecified, describe what the code did and the contract decision still needed.
++
++| Audit question | Concrete witness | Candidate structural repair |
++|---|---|---|
++| Can a caller change something the value already certified? | Construct from a mutable list, then clear the original and read the result. For nested data, mutate a field used by the invariant. | Take an owned snapshot at construction, deep enough for the actual promise, or transfer exclusive ownership. |
++| Which combinations of verdict, score and evidence are legal? | A judge exits nonzero after writing valid JSON. A real completed check can also legitimately fail. | Put the required payload on each validated variant, such as completed(pass/fail) and unavailable(reason). Derive display and exit status from the variant. Parse persisted results on entry. |
++| Does the search key preserve every fact that can change future routes? | Reach one location twice with different incoming directions or remaining budgets. Check whether both arrivals have the same legal and optimal continuations. | Include the deciding context in the search state or establish a valid dominance rule before pruning. |
++| What exactly was certified at capture? | Keep bytes fixed while changing source identity, configuration or certification status. Record two observations with the same path but different results. Check what the receiver gets. | Capture the relevant provenance and certification envelope with the data. Retain every observation required by the contract, including duplicates or their multiplicity, before deriving a summary. |
++| Can an empty or unresolved selection reach a successful caller? | Exercise explicit empty, mixed valid/unknown, and omitted/default requests. Assert the enrolled identities and the invocation count from an independent inventory. | Parse the request into owned, known, nonempty selections or the specified explicit empty/error variant. Keep defaults and intentional empty cases distinct when their semantics differ. |
++| Which session owns queued work and the visible state? | Enqueue under A, start switching to B, and fail B's initial load. Then let A's work complete. Record the active ID, visible data and destination of the queued effect. | Bind queued work to its originating session. Stage a candidate until activation can publish its ID and loaded data together. Handle stale completions at that owner. |
++| Can recovery find an unfinished side effect? | Persist “done,” fail the first output write, and restart. Inspect the durable output and the recovery query. | Commit related rows atomically when possible. For an external effect, persist a pending intent or outbox record and settle it after acknowledgment, with retry and deduplication appropriate to that boundary. |
++| Do two systems independently control a membership claim? | Local enrollment succeeds and remote registration fails, or the remote service evicts an entry later. Observe what the UI reports. | Represent local and remote observations separately. Expose pending or unknown remote state and reconcile against the service that owns membership. |
++
++Ask where repeated defensive checks compensate for loose internal representation. Keep controls against independent failures, including untrusted ingress, storage drift, authorization, external outages, recovery and artifact loss. Collapse a guard only when all supported paths go through the invariant owner and a keeper catches the same fault.
++
++## Check a small explicit graph
++
++The optional Python 3 helper walks a supplied finite graph and returns a shortest declared transition path to each reachable invariant violation. It can also check separately recorded, ordered observations. The author chooses the graph, properties and scope. A source field is a pointer supplied by the author. Inspect that source and reproduce a witness before assigning an implementation bug. [check-state-map.py](../scripts/check-state-map.py)
++
++This toy receipt emits two observations about the same path. The map describes a collector that retains both. Save it as `map.json`.
++
++```json
++{
++  "machine": "receipt",
++  "scope": "One collector, a two-observation run, one publication. Crash and restart omitted.",
++  "initial": ["collecting"],
++  "states": {
++    "collecting": {"phase": "open"},
++    "published": {"phase": "final", "seen": ["p:ok", "p:failed"], "kept": ["p:ok", "p:failed"]}
++  },
++  "transitions": [
++    {"from": "collecting", "action": "publish", "to": "published", "source": "example collector.publish"}
++  ],
++  "invariants": {
++    "PreserveObservations": {"when": {"phase": "final"}, "require": {"kept": {"field": "seen"}}}
++  }
++}
++```
++
++An implementation that overwrites the first observation can produce this trace. Save it as `run.json`. The input and published output must come from separate observation points. Re-reading the published summary to populate both fields would hide the loss.
++
++```json
++{
++  "source": "illustrative collector input and published receipt",
++  "steps": [
++    {"state": "collecting", "facts": {"phase": "open"}},
++    {"action": "publish", "state": "published", "facts": {
++      "phase": "final", "seen": ["p:ok", "p:failed"], "kept": ["p:failed"]
++    }}
++  ]
++}
++```
++
++Run from the installed skill directory.
++
++```sh
++python3 scripts/check-state-map.py map.json --trace run.json
++```
++
++The model alone exits 0. Including this trace exits 1 and reports both an invariant violation and a disagreement with the declared `published` state at step 2. Removing `kept` from that observation makes the invariant unknown and exits 3. An explicit empty array supplies an observed value.
++
++- `initial` lists the possible starting IDs. `states` maps IDs to named JSON facts. `transitions` identifies an action, endpoints and source for each edge. All declared edges can be traversed. Encode a guard by splitting states if it affects the successor. Only the reachable subgraph enters the model verdict. Absent edges outside the supplied graph remain unexamined.
++- Each named invariant has an optional equality-based `when` guard and a nonempty `require`. A requirement compares with a literal JSON value or with another fact using `{"field":"name"}`. Array order and multiplicity count. Facts may be omitted. An unknown guard, missing deciding fact, or guard never seen true prevents a complete result for that invariant. State labels alone supply no observed facts.
++- Repeat `--trace` for independent recordings. Each trace starts with its initial state and records every subsequent action in order. Logged facts that disagree with declared values are mismatches. Unlogged facts outside the tested invariants remain unconstrained. An unfamiliar observed state is reported as unmapped. Missing instrumentation, an incomplete model or a real source bug can explain a mismatch.
++- Exit 0 means the entered reachable states and provided observations satisfied the entered checks. Exit 1 carries a witness against the map or invariant. Exit 2 identifies malformed input. Exit 3 means evidence is incomplete. Findings and supplied valid traces are retained even when another input determines the exit code. The helper implements finite graph traversal and safety predicates. Interleaving generation, timing and liveness need another model or test.
++
++## When interleavings need a model checker
++
++Everystate can explore a small finite TLA+ specification. Give each independently interleavable source operation an action, bound the workers and retries, and check an invariant. Record fairness assumptions for liveness. Run a known-broken configuration and its repaired counterpart. Inspect each counterexample against the source and replay it through an independently observed entry point. [Everystate workflow at the inspected revision](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/skills/formal-verification/SKILL.md)
++
++Everystate's `conform` compares one ordered recording with the model. Missing variables are unconstrained. `-hidden` admits unlogged steps and `-stutter` admits repeated snapshots, so justify their use against the recorder. A limit or malformed trace gives no verdict. Random simulation covers the generated behaviors. The upstream checker stores states in memory, documents compatibility differences from TLC and skips TLAPS proofs. [Trace implementation](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/src/conform.rs) · [Conformance report](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/CONFORMANCE.md) · [Engine limits](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/README.md#not-supported)
++
++For each project, report the revision, owners inspected, actual commands and outcomes, scope omitted, or reason runtime evidence was unavailable. Give a concrete source trace or label a bounded model witness as such. If an independent boundary still needs its own check, identify the failure it guards.
+diff --git base/testing-best-practices/references/test-types.md snapshot/testing-best-practices/references/test-types.md
+index ccf9f50..f1c3821 100644
+--- base/testing-best-practices/references/test-types.md
++++ snapshot/testing-best-practices/references/test-types.md
+@@ -25,9 +25,9 @@ function's parameter type is too loose?*
+ | `test_builder_rejects_missing_required_field` | Make the field a required builder argument |
+ | `assert_should_never_happen` | Tighten the type so the state is unrepresentable |
+ 
+-If a tighter type would make the assertion structural rather than defensive,
+-fix the type and **don't** write the test. See
+-`references/correctness-by-construction.md`.
++If a tighter type can enforce the invariant, trace every supported creation
++and mutation path. A test can expose a gap or protect the boundary that
++establishes the guarantee. [Correctness by construction](correctness-by-construction.md)
+ 
+ This applies *inside* a trust boundary. **Across** a trust boundary (HTTP,
+ file, IPC, external API, user input) the wire format is untyped, so parser
+@@ -36,15 +36,10 @@ correctness-by-construction re-erected at the boundary.
+ 
+ Ward Cunningham's CHECKS adds one calibration: validation intensity should match the action's consequence. Saving a draft, publishing, charging a card, and deleting data do not need the same checks. Test the boundary parser and the action-specific validation choke point; do not smear identical validation tests through every downstream method.
+ 
+-### After Step Zero: the two invariant tests
++### Testing an invariant
+ 
+-Once the invariant lives in the type, write *both* tests below. Most
+-projects write only the first; the second is the highest-yield audit
+-practice the testing literature underweights.
+-
+-**Tactic A — invariant-proof.** A property-based test asserting that, for
+-any input satisfying the precondition, the postcondition holds. This is
+-the runtime shadow of a Hoare triple `{P} S {Q}`.
++**Tactic A exercises postconditions.** Generate valid inputs and check a
++contract on each output. A passing sample supplies evidence for those cases.
+ 
+ ```python
+ @given(orders())
+@@ -65,9 +60,9 @@ def test_paid_empty_is_unrepresentable():
+         Order(status=OrderStatus.PAID, items=[])
+ ```
+ 
+-A and B together replace per-layer "rejects invalid input" tests entirely.
+-A says "the function obeys its contract." B says "the contract actually
+-excludes what we claim it excludes."
++Exercise model gaps through supported mutations as well as constructors.
++Before removing a guard or its test, show how a keeper catches the same
++fault. Keep checks for independent input, persistence, and recovery failures.
+ 
+ ## The trust-boundary lens
+ 
+diff --git snapshot/testing-best-practices/scripts/check-state-map.py snapshot/testing-best-practices/scripts/check-state-map.py
+new file mode 100644
+index 0000000..ff90ee8
+--- /dev/null
++++ snapshot/testing-best-practices/scripts/check-state-map.py
+@@ -0,0 +1,216 @@
++#!/usr/bin/env python3
++"""Check a supplied finite state graph and optional ordered observations."""
++import argparse
++import json
++import math
++from collections import deque
++from pathlib import Path
++
++
++def object_from_pairs(pairs):
++    result = {}
++    for key, value in pairs:
++        if key in result:
++            raise ValueError(f"duplicate JSON key {key!r}")
++        result[key] = value
++    return result
++
++
++def read_json(path):
++    def nonfinite(value):
++        raise ValueError(f"invalid JSON number {value}")
++
++    def finite_float(raw):
++        value = float(raw)
++        if not math.isfinite(value):
++            nonfinite(raw)
++        return value
++
++    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=object_from_pairs,
++                      parse_constant=nonfinite, parse_float=finite_float)
++
++
++def check(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def fields(value, required, optional=()):
++    check(isinstance(value, dict), "expected an object")
++    missing = set(required) - value.keys()
++    extra = value.keys() - set(required) - set(optional)
++    check(not missing and not extra, f"missing fields {sorted(missing)}, unexpected fields {sorted(extra)}")
++
++
++def name(value):
++    return isinstance(value, str) and bool(value.strip())
++
++
++def validate_map(model):
++    fields(model, ["machine", "scope", "initial", "states", "transitions", "invariants"])
++    check(name(model["machine"]) and name(model["scope"]), "supply a machine name and audit scope")
++    states = model["states"]
++    check(isinstance(states, dict) and states, "states must be a nonempty object")
++    for state, facts in states.items():
++        check(name(state) and isinstance(facts, dict), f"expected a named state with facts at {state!r}")
++    initial = model["initial"]
++    check(isinstance(initial, list) and initial and all(name(s) and s in states for s in initial),
++          "initial must name at least one declared starting state")
++    check(len(initial) == len(set(initial)), "duplicate initial state")
++    check(isinstance(model["transitions"], list), "transitions must be an array")
++    for edge in model["transitions"]:
++        fields(edge, ["from", "action", "to", "source"])
++        check(all(name(v) for v in edge.values()), f"transition fields must be nonempty strings: {edge}")
++        check(edge["from"] in states and edge["to"] in states, f"undeclared transition endpoint: {edge}")
++    rules = model["invariants"]
++    check(isinstance(rules, dict) and rules, "supply at least one invariant")
++    for identifier, rule in rules.items():
++        fields(rule, ["require"], ["when"])
++        check(name(identifier) and isinstance(rule.get("when", {}), dict), f"invalid guard for {identifier!r}")
++        check(isinstance(rule["require"], dict) and rule["require"], f"empty requirement for {identifier!r}")
++        for value in rule["require"].values():
++            if isinstance(value, dict) and value.keys() == {"field"}:
++                check(name(value["field"]), f"invalid field reference in {identifier!r}")
++
++
++def equal(a, b):
++    # JSON booleans are distinct from numbers, even inside arrays and objects.
++    if isinstance(a, bool) or isinstance(b, bool):
++        return type(a) is type(b) and a == b
++    if isinstance(a, list) and isinstance(b, list):
++        return len(a) == len(b) and all(equal(x, y) for x, y in zip(a, b))
++    if isinstance(a, dict) and isinstance(b, dict):
++        return a.keys() == b.keys() and all(equal(a[k], b[k]) for k in a)
++    return a == b
++
++
++def assess(facts, rules, active):
++    findings = []
++    for identifier, rule in rules.items():
++        guard = rule.get("when", {})
++        if any(key in facts and not equal(facts[key], value) for key, value in guard.items()):
++            continue
++        missing = guard.keys() - facts.keys()
++        if missing:
++            findings.append({"kind": "unknown-guard", "invariant": identifier, "missing": sorted(missing)})
++            continue
++        active.add(identifier)
++        differences = {}
++        for key, expected in rule["require"].items():
++            if key not in facts:
++                missing.add(key)
++            if isinstance(expected, dict) and expected.keys() == {"field"}:
++                other = expected["field"]
++                if other not in facts:
++                    missing.add(other)
++                    continue
++                expected = facts[other]
++            if key in facts and not equal(facts[key], expected):
++                differences[key] = {"observed": facts[key], "expected": expected}
++        if differences or missing:
++            findings.append({"kind": "invariant-violation" if differences else "unknown-facts",
++                             "invariant": identifier, "differences": differences, "missing": sorted(missing)})
++    return findings
++
++
++def unexercised(rules, active):
++    return [{"kind": "guard-never-observed-true", "invariant": rule} for rule in rules if rule not in active]
++
++
++def route(state, parents):
++    steps = []
++    while parents[state] is not None:
++        edge = parents[state]
++        steps.append(edge)
++        state = edge["from"]
++    return {"initial": state, "steps": list(reversed(steps))}
++
++
++def explore(model, outgoing):
++    parents = dict.fromkeys(model["initial"])
++    queue = deque(parents)
++    findings = []
++    active = set()
++    while queue:
++        state = queue.popleft()
++        facts = model["states"][state]
++        for issue in assess(facts, model["invariants"], active):
++            findings.append(dict(issue, state=state, facts=facts, witness=route(state, parents)))
++        for edge in outgoing[state]:
++            target = edge["to"]
++            if target not in parents:
++                parents[target] = edge
++                queue.append(target)
++    findings.extend(unexercised(model["invariants"], active))
++    return {"reachable_states": list(parents), "unreachable_states": sorted(model["states"].keys() - parents.keys()),
++            "findings": findings}
++
++
++def check_trace(model, outgoing, trace):
++    fields(trace, ["source", "steps"])
++    steps = trace["steps"]
++    check(name(trace["source"]) and isinstance(steps, list) and steps, "supply a trace source and ordered steps")
++    findings = []
++    active = set()
++    for index, step in enumerate(steps):
++        fields(step, ["state", "facts"] if index == 0 else ["action", "state", "facts"])
++        state, facts = step["state"], step["facts"]
++        check(name(state) and isinstance(facts, dict), f"invalid state or facts at step {index + 1}")
++        check(index == 0 or name(step["action"]), f"invalid action at step {index + 1}")
++        issues = assess(facts, model["invariants"], active)
++        if state not in model["states"]:
++            issues.append({"kind": "unmapped-state", "state": state})
++        else:
++            if index == 0 and state not in model["initial"]:
++                issues.append({"kind": "initial-mismatch", "state": state})
++            if index and steps[index - 1]["state"] in outgoing:
++                before = steps[index - 1]["state"]
++                if not any(e["action"] == step["action"] and e["to"] == state for e in outgoing[before]):
++                    issues.append({"kind": "transition-mismatch", "from": before, "action": step["action"], "to": state})
++            for key, expected in model["states"][state].items():
++                if key in facts and not equal(facts[key], expected):
++                    issues.append({"kind": "observation-mismatch", "field": key, "expected": expected, "observed": facts[key]})
++        findings.extend(dict(issue, step=index + 1) for issue in issues)
++    findings.extend(unexercised(model["invariants"], active))
++    return {"source": trace["source"], "steps": steps, "findings": findings}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("map", type=Path)
++    parser.add_argument("--trace", type=Path, action="append", default=[])
++    args = parser.parse_args()
++    try:
++        model = read_json(args.map)
++        validate_map(model)
++    except (OSError, ValueError) as exc:
++        print(json.dumps({"status": "invalid-input", "file": str(args.map), "error": str(exc)}))
++        return 2
++    outgoing = {state: [] for state in model["states"]}
++    for edge in model["transitions"]:
++        outgoing[edge["from"]].append(edge)
++    graph = explore(model, outgoing)
++    traces = []
++    kinds = {issue["kind"] for issue in graph["findings"]}
++    for path in args.trace:
++        try:
++            result = check_trace(model, outgoing, read_json(path))
++        except (OSError, ValueError) as exc:
++            result = {"findings": [{"kind": "invalid-input", "error": str(exc)}]}
++        traces.append(dict(result, file=str(path)))
++        kinds.update(issue["kind"] for issue in result["findings"])
++    if "invalid-input" in kinds:
++        status, code = "invalid-input", 2
++    elif kinds & {"invariant-violation", "initial-mismatch", "transition-mismatch", "observation-mismatch"}:
++        status, code = "counterexample", 1
++    elif kinds:
++        status, code = "incomplete", 3
++    else:
++        status, code = "checked", 0
++    print(json.dumps({"status": status, "machine": model["machine"], "scope": model["scope"],
++                      "model": graph, "traces": traces}, indent=2, allow_nan=False))
++    return code
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

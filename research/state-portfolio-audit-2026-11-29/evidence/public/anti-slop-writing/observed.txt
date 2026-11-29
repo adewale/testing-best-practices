@@ -1,0 +1,36 @@
+Both grades use the same 8 judgments, SHA256 e0ecea27f92d476e1c09c2d8e29187e27b541dd1f39f7c9ac5277d9d17dc1d3e
+run_evals.py prepare suite.json --out apply.json --judge-out judge.json  [exit 0]
+run_evals.py grade judgments.jsonl --worklist judge.json --out binary.jsonl  [exit 0]
+  binary score=0.5 score_includes_graded=(absent)
+run_evals.py grade judgments.jsonl --worklist judge.json --include-graded --out combined.jsonl  [exit 0]
+  combined score=0.6667 score_includes_graded=True
+run_evals.py join --before binary.jsonl --after binary.jsonl --out binary-binary.jsonl  [exit 0]
+  paired slots=8; first row={"after": 0.5, "before": 0.5, "fact_condition": "not_declared", "id": "capacity", "pair_id": "capacity", "split": "holdout"}
+score_delta.py binary-binary.jsonl --holdout-only  [exit 1]
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (one per case)
+Mean delta:    +0.0000
+95% CI:        [+0.0000, +0.0000]
+Sign-flip p:   1.0000
+Verdict:       REJECT (CI overlaps zero; delta is within noise).
+run_evals.py join --before combined.jsonl --after combined.jsonl --out combined-combined.jsonl  [exit 0]
+  paired slots=8; first row={"after": 0.6667, "before": 0.6667, "fact_condition": "not_declared", "id": "capacity", "pair_id": "capacity", "split": "holdout"}
+score_delta.py combined-combined.jsonl --holdout-only  [exit 1]
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (one per case)
+Mean delta:    +0.0000
+95% CI:        [+0.0000, +0.0000]
+Sign-flip p:   1.0000
+Verdict:       REJECT (CI overlaps zero; delta is within noise).
+run_evals.py join --before binary.jsonl --after combined.jsonl --out binary-combined.jsonl  [exit 0]
+  paired slots=8; first row={"after": 0.6667, "before": 0.5, "fact_condition": "not_declared", "id": "capacity", "pair_id": "capacity", "split": "holdout"}
+score_delta.py binary-combined.jsonl --holdout-only  [exit 0]
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (one per case)
+Mean delta:    +0.1667
+95% CI:        [+0.1667, +0.1667]
+Sign-flip p:   0.0078
+Verdict:       ACCEPT (improvement clears the noise floor).

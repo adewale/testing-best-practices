@@ -1,0 +1,189 @@
+[
+  {
+    "check": "current-invariant",
+    "arguments": [
+      "RunPublication.tla"
+    ],
+    "exit": 12,
+    "result": {
+      "status": "invariant",
+      "name": "ReaderSeesCommitted",
+      "generated": 5,
+      "distinct": 5,
+      "queue": 2,
+      "depth": 3
+    }
+  },
+  {
+    "check": "atomic-invariant",
+    "arguments": [
+      "-config",
+      "AtomicSelection.cfg",
+      "RunPublication.tla"
+    ],
+    "exit": 0,
+    "result": {
+      "status": "ok",
+      "generated": 8,
+      "distinct": 5,
+      "queue": 0,
+      "depth": 3
+    }
+  },
+  {
+    "check": "inside-current",
+    "arguments": [
+      "conform",
+      "-config",
+      "ObservedBehavior.cfg",
+      "-trace",
+      "observed.jsonl",
+      "RunPublication.tla"
+    ],
+    "exit": 0,
+    "result": {
+      "status": "conforms",
+      "observations": 6,
+      "ignored": 0,
+      "matched": 6,
+      "candidates": 1
+    }
+  },
+  {
+    "check": "inside-atomic",
+    "arguments": [
+      "conform",
+      "-config",
+      "AtomicSelection.cfg",
+      "-trace",
+      "observed.jsonl",
+      "RunPublication.tla"
+    ],
+    "exit": 20,
+    "result": {
+      "status": "mismatch",
+      "message": "Backup cannot happen here: the spec does not allow it in the state the trace has reached.",
+      "line": 3,
+      "observations": 6,
+      "ignored": 0,
+      "matched": 2,
+      "candidates": 1,
+      "failed": {
+        "index": 3,
+        "line": 3,
+        "observation": {
+          "action": "Backup",
+          "state": {
+            "writer": "between",
+            "published": "missing",
+            "seen": "old"
+          }
+        }
+      },
+      "lastMatched": {
+        "index": 2,
+        "line": 2,
+        "candidates": 1
+      },
+      "before": [
+        {
+          "writer": "staged",
+          "published": "old",
+          "seen": "old"
+        }
+      ],
+      "nearest": [
+        {
+          "action": "Install",
+          "differs": [
+            {
+              "var": "writer",
+              "observed": "between",
+              "expected": "done"
+            },
+            {
+              "var": "published",
+              "observed": "missing",
+              "expected": "new"
+            }
+          ]
+        },
+        {
+          "action": "Read",
+          "differs": [
+            {
+              "var": "writer",
+              "observed": "between",
+              "expected": "staged"
+            },
+            {
+              "var": "published",
+              "observed": "missing",
+              "expected": "old"
+            }
+          ]
+        }
+      ],
+      "enabled": [
+        {
+          "action": "Install",
+          "produces": {
+            "writer": "done",
+            "published": "new",
+            "seen": "old"
+          },
+          "matchesState": false
+        },
+        {
+          "action": "Read",
+          "produces": {
+            "writer": "staged",
+            "published": "old",
+            "seen": "old"
+          },
+          "matchesState": false
+        }
+      ]
+    }
+  },
+  {
+    "check": "outside-current",
+    "arguments": [
+      "conform",
+      "-hidden",
+      "1",
+      "-config",
+      "ObservedBehavior.cfg",
+      "-trace",
+      "observed-outside-window.jsonl",
+      "RunPublication.tla"
+    ],
+    "exit": 0,
+    "result": {
+      "status": "conforms",
+      "observations": 4,
+      "ignored": 0,
+      "matched": 4,
+      "candidates": 1
+    }
+  },
+  {
+    "check": "outside-atomic",
+    "arguments": [
+      "conform",
+      "-config",
+      "AtomicSelection.cfg",
+      "-trace",
+      "observed-outside-window.jsonl",
+      "RunPublication.tla"
+    ],
+    "exit": 0,
+    "result": {
+      "status": "conforms",
+      "observations": 4,
+      "ignored": 0,
+      "matched": 4,
+      "candidates": 1
+    }
+  }
+]

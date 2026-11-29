@@ -1,0 +1,29 @@
+# Skill Creator can lose a previous ZIP and include its own output
+
+Public fork `adewale/awesome-claude-skills`, branch `master`, revision `27904475d1270d8395acf07691966267d5abda2d`. Two defects were reproduced in the bundled Skill Creator command. The catalog links to this skill, and its packaging instructions direct an author to run the Python script and share the resulting ZIP. The ActiveCampaign example describes a connection status supplied by an external service. The executions here cover only the local packager. [README.md lines 124–129](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/README.md#L124-L129) · [skill-creator/SKILL.md lines 175–199](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/SKILL.md#L175-L199) · [composio-skills/active-campaign-automation/SKILL.md lines 14–27](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/composio-skills/active-campaign-automation/SKILL.md#L14-L27)
+
+## Witnessed · A failed rebuild replaces the last complete ZIP
+
+The first build of a two-file skill exited 0. Its ZIP contained both `demo/SKILL.md` and `demo/notes.txt`. Setting only the modification time of `notes.txt` to the Unix epoch made the next build exit 1 with “ZIP does not support timestamps before 1980”. Opening the same output path afterward yielded a readable ZIP containing only `demo/SKILL.md`. Its CRC check passed. Restoring a representable modification time and rebuilding restored both members. An author distributing the ZIP after the failed rebuild would have an incomplete package at the last successful build’s path. [skill-creator/scripts/package_skill.py lines 64–82](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/scripts/package_skill.py#L64-L82) · [Recorded results](../../evidence/public/awesome-claude-skills/observed.txt)
+
+## Witnessed · A successful build packages the ZIP it is creating
+
+In the same two-file skill directory, running the command with `.` as the input and omitting the optional output argument exited 0. The output ZIP contained both original files and a third member, `demo/demo.zip`. That file first appeared during this invocation. The control with the output in a sibling directory contained exactly the two original files. [skill-creator/scripts/package_skill.py lines 56–78](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/scripts/package_skill.py#L56-L78) · [Recorded results](../../evidence/public/awesome-claude-skills/observed.txt)
+
+## Who controls the published file
+
+| Event | State at the distributable path |
+| --- | --- |
+| The command validates the skill description | The previous ZIP, if any, is intact. The manifest check has finished. Reading the resources still lies ahead. [skill-creator/scripts/quick_validate.py lines 11–56](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/scripts/quick_validate.py#L11-L56) |
+| The packager opens the destination in write mode, then walks the source directory | The previous contents are gone. If the destination is inside the source, the walk can select it as an input. [skill-creator/scripts/package_skill.py lines 56–75](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/scripts/package_skill.py#L56-L75) |
+| The packager returns and the CLI sets its exit status | On success, the destination holds the members the walk selected. After a resource write fails, the CLI reports failure while a partial archive can remain visible to the next reader. [skill-creator/scripts/package_skill.py lines 67–82](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/scripts/package_skill.py#L67-L82) · [lines 93–106](https://github.com/adewale/awesome-claude-skills/blob/27904475d1270d8395acf07691966267d5abda2d/skill-creator/scripts/package_skill.py#L93-L106) |
+
+`package_skill` can own publication. It can collect the input paths while excluding the resolved destination, write them to a new temporary file on the destination filesystem, then replace the destination only after the ZIP closes successfully. Collecting the inputs before creating the temporary file keeps the staging ZIP out of the walk. Discarding it on error preserves the last completed release. Manifest validation and resource read or ZIP-format errors each retain their own checks.
+
+## Replay
+
+From the audit directory, run `python -B evidence/public/awesome-claude-skills/replay.py sources/awesome-claude-skills`. The driver exited 0 under Python 3.12.14 after checking the four observed CLI statuses (0, 1, 0, 0), archive membership, checksum integrity and the loss of the prior bytes. It invokes the actual pinned CLI in a temporary directory with Python’s standard ZIP library and filesystem. There are no boundary fakes. The review covers a single writer and these two output locations. [Replay driver](../../evidence/public/awesome-claude-skills/replay.py) · [Recorded results](../../evidence/public/awesome-claude-skills/observed.txt)
+
+<!-- audit-record
+{"revision":"27904475d1270d8395acf07691966267d5abda2d","read":["README.md","composio-skills/active-campaign-automation/SKILL.md","skill-creator/SKILL.md","skill-creator/scripts/package_skill.py","skill-creator/scripts/quick_validate.py","document-skills/pdf/scripts/check_bounding_boxes.py","document-skills/pdf/scripts/fill_pdf_form_with_annotations.py"],"executions":["python -B evidence/public/awesome-claude-skills/replay.py sources/awesome-claude-skills"],"findings":[{"class":"witnessed","title":"A failed rebuild replaces the last complete ZIP"},{"class":"witnessed","title":"A successful build packages the ZIP it is creating"}]}
+-->

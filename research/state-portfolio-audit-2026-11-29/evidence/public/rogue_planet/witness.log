@@ -1,0 +1,79 @@
+go version go1.27.4 linux/amd64
+=== RUN   TestFetchFeed_PartialEntryStorageFailure
+=== PAUSE TestFetchFeed_PartialEntryStorageFailure
+=== CONT  TestFetchFeed_PartialEntryStorageFailure
+--- PASS: TestFetchFeed_PartialEntryStorageFailure (0.00s)
+PASS
+ok  	github.com/adewale/rogue_planet/pkg/fetcher	0.005s
+=== RUN   TestGenerateToFile
+=== PAUSE TestGenerateToFile
+=== CONT  TestGenerateToFile
+--- PASS: TestGenerateToFile (0.00s)
+PASS
+ok  	github.com/adewale/rogue_planet/pkg/generator	0.005s
+=== RUN   TestAuditFeedRetry
+=== RUN   TestAuditFeedRetry/healthy
+2026/11/29 08:28:15 INFO: Fetching 1 feeds with concurrency=5
+  [1/1] Fetching http://127.0.0.1:45451
+2026/11/29 08:28:15 INFO: Successfully processed http://127.0.0.1:45451: 2 entries
+    Stored 2 entries
+2026/11/29 08:28:15 INFO: Completed fetching all feeds
+    state_audit_test.go:151: poll 1: If-None-Match="" HTTP=200 persisted_etag="\"revision-1\"" stored_ids=[alpha beta] feed_error_count=0
+2026/11/29 08:28:15 INFO: Fetching 1 feeds with concurrency=5
+  [1/1] Fetching http://127.0.0.1:45451
+    Not modified (cached)
+2026/11/29 08:28:15 INFO: Completed fetching all feeds
+    state_audit_test.go:151: poll 2: If-None-Match="\"revision-1\"" HTTP=304 persisted_etag="\"revision-1\"" stored_ids=[alpha beta] feed_error_count=0
+  Generated /tmp/TestAuditFeedRetryhealthy311265363/001/public/index.html with 2 entries
+    state_audit_test.go:172: generated page contains alpha=true beta=true
+=== RUN   TestAuditFeedRetry/unconditional_retry
+2026/11/29 08:28:15 INFO: Fetching 1 feeds with concurrency=5
+  [1/1] Fetching http://127.0.0.1:41951
+2026/11/29 08:28:15 WARN: Error storing entry from http://127.0.0.1:41951: upsert entry: temporary write rejection
+2026/11/29 08:28:15 INFO: Successfully processed http://127.0.0.1:41951: 1 entries
+    Stored 1 entries
+2026/11/29 08:28:15 INFO: Completed fetching all feeds
+    state_audit_test.go:151: poll 1: If-None-Match="" HTTP=200 persisted_etag="" stored_ids=[alpha] feed_error_count=0
+2026/11/29 08:28:15 INFO: Fetching 1 feeds with concurrency=5
+  [1/1] Fetching http://127.0.0.1:41951
+2026/11/29 08:28:15 INFO: Successfully processed http://127.0.0.1:41951: 2 entries
+    Stored 2 entries
+2026/11/29 08:28:15 INFO: Completed fetching all feeds
+    state_audit_test.go:151: poll 2: If-None-Match="" HTTP=200 persisted_etag="" stored_ids=[alpha beta] feed_error_count=0
+  Generated /tmp/TestAuditFeedRetryunconditional_retry2751984497/001/public/index.html with 2 entries
+    state_audit_test.go:172: generated page contains alpha=true beta=true
+=== RUN   TestAuditFeedRetry/conditional_retry
+2026/11/29 08:28:15 INFO: Fetching 1 feeds with concurrency=5
+  [1/1] Fetching http://127.0.0.1:34659
+2026/11/29 08:28:15 WARN: Error storing entry from http://127.0.0.1:34659: upsert entry: temporary write rejection
+2026/11/29 08:28:15 INFO: Successfully processed http://127.0.0.1:34659: 1 entries
+    Stored 1 entries
+2026/11/29 08:28:15 INFO: Completed fetching all feeds
+    state_audit_test.go:151: poll 1: If-None-Match="" HTTP=200 persisted_etag="\"revision-1\"" stored_ids=[alpha] feed_error_count=0
+2026/11/29 08:28:15 INFO: Fetching 1 feeds with concurrency=5
+  [1/1] Fetching http://127.0.0.1:34659
+    Not modified (cached)
+2026/11/29 08:28:15 INFO: Completed fetching all feeds
+    state_audit_test.go:151: poll 2: If-None-Match="\"revision-1\"" HTTP=304 persisted_etag="\"revision-1\"" stored_ids=[alpha] feed_error_count=0
+  Generated /tmp/TestAuditFeedRetryconditional_retry671898697/001/public/index.html with 1 entries
+    state_audit_test.go:172: generated page contains alpha=true beta=false
+    state_audit_test.go:174: after writes recovered, wanted both origin items in storage and the page; got [alpha]
+--- FAIL: TestAuditFeedRetry (0.05s)
+    --- PASS: TestAuditFeedRetry/healthy (0.02s)
+    --- PASS: TestAuditFeedRetry/unconditional_retry (0.02s)
+    --- FAIL: TestAuditFeedRetry/conditional_retry (0.02s)
+=== RUN   TestAuditPublication
+=== RUN   TestAuditPublication/empty_supported
+  Generated /tmp/TestAuditPublicationempty_supported161364221/001/public/index.html with 1 entries
+  Generated /tmp/TestAuditPublicationempty_supported161364221/001/public/index.html with 0 entries
+    state_audit_test.go:220: before="<!doctype html><main>First story</main>" after="<!doctype html><main>No stories</main>" generate_error=<nil>
+=== RUN   TestAuditPublication/render_error
+  Generated /tmp/TestAuditPublicationrender_error463859308/001/public/index.html with 1 entries
+    state_audit_test.go:220: before="<!doctype html><main>First story</main>" after="<!doctype html><main>" generate_error=failed to generate site: generate file: execute template: template: theme.html:1:24: executing "theme.html" at <index .Entries 0>: error calling index: reflect: slice index out of range
+    state_audit_test.go:232: failed generation replaced the last completed page with "<!doctype html><main>"
+--- FAIL: TestAuditPublication (0.01s)
+    --- PASS: TestAuditPublication/empty_supported (0.01s)
+    --- FAIL: TestAuditPublication/render_error (0.01s)
+FAIL
+FAIL	github.com/adewale/rogue_planet/cmd/rp	0.073s
+FAIL

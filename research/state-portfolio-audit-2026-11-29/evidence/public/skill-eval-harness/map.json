@@ -1,0 +1,21 @@
+{
+  "machine": "Previously valid answer generation at one run coordinate",
+  "scope": "One valid, committed single-turn answer. Reimport uses the original raw trace. A replacement prepares another valid generation and the writer can terminate after moving the old one. Reader observes after each event. Initial creation, provider failures and concurrent readers omitted.",
+  "initial": ["published"],
+  "states": {
+    "published": {"missing_output": false, "execution_valid": true, "artifact_state": "complete"},
+    "imported": {"missing_output": false, "execution_valid": true, "artifact_state": "complete"},
+    "republished": {"missing_output": false, "execution_valid": true, "artifact_state": "complete"},
+    "interrupted": {"missing_output": false, "execution_valid": true, "artifact_state": "complete"}
+  },
+  "transitions": [
+    {"from": "published", "action": "import_same_trace", "to": "imported", "source": "skill_benchmark.py:8704-8744"},
+    {"from": "imported", "action": "rerun", "to": "republished", "source": "skill_benchmark.py:8899-8910,10692"},
+    {"from": "republished", "action": "interrupt_after_backup_rename", "to": "interrupted", "source": "skill_benchmark.py:8772-8778"}
+  ],
+  "invariants": {
+    "CommittedAnswerRemainsVisible": {"require": {"missing_output": false}},
+    "CommittedGenerationRemainsVerifiable": {"require": {"artifact_state": "complete"}},
+    "ReprocessingPreservesValidExecution": {"require": {"execution_valid": true}}
+  }
+}

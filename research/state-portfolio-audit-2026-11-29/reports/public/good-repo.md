@@ -1,0 +1,35 @@
+# good-repo can mark an existing README missing and cannot report an empty owner
+
+Reviewed `adewale/good-repo` at `4f26e69c4c815a769cddf6b98f3b6da8fa4254a5`. Scope was the installed `owner-audit` command, from owner enumeration and README retrieval to the Markdown written by `--output`. The skill directs an owner audit to this CLI and asks that recommendations distinguish observed evidence from suggested additions. [skills/good-repo/SKILL.md:82–84](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/SKILL.md#L82-L84) · [skills/good-repo/SKILL.md:125–133](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/SKILL.md#L125-L133)
+
+## Witnessed · A failed README read lowers the rating and recommends adding an existing file
+
+The same repository scored **69 (Adequate)** with its README available and **54 (Weak)** when only the README-content request returned a simulated HTTP 503. In both runs the root listing contained `README.md` and the Community Profile identified that file. The second report recommended “Add a README that explains what/why/how to run” and exited 0. A control with the file genuinely absent, a 404 from the content request, and no profile entry produced the same score, rating and recommendation. [Observed report rows](../../evidence/public/good-repo/observed.txt)
+
+| Transition | State the next reader receives |
+| --- | --- |
+| Root lookup succeeds, then the README request settles | `get_root_names` records the filename. `get_readme` supplies decoded text on success and an empty string on any exception. [skills/good-repo/scripts/audit-github-owner.py:78–83](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L78-L83) · [109–114](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L109-L114) |
+| Evidence is collected, then the auditor scores the repository | `audit_repo` has the listing, content result and Community Profile, but uses the truth of the content string to decide whether to recommend adding a file. The renderer publishes that recommendation alongside the score. [audit-github-owner.py:227–259](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L227-L259) · [398–412](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L398-L412) · [438–444](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L438-L444) |
+
+The fetch boundary should carry a successful read (including an empty file), confirmed absence, or an unavailable observation with its cause. The scoring operation can then preserve independent evidence of existence, mark content-dependent criteria unassessed on a failed read, and reserve the add-file recommendation for confirmed absence. The `gh` adapter currently discards error output before that distinction reaches the scorer. [audit-github-owner.py:58–64](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L58-L64)
+
+## Witnessed · An owner with zero public repositories gets a traceback and no report
+
+The local substitute returned a successful empty array on page one. The CLI exited 1 with `IndexError: list index out of range` and created no output file. Each one-repository control reached an empty page two, exited 0 and wrote its report. [Observed CLI outcomes](../../evidence/public/good-repo/observed.txt)
+
+| Transition | State the next reader receives |
+| --- | --- |
+| A page is received | A nonempty page appends its repositories. An empty page completes enumeration with the accumulated list, which can have zero members. [audit-github-owner.py:67–75](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L67-L75) |
+| Enumeration completes, then the command requests publication | `main` passes the list through to the renderer. `markdown` calculates a zero count successfully, then indexes the sorted scores before the output writer runs. [audit-github-owner.py:424–434](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L424-L434) · [462–477](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/audit-github-owner.py#L462-L477) |
+
+Let the summary own the optional median. A completed empty portfolio can report zero repositories with its score statistic omitted. A nonempty portfolio supplies a score population from which the summary can select the middle value.
+
+## Checks and boundaries
+
+From the audit directory, `python3 -B evidence/public/good-repo/replay.py` exited 0 after checking all four cases. It launched the pinned CLI as a subprocess with a temporary output directory and substituted only the `gh` executable. The substitute returned the controlled JSON or process failure for each expected request. Pagination, decoding, scoring, rendering, process exit and file creation used the repository implementation. The healthy README came from the repository’s own fixture. Service behavior and model-driven audits were outside the run. [Replay](../../evidence/public/good-repo/replay.py) · [evals/fixtures/homepage-missing/README.md:1–5](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/homepage-missing/README.md#L1-L5)
+
+From the pinned source directory, `python3 -B evals/run_fixture_tests.py` exited 0 with all five fixtures passing. These fixtures launch the separate Bash readiness script with a supplied homepage value. [evals/run_fixture_tests.py:29–45](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_fixture_tests.py#L29-L45) · [83–102](https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_fixture_tests.py#L83-L102)
+
+<!-- audit-record
+{"revision":"4f26e69c4c815a769cddf6b98f3b6da8fa4254a5","read":["README.md","skills/good-repo/SKILL.md","skills/good-repo/scripts/audit-github-owner.py","skills/good-repo/scripts/check-repo-readiness.sh","evals/fixtures/homepage-missing/README.md","evals/run_fixture_tests.py","package.json",".github/workflows/ci.yml"],"executions":["python3 -B evidence/public/good-repo/replay.py (four real CLI subprocesses with a local gh substitute)","python3 -B evals/run_fixture_tests.py (five Bash readiness fixtures passed)"],"findings":[{"class":"witnessed","title":"A failed README read lowers the rating and recommends adding an existing file"},{"class":"witnessed","title":"An owner with zero public repositories gets a traceback and no report"}]}
+-->

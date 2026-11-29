@@ -1,0 +1,25 @@
+# pi-comfort exports a heading from inside a fenced code example
+
+Revision `93849e887dd299467a7e40da1aeade0e31581147`. I followed the registered `/export-to-browser` and `/export-session-to-browser` commands through branch reading, rendering and the HTML files they wrote. The first command exports the latest assistant text. The second groups the current branch into prompt panels. [README.md lines 9–24](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/README.md#L9-L24) · [extensions/export-to-browser.ts lines 402–438](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L402-L438)
+
+## Witnessed — a shorter fence closes the enclosing code block
+
+An assistant response used four backticks to display a three-backtick Markdown example. The exported article displayed its `# Example` as a heading between **two empty code blocks**. A plain three-backtick control preserved the heading as literal code. This affected the rendered article. The Raw pane has a separate source. [extensions/export-to-browser.ts lines 342–347](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L342-L347)
+
+The renderer owns the transition from prose to code when it sees an opening fence. Its code buffer remembers the collected lines. It forgets how many backticks opened the block. In the code state, *any* line starting with three backticks closes it, including the inner opening line with a language name. The following heading then reaches the prose renderer. Store the opening run length with the buffer and allow a closing transition only for a sufficiently long backtick run followed by whitespace or end of line. [extensions/export-to-browser.ts lines 109–156](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L109-L156)
+
+## Candidate — an image-only user message can give its reply to the preceding prompt
+
+The session exporter starts without a current turn. A user message with text opens the next turn. Assistant text and tool calls belong to that turn until the next user message. An image-only message takes an early `continue`, leaving the preceding turn active. In the command replay, the one panel titled “Name a planet.” contained both “Saturn.” and “Image reply.” Adding a caption produced two panels with the replies correctly separated. Every user message should end the preceding turn's ownership. A new turn can use an attachment label when the text projection is empty. [extensions/export-to-browser.ts lines 70–79](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L70-L79) · [extensions/export-to-browser.ts lines 225–244](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L225-L244)
+
+The project documents a paste-image action. The branch entry without a caption came from the test host. Whether a stock Pi client persists that exact entry shape remains unverified, hence the candidate grade. [docs/comfort-options.md lines 232–242](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/docs/comfort-options.md#L232-L242)
+
+## Local checks
+
+From the audit directory, `node --test evidence/public/pi-comfort/export-witness.mjs` exited 1 on Node 24.22.3. Both controls passed and both behavior assertions failed. The harness calls the registered handlers and reads their temporary files. It supplies the Pi branch, idle signal and UI, and returns success from the external opener. Pi and a browser were not launched. [Replay](../../evidence/public/pi-comfort/export-witness.mjs)
+
+From `sources/pi-comfort`, `node --test test/export-to-browser.test.mjs` passed all four tests. `node --test --test-name-pattern='blocks that end a list|a wrapped list line|a new list marker|CRLF input' test/markdown.test.mjs` passed the four selected tests. The existing fence case covers a block following a list. [test/markdown.test.mjs lines 18–23](https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/markdown.test.mjs#L18-L23)
+
+<!-- audit-record
+{"revision":"93849e887dd299467a7e40da1aeade0e31581147","read":["README.md","package.json","extensions/export-to-browser.ts","test/export-to-browser.test.mjs","test/browser.test.mjs","test/markdown.test.mjs","docs/comfort-options.md"],"executions":["node --test evidence/public/pi-comfort/export-witness.mjs (2 controls passed, 2 behavior checks failed)","node --test test/export-to-browser.test.mjs (4 passed)","node --test --test-name-pattern='blocks that end a list|a wrapped list line|a new list marker|CRLF input' test/markdown.test.mjs (4 passed)"],"findings":[{"class":"witnessed","title":"A shorter fence closes the enclosing code block and renders literal code as a heading"},{"class":"candidate","title":"An image-only user message can give its reply to the preceding prompt"}]}
+-->

@@ -39,4 +39,14 @@ The first hosted checkpoint, `aef4f87`, then failed its development audit: an in
 
 All local non-model gates then passed on committed `f89e42e7`. All four hosted workflows passed on that exact checkpoint, including [eval integrity and isolated candidate checks](https://github.com/adewale/testing-best-practices/actions/runs/46240241356). [Checkpoint statuses](ci-checkpoints.json) retain the preceding failed run separately.
 
+After the decoder follow-up, the Python 3.12 local gate passed again. Hosted checkpoint `2b7844a3` passed three workflows but failed a numeric/framing regression assertion under Python 3.15.2. [That failed run](ci-grade-checkpoint.json) remains distinct from subsequent validation; the regression now includes the supplied input and result in its failure diagnostic.
+
 The separate Agentic Mermaid repair has its own base, patch, red/green producer controls and runtime evidence. Its 342 affected tests and 281 bounded route comparisons do not qualify full-corpus performance. Existing Mermaid PR626 provides additional state-audit lessons with separate authorship and evidence; see [its source context](MERMAID-CONTEXT.md).
+
+## Portfolio application
+
+The two-year inventory enrolled 67 of 92 owned repositories using creation, pushes or updated pull requests since 29 November 2024. Each enrolled repository received its own Astra 6.2 Max reviewer. Local product code or repository checks ran in 65; the remaining reports describe their static or design scope. The coordinator checked 729 opened source paths and 893 pinned line spans. The source snapshot is 29 November 2026 at 07:16:51 UTC; the final head comparison records Mermaid's later main separately.
+
+The [public packet](../state-portfolio-audit-2026-11-29/README.md) contains all 61 public reports, including 96 witnessed records, five candidates, one design improvement and two scoped no-finding records. Six private reports and their source evidence remain outside Git. Public findings include 18 mechanisms repeated from the dated prior audit and 14 related cases. The 70 remaining substantive records have no specific historical match recorded; they are not a measured novelty count. Forks can share implementations and each review selected bounded paths.
+
+The source runs sharpened the guide's questions about atomic publication, cleanup ownership, queue merge laws, retry authority, whole-pipeline completion, budget admission at dispatch and synchronous callback re-entry. The actual Everystate engine explored selected small alias, session, publication and writer-ownership models. The method was applied across the portfolio; the engine did not verify every repository. A model-checked proposed repair remains a proposal until implemented and exercised through its real owner. This application used evolving guidance and worked examples, so it does not establish an improvement in autonomous discovery or superiority over OpenClaw.

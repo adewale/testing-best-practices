@@ -1,0 +1,112 @@
+{
+  "serial": {
+    "events": [
+      "start first",
+      "end first"
+    ],
+    "agentCount": 1,
+    "results": [
+      "x",
+      null
+    ],
+    "spent": 1,
+    "remaining": 0,
+    "logs": [
+      "parallel[0] failed: workflow token budget exhausted"
+    ]
+  },
+  "sufficient": {
+    "events": [
+      "start first",
+      "end first",
+      "start second",
+      "end second"
+    ],
+    "agentCount": 2,
+    "results": [
+      "x",
+      "x"
+    ],
+    "spent": 2,
+    "remaining": 0,
+    "logs": []
+  },
+  "queued": {
+    "events": [
+      "start first",
+      "end first",
+      "start second",
+      "end second"
+    ],
+    "agentCount": 2,
+    "results": [
+      "x",
+      "x"
+    ],
+    "spent": 2,
+    "remaining": 0,
+    "logs": []
+  },
+  "joined": {
+    "returnedBeforeSecondEnded": false,
+    "completionText": "Workflow fixture completed with 3 agent(s).",
+    "agentsAtReturn": 3,
+    "runningAtReturn": 0,
+    "result": [
+      "quick",
+      [
+        "second"
+      ]
+    ],
+    "rowsAtReturn": [
+      "quick=done",
+      "first=done",
+      "second=done"
+    ],
+    "events": [
+      "Workflow running quick=running",
+      "runner started quick",
+      "Workflow running quick=running,first=running",
+      "runner started first",
+      "Workflow running quick=done,first=running",
+      "runner ended first",
+      "Workflow running quick=done,first=done",
+      "Workflow running quick=done,first=done,second=running",
+      "runner started second",
+      "runner ended second",
+      "Workflow running quick=done,first=done,second=done",
+      "Workflow completed quick=done,first=done,second=done",
+      "tool returned"
+    ]
+  },
+  "raced": {
+    "returnedBeforeSecondEnded": true,
+    "completionText": "Workflow fixture completed with 3 agent(s).",
+    "agentsAtReturn": 3,
+    "runningAtReturn": 1,
+    "result": "quick",
+    "rowsAtReturn": [
+      "quick=done",
+      "first=done",
+      "second=running"
+    ],
+    "events": [
+      "Workflow running quick=running",
+      "runner started quick",
+      "Workflow running quick=running,first=running",
+      "runner started first",
+      "Workflow running quick=done,first=running",
+      "runner ended first",
+      "Workflow running quick=done,first=done",
+      "Workflow running quick=done,first=done,second=running",
+      "runner started second",
+      "Workflow completed quick=done,first=done,second=running",
+      "tool returned",
+      "runner ended second",
+      "Workflow running quick=done,first=done,second=done"
+    ]
+  }
+}
+PASS controls: serial exhaustion, sufficient queued budget, fully joined pipeline
+FAIL exhausted budget blocks the next queued start
+FAIL a completed tool has no running pipeline stage

@@ -1,0 +1,33 @@
+# good-pr can pass a mixed-revision check and reject a visible screenshot
+
+Reviewed `adewale/good-pr` at `9a9a8f65cf14a396693b6a5dc5150009691d960a`. Scope was the installed readiness command’s Git comparison and its companion linter’s handling of inline code in a draft PR description. Both are documented user entry points. [README.md:86–113](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/README.md#L86-L113)
+
+## Witnessed — a commit during the check can suppress the UI evidence requirement
+
+The fixture began with one commit adding a text file. A second commit added `button.css`. The same PR body had no screenshot section in all three runs. When the CSS commit landed just after Git supplied the changed filenames, the command reported two changed lines and two commits alongside “No UI files changed.” Neither revision produced that combination on its own. [Replay](../../evidence/public/good-pr/readiness_snapshot.py) · [Recorded CLI output](../../evidence/public/good-pr/readiness_snapshot.json)
+
+| When the readiness command ran | Changed lines | Commits | UI files reported | Evidence mode | Exit |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Before the CSS commit | 1 | 1 | 0 | none | 0 |
+| Across the CSS commit | 2 | 2 | 0 | none | 0 |
+| After the CSS commit | 2 | 2 | 1 | ui | 1 |
+
+Git owns the transition between branch tips. The readiness command reads filenames, line counts and patch content through three separate resolutions of `main...HEAD`. It rereads the refs for the commit count. The earlier filenames decide the UI fallback, while two later Git calls supply the comparison revisions to the child linter. The child’s exit status then contributes to the readiness verdict. [skills/good-pr/scripts/check-pr-readiness.py:68–75](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-pr-readiness.py#L68-L75) · [commit count, lines 97–101](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-pr-readiness.py#L97-L101) · [fallback and child verdict, lines 113–150](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-pr-readiness.py#L113-L150)
+
+The readiness command can own one comparison by resolving the base tip and HEAD to commit IDs once. It can calculate the merge base from those fixed IDs, use the merge base and head for every diff, and use the base tip and head for the commit count. The linter still checks the author’s draft against the selected revisions.
+
+## Witnessed — a literal backtick hides a later screenshot from the linter
+
+In the first paragraph of an ordinary UI draft, the author used a backslash-escaped backtick to name a keyboard key. A separate `## Screenshots` heading and Markdown image with alt text followed. Pandoc’s GFM reader rendered that heading and image. The installed linter reported both missing, counted zero assets and exited 1. Spelling the key as the word “backtick” yielded the same heading and image in the renderer and made the linter count one asset and exit 0. [Replay](../../evidence/public/good-pr/markdown_state.py) · [Drafts, HTML and lint output](../../evidence/public/good-pr/markdown_state.json)
+
+The Markdown reader owns the transition from prose into an inline code span. An escaped backtick is literal text. Here every backtick run in prose sets `inline_ticks`, which makes the reader treat subsequent lines as code until it finds a delimiter. The state persists across the blank line and screenshot heading. The downstream section and media checks consume the resulting blanked text. Recognizing escapes and resolving matching delimiter runs within their Markdown block before marking text as code would preserve the screenshot. Section and asset checks can then operate on the rendered content. [skills/good-pr/scripts/check-visual-evidence.py:75–89](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-visual-evidence.py#L75-L89) · [reader transitions, lines 129–162](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-visual-evidence.py#L129-L162) · [consumer, lines 253–281](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-visual-evidence.py#L253-L281)
+
+## Checks and limits
+
+From the audit directory, `python -B evidence/public/good-pr/readiness_snapshot.py sources/good-pr` and `python -B evidence/public/good-pr/markdown_state.py sources/good-pr` both confirmed the recorded outcomes. The first replay uses a temporary Git repository and a wrapper that passes every command to real Git, then commits the staged CSS file immediately after the filename query. The second uses the actual CLI and local Pandoc 3.1.11.1 as an independent GFM reader. It checks generated HTML and leaves image retrieval and GitHub’s hosted renderer outside scope.
+
+From the pinned source directory, `python -B tests/test_pr_readiness.py` passed all 7 tests and `python -B tests/test_visual_evidence_audit.py` passed all 14. These runs used Python 3.12.14 and Git 2.56.1. The audit exercised local draft checks and excluded live PRs, CI and the repository’s model evaluations. [tests/test_pr_readiness.py:21–84](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/tests/test_pr_readiness.py#L21-L84) · [tests/test_visual_evidence_audit.py:102–122](https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/tests/test_visual_evidence_audit.py#L102-L122)
+
+<!-- audit-record
+{"revision":"9a9a8f65cf14a396693b6a5dc5150009691d960a","read":["README.md","skills/good-pr/SKILL.md","skills/good-pr/scripts/check-pr-readiness.py","skills/good-pr/scripts/check-visual-evidence.py","tests/test_pr_readiness.py","tests/test_visual_evidence_audit.py"],"executions":["python -B tests/test_pr_readiness.py (7 passed)","python -B tests/test_visual_evidence_audit.py (14 passed)","python -B evidence/public/good-pr/readiness_snapshot.py sources/good-pr (real readiness CLI at stable, changing and stable HEAD, exits 0, 0, 1)","python -B evidence/public/good-pr/markdown_state.py sources/good-pr (real visual-evidence CLI, control exit 0, escaped backtick exit 1, both drafts rendered one image in Pandoc GFM)"],"findings":[{"class":"witnessed","title":"A commit during readiness checking can suppress the UI evidence requirement"},{"class":"witnessed","title":"An escaped backtick hides a subsequent screenshot from the visual-evidence linter"}]}
+-->

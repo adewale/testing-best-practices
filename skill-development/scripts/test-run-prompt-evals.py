@@ -161,7 +161,7 @@ def check_invalid_judge_receipts() -> None:
             result, output, directory = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(sample),
                                                  "--judge-cmd", command(f"print({stdout!r})"))
             assert result["oracle_pass"] is True and result["judge_exit_code"] == 0
-            assert result["exit_code"] == 1 and result["judge_error"]
+            assert result["exit_code"] == 1 and result.get("judge_error"), (stdout, result)
             assert result["provisional"] is True and result["score"] is None
             assert result["rubric_scores"] == {"H": None} and "eval score:" not in output
             assert (directory / "judge-output.txt").read_text().strip() == stdout

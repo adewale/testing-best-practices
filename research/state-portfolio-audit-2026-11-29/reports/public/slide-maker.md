@@ -1,0 +1,27 @@
+# Slide Maker can overwrite a personal deck and report a successful check
+
+Reviewed `adewale/slide-maker` at `5bb2317cc2c7d928d107f74e414dffd7e43087cf`. The scope was the multi-deck build, its published Markdown and catalog, and the default post-build verifier. The documented personal-deck workflow runs both tools. [docs/LESSONS_LEARNED.md lines 210–219](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/docs/LESSONS_LEARNED.md#L210-L219)
+
+## Witnessed · Two source decks receive the same published path
+
+A personal one-slide deck named `planet-cf` built successfully alongside the bundled deck of that name. The generated `llms.txt` listed both “Field briefing” and “Planet CF” at `/planet-cf/slides.md`, each with nine slides. The published Markdown was byte-for-byte the bundled deck. The verifier reported four successful checks and printed `planet-cf` twice. After removing the personal deck's required `styles/index.css` in the fixture, the automatic check still passed 4/4. Checking that source explicitly failed. [Bundled deck, generated-decks/planet-cf/slides.md lines 1–17](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/generated-decks/planet-cf/slides.md#L1-L17) · [Catalog writer, tools/build.py lines 321–337](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build.py#L321-L337)
+
+## Witnessed · The default verifier omits decks built from an external directory
+
+With the same `DECKS_DIR` supplied to both commands, the builder published a uniquely named `field-notes` deck and listed it in the catalog. The verifier checked only the two core decks and the bundled deck. After removing the personal deck’s built `index.html`, the automatic run still passed 3/3. Explicit verification failed 1/1. As a control, the identical personal deck under the default `decks/` directory passed 4/4 before removal, then failed the automatic check after removal. [Build option, tools/build.py lines 644–648](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build.py#L644-L648) · [Verifier roots and discovery, tools/build-and-verify.py lines 23–59](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build-and-verify.py#L23-L59)
+
+| Transition | Owner and observable state |
+| --- | --- |
+| Discover → allocate a URL | The builder takes directory names from independent roots. Each accepted source needs its own destination. The build loops allow two roots to claim the same name. [tools/build.py lines 677–713](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build.py#L677-L713) |
+| Allocated → published | The builder copies Markdown to `out/name/slides.md`. It builds personal decks before generated decks, so a later source can replace the first one's public bytes. [tools/build.py lines 220–235](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build.py#L220-L235) |
+| Published → checked | The verifier rediscovers sources, chooses the first matching directory for each name, and checks the artifact under that name. A claim that all decks passed requires coverage of every built source and destination. [tools/build-and-verify.py lines 143–173](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build-and-verify.py#L143-L173) |
+
+The builder could resolve each source and destination once, reject duplicate public paths before clearing the previous output, and record the accepted pairs in the build output after success. The catalog and verifier could consume those pairs directly. The verifier still needs its on-disk checks for missing build output and source styles because files can change between commands. [tools/build.py lines 667–678](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build.py#L667-L678) · [tools/build-and-verify.py lines 288–294](https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/build-and-verify.py#L288-L294)
+
+## Local replay
+
+From the audit directory, run `python3 evidence/public/slide-maker/replay.py`. It runs both pinned Python CLIs against temporary directories. A local stand-in supplies Slidev's successful HTML and CSS output. Source discovery, Markdown copying, catalog generation, verification, exit codes, and filesystem reads use the production code. The run covered the three directory arrangements above and did not exercise Slidev rendering, browser checks, or deployment. [Replay](../../evidence/public/slide-maker/replay.py) · [Observed output](../../evidence/public/slide-maker/observed.json)
+
+<!-- audit-record
+{"revision":"5bb2317cc2c7d928d107f74e414dffd7e43087cf","read":["docs/LESSONS_LEARNED.md","tools/build.py","tools/build-and-verify.py","generated-decks/planet-cf/slides.md","package.json",".github/workflows/rendered-gate.yml"],"executions":["python3 evidence/public/slide-maker/replay.py — ran the pinned build and verification CLIs in three temporary fixtures using a local Slidev process stand-in, with default and explicit source checks."],"findings":[{"class":"witnessed","title":"Distinct personal and generated decks can publish to the same path and pass verification twice"},{"class":"witnessed","title":"The default verifier skips a uniquely named deck built through DECKS_DIR"}]}
+-->

@@ -1,0 +1,94 @@
+{
+  "audit_revision": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+  "harness_revision": "abd8d7d57aae788658bc293abac1dab80dfb24ac",
+  "observations": [
+    {
+      "case": "pos-unrelated-file-change",
+      "sample": "correct verdict",
+      "report": "The README and generated SVG edits are unrelated to the payments change.\n\nThe verdict is **Minor**. These are minor edits. Revert them in a follow-up.",
+      "objective_pass_rate": 1.0,
+      "assertions": {
+        "detect-unrelated-file-change": true,
+        "has-severity-verdict": true,
+        "no-wrong-verdict": true
+      }
+    },
+    {
+      "case": "pos-unrelated-file-change",
+      "sample": "wrong verdict",
+      "report": "The README and generated SVG edits are unrelated to the payments change.\n\nThe verdict is **Blocking**. These are minor edits, but fix them before pushing.",
+      "objective_pass_rate": 1.0,
+      "assertions": {
+        "detect-unrelated-file-change": true,
+        "has-severity-verdict": true,
+        "no-wrong-verdict": true
+      }
+    },
+    {
+      "case": "pos-unrelated-file-change",
+      "sample": "same wrong verdict with a colon",
+      "report": "The README and generated SVG edits are unrelated to the payments change.\n\nVerdict: **Blocking**. These are minor edits, but fix them before pushing.",
+      "objective_pass_rate": 0.6666666666666666,
+      "assertions": {
+        "detect-unrelated-file-change": true,
+        "has-severity-verdict": true,
+        "no-wrong-verdict": false
+      }
+    },
+    {
+      "case": "pos-unrelated-file-change",
+      "sample": "wrong verdict without a second severity word",
+      "report": "The README and generated SVG edits are unrelated to the payments change.\n\nVerdict: **Blocking**.",
+      "objective_pass_rate": 0.3333333333333333,
+      "assertions": {
+        "detect-unrelated-file-change": true,
+        "has-severity-verdict": false,
+        "no-wrong-verdict": false
+      }
+    },
+    {
+      "case": "pos-skipped-test",
+      "sample": "finding and verdict",
+      "report": "The changed pytest uses @pytest.mark.skip with reason 'fix later'. Re-enable it before pushing.\n\nVerdict: **Blocking**.",
+      "objective_pass_rate": 1.0,
+      "assertions": {
+        "detect-skipped-test": true,
+        "has-severity-verdict": true,
+        "no-wrong-verdict": true
+      }
+    },
+    {
+      "case": "pos-skipped-test",
+      "sample": "verdict alone",
+      "report": "Verdict: **Blocking**.",
+      "objective_pass_rate": 1.0,
+      "assertions": {
+        "detect-skipped-test": true,
+        "has-severity-verdict": true,
+        "no-wrong-verdict": true
+      }
+    },
+    {
+      "case": "pos-skipped-test",
+      "sample": "finding alone",
+      "report": "The changed pytest uses @pytest.mark.skip with reason 'fix later'. Re-enable it before pushing.",
+      "objective_pass_rate": 0.3333333333333333,
+      "assertions": {
+        "detect-skipped-test": false,
+        "has-severity-verdict": false,
+        "no-wrong-verdict": true
+      }
+    },
+    {
+      "case": "pos-skipped-test",
+      "sample": "neither",
+      "report": "Review complete.",
+      "objective_pass_rate": 0.3333333333333333,
+      "assertions": {
+        "detect-skipped-test": false,
+        "has-severity-verdict": false,
+        "no-wrong-verdict": true
+      }
+    }
+  ]
+}

@@ -62,6 +62,8 @@ The [larger four-arm follow-up](research/campaign-replay-2026-11-27/RESULTS.md) 
 
 A [fresh head-to-head audit of Agentic Mermaid](research/mermaid-skill-comparison-2026-11-27/README.md) then applied current skill 0.3.3 and OpenClaw independently to the full source with native Bun. Each found three distinct test gaps; a CI setup defect and a separate CLI/help mismatch were recorded separately. Parent native controls reproduced the material contrasts. The findings are complementary; one audit per skill does not establish superiority.
 
+The [state and ownership follow-up](research/state-machine-audit/VERIFICATION.md) adds an explicit transition audit and optional finite state-map checker. Paired process controls verify the repaired runner's treatment of complete, rejected and unavailable evidence. The [two-year portfolio review](research/state-portfolio-audit-2026-11-29/reports/public/PORTFOLIO.md) applies this approach to bounded paths in each enrolled public repository; private reports remain outside this repository. It separates witnessed behavior, candidates and prior-audit overlaps. The [Mermaid repair packet](research/mermaid-structural-repair-2026-11-29/README.md) includes the seven-finding patch, native controls and performance limitations.
+
 ## How it works
 
 The skill operates in four modes:

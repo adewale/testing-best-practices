@@ -103,4 +103,6 @@ Everystate's `conform` compares one ordered recording with the model. Missing va
 
 For each project, report the revision, owners inspected, actual commands and outcomes, scope omitted, or reason runtime evidence was unavailable. Give a concrete source trace or label a bounded model witness as such. If an independent boundary still needs its own check, identify the failure it guards.
 
+Compare findings with available earlier audits by mechanism and source revision. A repeated witness verifies reachability in that snapshot; an unmatched finding has no established first-discovery claim. Record when worked examples, earlier findings or evolving guidance directed the review. Guided repair verification and discovery under independent frozen conditions answer different questions.
+
 The owner-requested Agentic Mermaid audit in [PR626](https://github.com/adewale/agentic-mermaid/pull/626) provides concrete examples of these schedules. Its bounded models motivated production regression tests; the PR does not claim a whole-codebase proof.

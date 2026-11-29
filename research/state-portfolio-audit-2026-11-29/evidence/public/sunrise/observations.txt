@@ -1,0 +1,75 @@
+Pinned adewale/sunrise 360f413b742b7e95d2b856044cca49a9bcea8e32
+Node v24.22.3, in-memory SQLite, local HTTP responses and queue.
+
+$ node --disable-warning=ExperimentalWarning witness.mjs queue timely
+{"scenario":"queue","mode":"timely","countsAs":"[processed,candidates]","beforeOther":{"a":[1,1],"b":[1,2],"pending":1},"final":{"a":[1,1],"b":[2,2]}}
+exit 0
+
+$ node --disable-warning=ExperimentalWarning witness.mjs queue delayed
+{"scenario":"queue","mode":"delayed","countsAs":"[processed,candidates]","beforeOther":{"a":[0,1],"b":[2,2],"pending":1},"final":{"a":[0,1],"b":[3,2]}}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Each origin run must receive credit once per delivered candidate
++ actual - expected
+
+  {
+    a: [
++     0,
+      1,
+-     1
+    ],
+    b: [
++     3,
+      2,
+-     2
+    ]
+  }
+
+    at queueOwnership (file:///workspace/state-audit-2026-11-29/evidence/public/sunrise/witness.mjs:102:10)
+    at async file:///workspace/state-audit-2026-11-29/evidence/public/sunrise/witness.mjs:143:29 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: { a: [ 0, 1 ], b: [ 3, 2 ] },
+  expected: { a: [ 1, 1 ], b: [ 2, 2 ] },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+exit 1
+
+$ node --disable-warning=ExperimentalWarning witness.mjs pages full
+{"scenario":"pages","mode":"full","requestsAs":"[round,page,status]","requests":[[1,1,200],[1,2,200],[2,1,200],[2,2,200],[3,1,304]],"snapshots":[{"found":2,"title":"Original title","updated":"2026-05-10T12:00:00Z"},{"found":2,"title":"Updated title","updated":"2026-05-11T12:00:00Z"},{"found":0,"title":"Updated title","updated":"2026-05-11T12:00:00Z"}]}
+exit 0
+
+$ node --disable-warning=ExperimentalWarning witness.mjs pages mixed
+{"scenario":"pages","mode":"mixed","requestsAs":"[round,page,status]","requests":[[1,1,200],[1,2,200],[2,1,200],[2,2,304],[3,1,304]],"snapshots":[{"found":2,"title":"Original title","updated":"2026-05-10T12:00:00Z"},{"found":0,"title":"Original title","updated":"2026-05-10T12:00:00Z"},{"found":0,"title":"Original title","updated":"2026-05-10T12:00:00Z"}]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: A changed notification from a successful first page must reach the inbox
++ actual - expected
+
+  [
+    'Original title',
++   'Original title',
++   'Original title'
+-   'Updated title',
+-   'Updated title'
+  ]
+
+    at cachedPagination (file:///workspace/state-audit-2026-11-29/evidence/public/sunrise/witness.mjs:139:10)
+    at async file:///workspace/state-audit-2026-11-29/evidence/public/sunrise/witness.mjs:144:34 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [ 'Original title', 'Original title', 'Original title' ],
+  expected: [ 'Original title', 'Updated title', 'Updated title' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+exit 1

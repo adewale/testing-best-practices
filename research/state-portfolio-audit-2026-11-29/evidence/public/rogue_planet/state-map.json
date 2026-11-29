@@ -1,0 +1,23 @@
+{
+  "machine": "Accepting and revalidating a stable feed revision",
+  "scope": "One new subscription, two identified entries, two sequential polls, unchanged upstream ETag, and an optional write rejection confined to the first poll. No pruning or other writers.",
+  "initial": ["subscribed"],
+  "states": {
+    "subscribed": {"phase": "unfetched"},
+    "poll1_retryable": {"phase": "retryable"},
+    "poll1_acknowledged": {"phase": "acknowledged", "origin_ids": ["alpha", "beta"], "stored_ids": ["alpha", "beta"]},
+    "poll2_acknowledged": {"phase": "acknowledged", "origin_ids": ["alpha", "beta"], "stored_ids": ["alpha", "beta"]}
+  },
+  "transitions": [
+    {"from": "subscribed", "action": "http200", "to": "poll1_acknowledged", "source": "pkg/fetcher/fetcher.go:119-166, pkg/repository/repository.go:346-358 and 439-463"},
+    {"from": "subscribed", "action": "http200", "to": "poll1_retryable", "source": "Desired recovery state if an upsert fails in pkg/fetcher/fetcher.go:155-159"},
+    {"from": "poll1_acknowledged", "action": "http304", "to": "poll2_acknowledged", "source": "pkg/crawler/crawler.go:286-292, 329-344, pkg/fetcher/fetcher.go:107-117"},
+    {"from": "poll1_retryable", "action": "http200", "to": "poll2_acknowledged", "source": "Unconditional response when no new validator was accepted, pkg/crawler/crawler.go:286-292, pkg/fetcher/fetcher.go:119-166"}
+  ],
+  "invariants": {
+    "ValidatorCoversAllEntriesInThisRevision": {
+      "when": {"phase": "acknowledged"},
+      "require": {"stored_ids": {"field": "origin_ids"}}
+    }
+  }
+}

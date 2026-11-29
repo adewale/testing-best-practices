@@ -1,0 +1,33 @@
+diff --git base/research/state-machine-audit/outcome-controls/reproduce.py snapshot/research/state-machine-audit/outcome-controls/reproduce.py
+index 01b6dc5..d7979e5 100644
+--- base/research/state-machine-audit/outcome-controls/reproduce.py
++++ snapshot/research/state-machine-audit/outcome-controls/reproduce.py
+@@ -112,7 +112,7 @@ def run_case(suite: Path, label: str, ev: str, variant: str, reply: str) -> dict
+         "result": json.loads(result_path.read_text()),
+         "judge_stdout": (run / "judge-output.txt").read_text() if (run / "judge-output.txt").exists() else None,
+         "judge_stderr": (run / "judge-stderr.txt").read_text() if (run / "judge-stderr.txt").exists() else None,
+-        "judge_input_files": re.findall(r"^# ---- (.+?) ----$", transcript.decode(), re.MULTILINE) if transcript else [],
++        "judge_input_files": re.findall(r"^# ---- (.+?) ----$", transcript.decode(), re.M) if transcript else [],
+         "judge_prompt_sha256": hashlib.sha256(transcript).hexdigest() if transcript else None,
+     }
+     # Only the ephemeral absolute directories and interpreter path are normalized.
+diff --git base/testing-best-practices/references/state-machine-audit.md snapshot/testing-best-practices/references/state-machine-audit.md
+index 4d684fc..f17c2f2 100644
+--- base/testing-best-practices/references/state-machine-audit.md
++++ snapshot/testing-best-practices/references/state-machine-audit.md
+@@ -19,9 +19,6 @@ A race detector can stay green when separately synchronized writes use a stale r
+ | Which combinations of verdict, score and evidence are legal? | A judge exits nonzero after writing valid JSON. A real completed check can also legitimately fail. | Put the required payload on each validated variant, such as completed(pass/fail) and unavailable(reason). Derive display and exit status from the variant. Parse persisted results on entry. |
+ | Does the search key preserve every fact that can change future routes? | Reach one location twice with different incoming directions or remaining budgets. Check whether both arrivals have the same legal and optimal continuations. | Include the deciding context in the search state or establish a valid dominance rule before pruning. |
+ | What exactly was certified at capture? | Keep bytes fixed while changing source identity, configuration or certification status. Record two observations with the same path but different results. Check what the receiver gets. | Capture the relevant provenance and certification envelope with the data. Retain every observation required by the contract, including duplicates or their multiplicity, before deriving a summary. |
+-| Which invocation owns an asynchronous completion? | Start A, accept an edit or start B, then complete or fail A. Also mutate options after calling an entry point but before its lazy import completes. | Give accepted work a generation and an owned invocation snapshot. Commit only while that generation still owns the destination; independent downloads may remain reusable. |
+-| Is identity preserved through parsing, queuing and cancellation? | Use adjacent large numeric IDs, equivalent decimal/exponent values, and a string that spells the same number. Cancel one request and observe which work stops. | Parse identity without lossy conversion and carry it through every consumer. Distinguish logical identity from display or wire spelling. Test allowed equivalent representations as well as collisions. |
+-| Which phases does a deadline cover? | Return headers, stall the body, then make cleanup stall. Inject a decode error after the operation has executed. | Own one deadline across the response lifecycle. Separate startup refusal from a failed result read so recovery cannot execute a completed action twice; bounded cleanup must not delay the caller indefinitely. |
+ | Can an empty or unresolved selection reach a successful caller? | Exercise explicit empty, mixed valid/unknown, and omitted/default requests. Assert the enrolled identities and the invocation count from an independent inventory. | Parse the request into owned, known, nonempty selections or the specified explicit empty/error variant. Keep defaults and intentional empty cases distinct when their semantics differ. |
+ | Which session owns queued work and the visible state? | Enqueue under A, start switching to B, and fail B's initial load. Then let A's work complete. Record the active ID, visible data and destination of the queued effect. | Bind queued work to its originating session. Stage a candidate until activation can publish its ID and loaded data together. Handle stale completions at that owner. |
+ | Can recovery find an unfinished side effect? | Persist “done,” fail the first output write, and restart. Inspect the durable output and the recovery query. | Commit related rows atomically when possible. For an external effect, persist a pending intent or outbox record and settle it after acknowledgment, with retry and deduplication appropriate to that boundary. |
+@@ -88,5 +85,3 @@ Everystate can explore a small finite TLA+ specification. Give each independentl
+ Everystate's `conform` compares one ordered recording with the model. Missing variables are unconstrained. `-hidden` admits unlogged steps and `-stutter` admits repeated snapshots, so justify their use against the recorder. A limit or malformed trace gives no verdict. Random simulation covers the generated behaviors. The upstream checker stores states in memory, documents compatibility differences from TLC and skips TLAPS proofs. [Trace implementation](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/src/conform.rs) · [Conformance report](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/CONFORMANCE.md) · [Engine limits](https://github.com/mattzcarey/everystate/blob/875466de890971dd8596a7f58dc078214661d92b/README.md#not-supported)
+ 
+ For each project, report the revision, owners inspected, actual commands and outcomes, scope omitted, or reason runtime evidence was unavailable. Give a concrete source trace or label a bounded model witness as such. If an independent boundary still needs its own check, identify the failure it guards.
+-
+-The owner-requested Agentic Mermaid audit in [PR626](https://github.com/adewale/agentic-mermaid/pull/626) provides concrete examples of these schedules. Its bounded models motivated production regression tests; the PR does not claim a whole-codebase proof.
