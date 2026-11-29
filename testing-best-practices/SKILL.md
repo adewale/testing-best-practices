@@ -12,7 +12,7 @@ description: >
 compatibility: Agent Skills clients including Codex, OpenCode, Pi, Gemini CLI, and Claude Code.
 metadata:
   author: adewale
-  version: "0.3.4"
+  version: "0.3.5"
 ---
 
 # Testing Best Practices
@@ -197,7 +197,7 @@ Report evidence by severity and include positive observations. For generative te
 4. **Tier integrity**: unit tests hitting live network, integration tests mocking every boundary they claim to exercise, E2E tests that mock the system under test or drive it through a test facade, PR suites that target production, and whether the artifact under test is the artifact deployed.
 5. **Determinism**: sleeps, wall-clock time, unseeded random, order dependence, global state leaks.
 6. **Coverage quality**: branch coverage; for high-coverage suites with escaping bugs, seed a fault on the critical path and see whether any test fails, cheapest first (`references/gate-integrity.md` §5). A recurring mutation lane is not a default recommendation.
-7. **Invariant placement**. Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates. For each material finding, identify the invariant owner, a source witness, and the boundary checks that still earn their place. For an underspecified contract, record the open question.
+7. **Invariant placement, when triggered**. If a selected test or reported defect involves mutable aliases, stale completions, retries, split ownership, races or lost updates, inspect that bounded protocol using `references/state-machine-audit.md`. Identify its invariant owner, reproduce a source witness, and retain checks on independent boundaries. Record an underspecified contract as an open question. Do not start a codebase-wide state audit as part of an ordinary test-quality assessment.
 8. **Lifecycle fit**: throwaway probes over-tested, reusable assets under-tested, or structure-only changes getting behavior-test theater.
 9. **Example quality**: business examples buried in UI scripts, unreadable fixtures, or helpers that form a DSL but have no tests of their own.
 10. **Generative evidence**: the configured runner reaches the production path, the generator reaches the claimed domain, the oracle is independent, and seed replay is not mislabeled as active discovery. Verify the exact CI configuration when multiple runners, projects, filters, or duplicated target lists make reachability uncertain; add a permanent drift guard only for recurring risk.

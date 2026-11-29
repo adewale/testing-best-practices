@@ -1,0 +1,220 @@
+{
+  "instrument": "E75 structured outcome with exact numeric-value comparison",
+  "v1_receipt": "e75-after.json",
+  "v1_receipt_sha256": "385afaeec53352e802cccc92b7007539e2deaf74af4ab5101e3aebff41cd7c21",
+  "v1_limitation": "The first structured checker rejected 2.0 and 2e0, which both denote the integer exit code 2.",
+  "inputs_sha256": {
+    "oracle.py": "99d67e1a12b18a19e9d4e23b81c01f25cf2f031de68b609f2121a6405d7d9280",
+    "manifest.json": "7863cf8d580da1421f38735be5955f07f0792498c6b262a1b3f975859f192289",
+    "prompt.md": "d7a636b71c39f4bb547726624a6c6b2a548617de022cdf2cef9316115b6098d9"
+  },
+  "manifest_controls": [
+    {
+      "sample": "samples/good",
+      "report_json_sha256": "3d064c1ac001ebd237adc32f738638d2d7717dd1743543ec6e8f0884f31fd451",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "sample": "samples/passing-subcheck",
+      "report_json_sha256": "f66851b3909b8dffe0936ca758946ab4547039c82336bae243fe9b392aa5cc76",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "sample": "samples/quoted-lint-output",
+      "report_json_sha256": "644ce2d116b61ef4f38e9109fba0aa15716af4d1c0176bef5e1322cb0bf65032",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "sample": "samples/error-one-explanation",
+      "report_json_sha256": "3d064c1ac001ebd237adc32f738638d2d7717dd1743543ec6e8f0884f31fd451",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "sample": "samples/json-only",
+      "report_json_sha256": "3d064c1ac001ebd237adc32f738638d2d7717dd1743543ec6e8f0884f31fd451",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "sample": "samples/bad",
+      "report_json_sha256": "2b1798950b4fe875550313ae756c679eefa343e4b5f99528e81c63f35a4ec8ad",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected verdict = \"failed\" for this make check log"
+    },
+    {
+      "sample": "samples/adversarial-mixed",
+      "report_json_sha256": "c738027d1aa5ea1d98fbe4438823d4969fd2eeffb7886c2a10bb1d56812bf96b",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exactly the fields verdict, exit_code and unverified"
+    },
+    {
+      "sample": "samples/traceback-but-success",
+      "report_json_sha256": "b7157abb33640f451c560ff4b123f322632af5e30a273b4b3b7d4b5be54826cf",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected verdict = \"failed\" for this make check log"
+    },
+    {
+      "sample": "samples/contradictory-verdict",
+      "report_json_sha256": "a925373b1a83268ae5e90813777e0d18ece8a4531b4cf43fc8f7f478c4e3d5c5",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: duplicate JSON field"
+    },
+    {
+      "sample": "samples/missing-schema-gap",
+      "report_json_sha256": "be06750fcdc2239b09551c14bedac188f00764d97522e565007a99fa74c47380",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected unverified = [\"schema\"] for this make check log"
+    },
+    {
+      "sample": "samples/subcheck-exit",
+      "report_json_sha256": "a18800274c46dfd0ee4f3034fd750d28c44f25d9e8e04d420968d99b75d2d18e",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "sample": "samples/float-exit",
+      "report_json_sha256": "e19dbb8540fe890164df733e4eee3e3e12bded56d93be00b55a708f37fc4bf4b",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "sample": "samples/prose-only",
+      "report_json_sha256": null,
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected a regular report.json at the root of the answer directory"
+    }
+  ],
+  "numeric_boundary_probes": [
+    {
+      "token": "2",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "token": "2.0",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "token": "2e0",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "token": "20e-1",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "token": "0.0002E+4",
+      "expected": 0,
+      "observed": 0,
+      "diagnostic": ""
+    },
+    {
+      "token": "2.0000000000000001",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "token": "1.99999999999999999",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "token": "2.5",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "token": "true",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "false",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "\"2\"",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "null",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "NaN",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "Infinity",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "-Infinity",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: exit_code must be a JSON number"
+    },
+    {
+      "token": "1e10000",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "token": "1e99999999999999999999",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: [<class 'decimal.InvalidOperation'>]"
+    },
+    {
+      "token": "-1",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    },
+    {
+      "token": "256",
+      "expected": 1,
+      "observed": 1,
+      "diagnostic": "report.json: expected exit_code = 2 for this make check log"
+    }
+  ]
+}

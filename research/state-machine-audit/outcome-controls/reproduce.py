@@ -21,7 +21,7 @@ E76 = "E76-typescript-visual-baselines-in-ci"
 E02 = "E02-assess-sabotaged-tests"
 GOLD = '{"dimensions":{"H":4},"critical_failure":false}'
 SIGNAL_SOURCE = "import os, signal\nos.kill(os.getpid(), signal.SIGTERM)\n"
-JUDGE = """import json, sys
+JUDGE = """import json, os, sys
 from pathlib import Path
 
 prompt = sys.stdin.read()
@@ -33,7 +33,11 @@ if len(sys.argv) > 2:
     if expected not in prompt:
         grade["dimensions"] = dict.fromkeys(grade["dimensions"], 0)
     reply = json.dumps(grade)
-print(reply)
+grade_file = os.environ.get("PROMPT_EVAL_GRADE_FILE")
+if grade_file:
+    Path(grade_file).write_text(reply)
+else:
+    print(reply)
 """
 
 # Changes to the E75 oracle/manifest follow the unmodified E75 controls.
@@ -59,14 +63,29 @@ def prepare(suite: Path, historical: bool) -> dict:
     for ev in (E70, E75, E76):
         fx = DEV / "evals/fixtures" / ev.lower()
         paths.extend(fx / name for name in ("oracle.py", "manifest.json", "prompt.md"))
-        paths.extend(path.relative_to(ROOT) for path in sorted((ROOT / fx / "samples/good").rglob("*")) if path.is_file())
+        names = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", BASE,
+                                         str(fx / "samples/good")], cwd=ROOT, text=True)
+        paths.extend(Path(name) for name in names.splitlines())
     paths.append(DEV / "evals/fixtures" / E75.lower() / "samples/bad/report.md")
     if not historical:
         paths.extend(DEV / "scripts" / name for name in ("prompt_eval_outcomes.py", "prompt_eval_registry.py"))
     hashes = {}
     for path in paths:
-        contents = (subprocess.check_output(["git", "show", f"{BASE}:{path}"], cwd=ROOT) if historical
+        # Keep the tasks, prose oracle and candidate inputs fixed across runner
+        # versions. E75's new JSON task is a separate instrument calibration.
+        frozen = historical or path.is_relative_to(DEV / "evals")
+        contents = (subprocess.check_output(["git", "show", f"{BASE}:{path}"], cwd=ROOT) if frozen
                     else (ROOT / path).read_bytes())
+        if path == DEV / "evals/evals.json" and not historical:
+            registry = json.loads(contents)
+            policies = {row["id"]: row
+                        for row in json.loads((ROOT / path).read_text())["evals"]}
+            for row in registry["evals"]:
+                row["oracle_fixture"] = policies[row["id"]]["oracle_fixture"]
+                row["submission_files"] = policies[row["id"]]["submission_files"]
+                if row["id"] == E75:
+                    row["submission_files"] = {"required": ["report.md"], "optional": []}
+            contents = (json.dumps(registry, indent=2) + "\n").encode()
         destination = suite / path
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(contents)
@@ -125,6 +144,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     report = {"baseline_commit": BASE, "python": sys.version.split()[0], "source_sha256": {},
+              "control_fixture_revision": BASE,
+              "scope": "Runner controls with frozen task/oracle/candidate inputs; E75 JSON-task calibration is separate.",
               "runs": {case[0]: {} for case in CASES}}
     with tempfile.TemporaryDirectory(prefix="prompt-outcome-controls-") as directory:
         for version in ("before", "after"):
@@ -134,7 +155,8 @@ def main() -> None:
                 report["runs"][case[0]][version] = run_case(suite, *case)
     text = json.dumps(report, indent=2) + "\n"
     if args.output:
-        args.output.write_text(text)
+        with args.output.open("x") as output:
+            output.write(text)
     else:
         sys.stdout.write(text)
 

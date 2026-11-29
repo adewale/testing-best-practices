@@ -15,6 +15,8 @@ behavior. Use [the audit workflow](test-audit.md) for its owner and fixtures too
   with one missing or changing that file and inspect the actual transcripts.
   If the intake drops a required artifact, mark the observation unavailable.
   Bound reads by the case's declared files, supported formats and size budget.
+  Give the fixture and rubric judge the same admitted files. Allow a file to
+  be absent at intake when the grader needs to evaluate its omission.
   A well-formed final verdict alone cannot certify the input was complete.
 - When sharing expensive preparation, retain a valid input and a representative
   rejected input through the full caller. Direct checker rejection plus a
@@ -43,7 +45,9 @@ behavior. Use [the audit workflow](test-audit.md) for its owner and fixtures too
 Carry process status and phase through wrappers, pipelines and judges. Valid
 output followed by a nonzero judge exit is a failed/provisional measurement,
 not a transcript-backed final score. Keep diagnostics and uniquely identify each
-run so another trial cannot overwrite its receipt.
+run so another trial cannot overwrite its receipt. Give the judge a dedicated
+file for one structured grade. Diagnostic logs can contain examples of other
+grades or a rationale after the final result.
 Record artifact delivery separately from process or agent completion. Keep
 interrupted work and incremental command/result receipts with their actual
 budget and availability; do not regenerate missing observations.

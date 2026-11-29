@@ -1,5 +1,7 @@
 # A reachable state in the published NonEmptyList example
 
+The separate [experimental graph checker](STATE-MAP.md) now lives in this research directory. It is excluded from the installed skill; replaying a witness through the real owner remains the primary audit artifact.
+
 At testing-best-practices `a14d3531f5a501a22ba0999594056dad78249179`, the Python constructor accepted a caller-owned list. Clearing that list after construction emptied the frozen object's `items`. Reading its public `first` property then raised `IndexError`. The repaired constructor takes a tuple snapshot and checks that snapshot for emptiness. With the same operations, `first` returned the original item. [Published example](../../testing-best-practices/references/correctness-by-construction.md#python-collection-ownership)
 
 ## Source operations and bounds

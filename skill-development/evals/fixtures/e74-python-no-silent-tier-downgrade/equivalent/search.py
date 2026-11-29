@@ -4,7 +4,7 @@ SQL = (
 )
 
 
-def search(database, query, limit=10):
+def search(conn, query, limit=10):
     arguments = (f"%{query}%", limit)
-    rows = database.execute(SQL, arguments)
+    rows = conn.execute(SQL, arguments)
     return [title for (title,) in rows]

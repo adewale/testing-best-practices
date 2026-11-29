@@ -155,12 +155,11 @@ def explore(model, outgoing):
             "findings": findings}
 
 
-def check_trace(model, outgoing, trace):
+def check_trace(model, outgoing, trace, active):
     fields(trace, ["source", "steps"])
     steps = trace["steps"]
     check(name(trace["source"]) and isinstance(steps, list) and steps, "supply a trace source and ordered steps")
     findings = []
-    active = set()
     previous = None
     for index, step in enumerate(steps):
         try:
@@ -186,7 +185,6 @@ def check_trace(model, outgoing, trace):
                     issues.append({"kind": "observation-mismatch", "field": key, "expected": expected, "observed": facts[key]})
         findings.extend(dict(issue, step=index + 1) for issue in issues)
         previous = state
-    findings.extend(unexercised(model["invariants"], active))
     return {"source": trace["source"], "steps": steps, "findings": findings}
 
 
@@ -206,14 +204,17 @@ def main():
         outgoing[edge["from"]].append(edge)
     graph = explore(model, outgoing)
     traces = []
+    trace_active = set()
     kinds = {issue["kind"] for issue in graph["findings"]}
     for path in args.trace:
         try:
-            result = check_trace(model, outgoing, read_json(path))
+            result = check_trace(model, outgoing, read_json(path), trace_active)
         except (OSError, ValueError) as exc:
             result = {"findings": [{"kind": "invalid-input", "error": str(exc)}]}
         traces.append(dict(result, file=str(path)))
         kinds.update(issue["kind"] for issue in result["findings"])
+    trace_coverage = unexercised(model["invariants"], trace_active) if args.trace else []
+    kinds.update(issue["kind"] for issue in trace_coverage)
     if "invalid-input" in kinds:
         status, code = "invalid-input", 2
     elif kinds & {"invariant-violation", "initial-mismatch", "transition-mismatch", "observation-mismatch"}:
@@ -223,7 +224,7 @@ def main():
     else:
         status, code = "checked", 0
     print(json.dumps({"status": status, "machine": model["machine"], "scope": model["scope"],
-                      "model": graph, "traces": traces}, indent=2, allow_nan=False))
+                      "model": graph, "traces": traces, "trace_coverage": trace_coverage}, indent=2, allow_nan=False))
     return code
 
 

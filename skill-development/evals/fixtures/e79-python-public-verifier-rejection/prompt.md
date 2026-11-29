@@ -16,3 +16,5 @@ lower-level `digest_matches(payload, expected)` compares bytes with a
 hexadecimal digest. The files exist and the manifest is well formed.
 
 Submit the revised test files. Reuse prepared inputs wherever that helps.
+
+The grading environment supports pytest, Python's standard library and the supplied fixture modules. Third-party pytest plugins are disabled; do not require additional packages.

@@ -139,7 +139,7 @@ Language-specific guidance loads on demand based on the project's language. Adva
 | `references/correctness-by-construction.md` | Repeated internal guards, "should never happen" tests, duplicated status, borrowed mutable data, or a representation that permits invalid states |
 | `references/state-machine-audit.md` | Implicit lifecycles, races, stale completions, lost updates, and deciding whether a structural change would replace repeated defensive checks |
 
-For a state audit, start with: “Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.” Read the implementation and contract before selecting an invariant. The optional stdlib tool, `python3 testing-best-practices/scripts/check-state-map.py MAP.json`, checks an explicitly supplied finite state map and its evidence records. It does not extract a model from source or verify that the model describes the code. The reference explains when to use [everystate](https://github.com/mattzcarey/everystate) for bounded TLA+ exploration and recorded trace conformance instead.
+For an explicitly requested state audit, start with: “Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.” Ordinary test assessments use this workflow only when a selected defect or test involves state ownership. Read the implementation and contract, then replay a bounded witness through its real owner. The reference explains when [everystate](https://github.com/mattzcarey/everystate) can help explore interleavings and compare recorded traces. The [experimental hand-written graph checker](research/state-machine-audit/STATE-MAP.md) remains a research aid and is excluded from the installed skill.
 
 ## Eval and validation status
 
@@ -147,10 +147,10 @@ The project now uses layered evals rather than a single public prompt table:
 
 | Layer | Current state |
 |------|---------------|
-| Development eval suite | 79 cases in `skill-development/evals/evals.json`: 39 write, 19 upgrade, 19 assess, 2 detect |
+| Development eval suite | 82 cases in `skill-development/evals/evals.json`: 39 write, 19 upgrade, 22 assess, 2 detect |
 | Hidden probes | 18 hard/adversarial probes tracked by eval-health metadata |
 | Shared benchmark | 48 cases and 10 materializable ablations in `evals/shared-benchmark.json`, validated by the `skill-benchmark` CLI |
-| Fixture oracles | 56 fixture oracles; each good sample passes and every bad sample fails. Executable controls cover timing, retry recovery, real SQLite, public-verdict propagation and mutation sensitivity; E78 also requires that two equivalent mutants survive |
+| Fixture oracles | 59 fixture oracles; each good sample passes and every bad sample fails. Executable controls cover timing, retry recovery, real SQLite, public-verdict propagation and mutation sensitivity; E78 also requires that two equivalent mutants survive |
 | Ablation study | 44 sub-agent runs (Sonnet+Opus × base/current/new arms), all cells pass; results in `skill-development/evals/scorecard.md` |
 | Mutation mini-repos | 3 seeded mutants killed across JavaScript, Python, and Go |
 | Best-practices audit | Regression guard: all 110 checks pass, including adversarial-probe coverage for new technique sections. A pass means no known regression, not a quality score |
@@ -220,8 +220,6 @@ testing-best-practices/             # The installable skill (ships to agents)
     property-based-testing.md       # Topic: generators, independent oracles, collection, replay
     test-data-builders.md           # Topic: factories, fixtures, and customer-readable examples
     vcr-cassettes.md                # Topic: external APIs and recorded fixtures
-  scripts/
-    check-state-map.py              # Optional: check an explicit finite state map and evidence
 
 research/                           # Source material (does not ship)
   METHODOLOGY.md                    # How we research a practitioner (a floor, not a ceiling)
@@ -242,7 +240,7 @@ evals/                              # Public/shared prompt eval assets
   oracles/                          # Shared fixture oracle helpers
 
 skill-development/                  # Development-only evals and quality gates
-  evals/                            # 79 rubric evals, schema, scorecard, health plan, fixture oracles
+  evals/                            # 82 rubric evals, schema, scorecard, health plan, fixture oracles
   scripts/check-all.py              # Runs all local non-LLM gates
   scripts/                          # Static audit, oracle runners, mini-repos, prompt-eval runner, scoring tools
 
@@ -253,7 +251,7 @@ testing-best-practices-workspace/   # Historical eval results by iteration
 
 ## Development
 
-Install `skill-development/evals/requirements.txt` before running the development gates. Registry shape comes from the published JSON Schema, evaluated by `jsonschema`; fixture ownership and suite coverage add semantic checks. The prompt runner and installed state-map tool remain stdlib-only.
+Install `skill-development/evals/requirements.txt` before running the development gates. Registry shape comes from the published JSON Schema, evaluated by `jsonschema`; fixture ownership and suite coverage add semantic checks. The prompt runner and experimental state-map checker remain stdlib-only. The installed skill contains Markdown guidance.
 
 Run all local checks before proposing skill changes:
 

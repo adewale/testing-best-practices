@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
-from prompt_eval_registry import fixture_name, oracle_command
+from prompt_eval_registry import fixture_name, oracle_command, submission_files
 
 SCHEMA = Path(__file__).resolve().parents[1] / "evals" / "schema.json"
 MIN_TECHNIQUES = {
@@ -28,6 +28,7 @@ MIN_TECHNIQUES = {
     "doc-sync",
     "test-data-builder",
     "correctness-by-construction",
+    "state-machine-audit",
 }
 MIN_LANG_PREFIXES = ["generic", "python", "typescript", "go", "rust", "unsupported"]
 CORE_LANGUAGE_MIN_COUNTS = {
@@ -60,6 +61,7 @@ def validate(data: dict, fixtures: Path) -> tuple[list[str], dict[str, Counter]]
             fail(errors, f"duplicate eval id: {ev_id}")
         ids.add(ev_id)
         try:
+            submission_files(ev)
             name = fixture_name(ev)
             if name is not None:
                 if name in enrolled:

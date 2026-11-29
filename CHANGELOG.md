@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Corrected (PR41 design review, skill 0.3.5)
+- Make state audits conditional on a selected state-related defect or an explicit request. Move the experimental hand-written state-map checker out of the installed skill and aggregate guard coverage across complementary recorded traces.
+- Add bounded mutable-alias, lost-update and stale-completion behavioral fixtures. These calibrate the instrument; no new model-quality comparison or skill-ranking result is claimed.
+- Replace E75's prose inference with a requested JSON outcome for the supplied log. Historical prose judgments remain evidence from their original instrument.
+- Fold raw research receipts in GitHub's diff while keeping reports and implementation visible. Preserve frozen input archives and historical evidence bytes.
+
 ### Improved (state and ownership audit, 2026-11-29)
 - Audit implicit states, transition authority, asynchronous interleavings and ownership before prescribing another guard or test. Separate repeated internal validation from controls that protect independent trust or failure boundaries.
 - Add an optional finite state-map/evidence checker and guidance for bounded everystate model checks and trace conformance. A model result is distinct from a reachable implementation witness.

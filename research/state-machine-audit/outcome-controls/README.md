@@ -45,6 +45,7 @@ An additional regression initially classified `H=0e9999999999999999999` as neces
 python3 - <<'PY'
 import runpy
 import sys
+sys.path.insert(0, 'skill-development/scripts')
 checks = runpy.run_path('skill-development/scripts/test-run-prompt-evals.py', run_name='backend-check')
 checks['check_invalid_judge_receipts']()
 PY

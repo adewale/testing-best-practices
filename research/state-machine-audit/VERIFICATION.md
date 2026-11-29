@@ -1,5 +1,7 @@
 # What the revised skill and tools actually establish
 
+This record describes the 0.3.4 checkpoints. The [subsequent PR41 design-review changes](../pr41-design-review/README.md) introduce explicit submission and grade channels, seeded state fixtures and a research-only graph checker. They leave the historical receipts below intact.
+
 The implementation starts from `a14d3531f5a501a22ba0999594056dad78249179` (skill 0.3.3). The revised skill is 0.3.4. These are targeted known-case controls and a fresh source review, not a comparative model-effect benchmark.
 
 ## Structural repairs

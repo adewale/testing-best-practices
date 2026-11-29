@@ -15,6 +15,7 @@
         "required": [
           "id",
           "oracle_fixture",
+          "submission_files",
           "critical",
           "mode",
           "taxonomy",
@@ -30,6 +31,32 @@
         "properties": {
           "id": { "type": "string", "pattern": "^E[0-9]{2}-[a-z0-9-]+$" },
           "oracle_fixture": { "type": ["string", "null"], "pattern": "^[\\w-][\\w.-]*$" },
+          "submission_files": {
+            "type": "object",
+            "required": [
+              "required",
+              "optional"
+            ],
+            "properties": {
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "optional": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "additionalProperties": false
+          },
           "critical": { "type": "boolean" },
           "hidden": { "type": "boolean" },
           "mode": { "enum": ["write", "assess", "upgrade", "detect"] },

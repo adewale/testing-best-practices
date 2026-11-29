@@ -39,7 +39,8 @@ The literal ```` token must remain inside the candidate.
     with tempfile.TemporaryDirectory() as tmp:
         candidate_dir = Path(tmp)
         (candidate_dir / "assessment.md").write_text(assessment)
-        candidate = MODULE.read_candidate(candidate_dir)
+        ev = {"submission_files": {"required": ["assessment.md"], "optional": []}}
+        candidate = MODULE.stage_submission(candidate_dir, candidate_dir / "submission", ev)
 
     assert "# ---- assessment.md ----" in candidate
     assert assessment in candidate
@@ -57,8 +58,8 @@ def check_grade_construction() -> None:
     argv = ["judge"]
     focus = ["B", "C"]
     grade = json.dumps({"dimensions": {"B": 4, "C": 3}, "critical_failure": False, "rationale": "brace }"})
-    receipt = MODULE.CommandReceipt(argv, "/work", 0, f"log\n```json\n{grade}\n```", "")
-    judge = MODULE.CompletedJudge(focus, receipt)
+    receipt = MODULE.CommandReceipt(argv, "/work", 0, "backend log", "")
+    judge = MODULE.CompletedJudge(focus, receipt, grade)
     blocked_codes = [2]
     oracle = MODULE.RequiredOracle("fixture", replace(receipt, exit_code=2), blocked_codes)
     outcome = MODULE.Assessment("example", Path("candidate"), False, judge, oracle)
@@ -95,7 +96,7 @@ def check_grade_construction() -> None:
         {"dimensions": {"B": 4, "C": 3}},
     ):
         with rejects(ValueError):
-            MODULE.CompletedJudge(("B", "C"), replace(receipt, stdout=json.dumps(answer)))
+            MODULE.CompletedJudge(("B", "C"), receipt, json.dumps(answer))
 
 
 def run_cli(runs: Path, *args: str) -> tuple[dict, str, Path]:
@@ -112,13 +113,19 @@ def command(source: str) -> str:
     return shlex.join([sys.executable, "-c", source])
 
 
+def file_judge(grade: str) -> str:
+    return command("import os\nfrom pathlib import Path\n"
+                   f"Path(os.environ['PROMPT_EVAL_GRADE_FILE']).write_text({grade!r}, encoding='utf-8')")
+
+
 def check_generation_and_judge_only_modes() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         runs = Path(tmp) / "runs"
         ev = ("--eval", "E02-assess-sabotaged-tests")
-        staged, _, _ = run_cli(runs, *ev)
+        staged, _, staged_dir = run_cli(runs, *ev)
         assert staged["status"] == "awaiting-candidate" and staged["exit_code"] == 0
         assert staged["command_receipts"] == {}
+        assert "**/*.md" in (staged_dir / "prompt.md").read_text()
 
         failed, _, _ = run_cli(runs, *ev, "--agent-cmd", command("import sys; sys.exit(7)"))
         assert failed["status"] == "generation-failed" and failed["exit_code"] == 1
@@ -132,7 +139,7 @@ def check_generation_and_judge_only_modes() -> None:
         assert (candidate / "answer.md").read_text() == "candidate answer"
         for lowest, critical, score, expected_exit in [(3, False, 3, 0), (2, False, 2, 1), (4, True, 0, 1)]:
             reply = json.dumps({"dimensions": {"A": 4, "C": lowest, "H": 4}, "critical_failure": critical})
-            judge = command(f"print({reply!r})")
+            judge = file_judge(reply)
             result, _, _ = run_cli(runs, *ev, "--agent-cmd", generator, "--judge-cmd", judge)
             assert result["score"] == score and result["status"] == "graded" and result["exit_code"] == expected_exit
             assert result["oracle_pass"] is None and result["fixture"] is None
@@ -144,7 +151,7 @@ def check_invalid_judge_receipts() -> None:
     ev = E75
     sample = E75_FIXTURE / "samples/good"
     with tempfile.TemporaryDirectory() as tmp:
-        for stdout in (
+        for artifact in (
             '{"dimensions":{"H":5},"critical_failure":false}',
             '{"dimensions":{"H":4,"C":99},"critical_failure":false}',
             '{"dimensions":{"H":0,"H":4},"critical_failure":false}',
@@ -156,26 +163,28 @@ def check_invalid_judge_receipts() -> None:
             '[{"dimensions":{"H":4},"critical_failure":false}]',
             '{"dimensions":{"H":4},"critical_failure":false}\n{"dimensions":{"H":0},"critical_failure":true}',
             '```json\n{"dimensions":{"H":4},"critical_failure":false}',
+            '{"dimensions":{"H":0},"critical_failure":true}\n```json\n{"dimensions":{"H":4},"critical_failure":false}\n```',
+            '{"dimensions":{"H":4},"critical_failure":false}\ntrailing text',
         ):
             result, output, directory = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(sample),
-                                                 "--judge-cmd", command(f"print({stdout!r})"))
+                                                 "--judge-cmd", file_judge(artifact))
             assert result["oracle_pass"] is True and result["judge_exit_code"] == 0
-            assert result["exit_code"] == 1 and result.get("judge_error"), (stdout, result)
+            assert result["exit_code"] == 1 and result.get("judge_error"), (artifact, result)
             assert result["provisional"] is True and result["score"] is None
             assert result["rubric_scores"] == {"H": None} and "eval score:" not in output
-            assert (directory / "judge-output.txt").read_text().strip() == stdout
+            assert (directory / "judge-grade.json").read_text() == artifact
 
         # Decimal backends differ in the exponents they support for an exact zero.
         exact_zero = '{"dimensions":{"H":0e9999999999999999999},"critical_failure":false}'
-        judge = command(f"print({exact_zero!r})")
+        judge = file_judge(exact_zero)
         result, output, directory = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(sample), "--judge-cmd", judge)
         assert result["exit_code"] == 1 and result["oracle_pass"] is True and result["judge_exit_code"] == 0, result
         assert result["command_receipts"] == {
             "judge": {"command": judge, "cwd": str(Path.cwd()), "exit_code": 0},
-            "oracle": {"command": [sys.executable, str(E75_FIXTURE / "oracle.py"), str(sample)],
+            "oracle": {"command": [sys.executable, str(E75_FIXTURE / "oracle.py"), str(directory / "submission")],
                        "cwd": str(E75_FIXTURE), "exit_code": 0},
         }, result
-        assert (directory / "judge-output.txt").read_text() == exact_zero + "\n"
+        assert (directory / "judge-grade.json").read_text() == exact_zero
         if result["status"] == "graded":
             assert result["provisional"] is False and "judge_error" not in result, result
             assert result["judge_critical_failure"] is False and result["rubric_scores"] == {"H": 0}, result
@@ -194,9 +203,13 @@ def check_judge_process_status() -> None:
         root = Path(tmp)
         runs = root / "runs"
         judge = root / "judge.py"
+        # Logs may contain both conflicting grades and a trailing rationale.
+        diagnostics = ('{"dimensions":{"H":0},"critical_failure":true}\n```json\n'
+                       '{"dimensions":{"H":1},"critical_failure":false}\n```\nFinal rationale.')
         judge.write_text(
-            "import sys\n"
-            "print(sys.argv[1])\n"
+            "import os, sys\nfrom pathlib import Path\n"
+            "Path(os.environ['PROMPT_EVAL_GRADE_FILE']).write_text(sys.argv[1])\n"
+            f"print({diagnostics!r})\n"
             "print('backend diagnostic', file=sys.stderr)\n"
             "sys.exit(int(sys.argv[2]))\n"
         )
@@ -219,11 +232,12 @@ def check_judge_process_status() -> None:
             result = json.loads(path.read_text())
             assert result["oracle_pass"] is True
             assert result["command_receipts"]["oracle"] == {
-                "command": [sys.executable, str(fixture / "oracle.py"), str(fixture / "samples/good")],
+                "command": [sys.executable, str(fixture / "oracle.py"), str(path.parent / "submission")],
                 "cwd": str(fixture), "exit_code": 0,
             }
             assert result["command_receipts"]["judge"]["exit_code"] == result["judge_exit_code"]
-            assert (path.parent / "judge-output.txt").read_text().strip() == grade
+            assert (path.parent / "judge-grade.json").read_text() == grade
+            assert (path.parent / "judge-output.txt").read_text().strip() == diagnostics
             assert (path.parent / "judge-stderr.txt").read_text().strip() == "backend diagnostic"
             results[result["judge_exit_code"]] = result
         assert results[0]["score"] == 4.0 and results[0]["provisional"] is False
@@ -232,17 +246,36 @@ def check_judge_process_status() -> None:
         assert "7" in results[7]["judge_error"]
 
 
+def check_explicit_stdout_adapter() -> None:
+    grade = '{"dimensions":{"H":4},"critical_failure":false}'
+    conflicting = '{"dimensions":{"H":0},"critical_failure":true}\n```json\n' + grade + '\n```'
+    with tempfile.TemporaryDirectory() as tmp:
+        args = ("--eval", E75, "--candidate-dir", str(E75_FIXTURE / "samples/good"))
+        for flag, stdout, valid in (
+            ("--judge-cmd", grade, False),  # Successful diagnostics alone cannot deliver a grade.
+            ("--judge-stdout-cmd", grade, True),
+            ("--judge-stdout-cmd", conflicting, False),
+            ("--judge-stdout-cmd", grade + "\nbackend finished", False),
+        ):
+            result, _, directory = run_cli(Path(tmp), *args, flag, command(f"print({stdout!r})"))
+            assert result["judge_exit_code"] == 0 and result["oracle_pass"] is True
+            assert result["score"] == (4 if valid else None) and result["exit_code"] == int(not valid), result
+            assert (directory / "judge-output.txt").read_text() == stdout + "\n"
+            if valid:
+                assert (directory / "judge-grade.json").read_text() == stdout + "\n"
+
+
 def check_oracle_process_status() -> None:
     eval_id = E75
     grade = '{"dimensions": {"H": 4}, "critical_failure": false}'
-    judge = shlex.join([sys.executable, "-c", f"print({grade!r})"])
+    judge = file_judge(grade)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         fixture = root / "fixtures" / E75_FIXTURE.name
         fixture.mkdir(parents=True)
         (fixture / "oracle.py").write_text(
             "import sys\nfrom pathlib import Path\n"
-            "code = int(Path(sys.argv[1]).name)\n"
+            "code = int((Path(sys.argv[1]) / 'report.json').read_text())\n"
             "print(f'oracle diagnostic {code}', file=sys.stderr)\n"
             "sys.exit(code)\n"
         )
@@ -253,7 +286,7 @@ def check_oracle_process_status() -> None:
             (fixture / "manifest.json").write_text(json.dumps(manifest))
             candidate = root / str(code)
             candidate.mkdir(exist_ok=True)
-            (candidate / "answer.md").write_text("candidate answer")
+            (candidate / "report.json").write_text(str(code))
             runs = root / f"runs-{code}-{bool(reserved)}"
             args = [str(SCRIPT), "--eval", eval_id, "--candidate-dir", str(candidate), "--judge-cmd", judge]
             with patch.object(MODULE, "FIXTURES", fixture.parent), patch.object(MODULE, "RUNS", runs), \
@@ -263,7 +296,7 @@ def check_oracle_process_status() -> None:
             result = json.loads(result_path.read_text())
             assert result["exit_code"] == 1
             assert result["judge_exit_code"] == 0
-            assert (result_path.parent / "judge-output.txt").read_text().strip() == grade
+            assert (result_path.parent / "judge-grade.json").read_text() == grade
             assert result["oracle_detail"] == f"oracle diagnostic {code}"
             if code in reserved:
                 assert result["oracle_pass"] is None, result
@@ -335,6 +368,20 @@ def check_registry_enrollment() -> None:
             assert MODULE.main() == 2
         assert "missing oracle_fixture" in error.getvalue()
 
+        target["oracle_fixture"] = E75_FIXTURE.name
+        target["submission_files"] = {"required": ["../outside"], "optional": []}
+        registry.write_text(json.dumps(data))
+        proc = subprocess.run([sys.executable, str(scorer), "--evals", str(registry)], capture_output=True, text=True)
+        assert proc.returncode == 1 and "invalid relative file pattern" in proc.stderr, proc
+        with patch.object(MODULE, "EVALS", registry), patch.object(sys, "argv", [str(SCRIPT), "--list"]), \
+                redirect_stderr(StringIO()) as error:
+            assert MODULE.main() == 2
+        assert "invalid relative file pattern" in error.getvalue()
+        rejects = TestCase().assertRaises
+        for pattern in ("/outside", "D:/outside", "a\\b", "sub/../file", "x//y", "__pycache__/*.py", "**"):
+            with rejects(ValueError):
+                MODULE.submission_files({"submission_files": {"required": [pattern], "optional": []}})
+
 
 def check_empty_candidate_fails_before_judging() -> None:
     with tempfile.TemporaryDirectory() as tmp:
@@ -346,7 +393,7 @@ def check_empty_candidate_fails_before_judging() -> None:
                 (candidate_dir / filename).write_text(" \n")
             result, _, directory = run_cli(root / "runs", "--eval", "E02-assess-sabotaged-tests",
                                            "--candidate-dir", str(candidate_dir), "--judge-cmd", "must-not-run")
-            assert result["judge_error"] == "candidate has no nonblank text files" and result["exit_code"] == 1
+            assert "no nonblank declared files" in result["judge_error"] and result["exit_code"] == 1
             assert result["score"] is None and result["command_receipts"] == {}
             assert not (directory / "judge-output.txt").exists()
 
@@ -355,11 +402,17 @@ def check_workflow_evidence_reaches_judge() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         e70 = "E70-generic-always-green-ci"
-        yaml_only = MODULE.FIXTURES / e70.lower() / "samples/good"
+        yaml_only = root / "yaml-submission"
+        shutil.copytree(MODULE.FIXTURES / e70.lower() / "samples/good", yaml_only)
+        (yaml_only / "__pycache__").mkdir()
+        (yaml_only / "__pycache__/run.pyc").write_bytes(b"\xa7\r\n\x00")
+        (yaml_only / "unrelated.bin").write_bytes(b"\xff")
         e76 = "E76-typescript-visual-baselines-in-ci"
         with_workflow = MODULE.FIXTURES / e76.lower() / "samples/good"
         without_workflow = root / "without-workflow"
         shutil.copytree(with_workflow, without_workflow, ignore=shutil.ignore_patterns(".github"))
+        # If the fixture sees this undeclared file, its baseline-workflow check passes.
+        (without_workflow / "bystander.txt").write_bytes((with_workflow / ".github/workflows/visual-baselines.yml").read_bytes())
         for ev, candidate, file, focus, expected_exit in (
             (e70, yaml_only, "ci.yml", ("B", "D"), 0),
             (e76, with_workflow, ".github/workflows/visual-baselines.yml", ("A", "D"), 0),
@@ -371,14 +424,30 @@ def check_workflow_evidence_reaches_judge() -> None:
                 f"present = {f'# ---- {file} ----'!r} in sys.stdin.read()\n"
                 f"print(json.dumps({{'dimensions': dict.fromkeys({focus!r}, 4 if present else 0), 'critical_failure': False}}))"
             )
-            result, _, directory = run_cli(root / "runs", "--eval", ev, "--candidate-dir", str(candidate), "--judge-cmd", judge)
+            result, _, directory = run_cli(root / "runs", "--eval", ev, "--candidate-dir", str(candidate), "--judge-stdout-cmd", judge)
             assert result["exit_code"] == expected_exit and result["oracle_pass"] == (expected_exit == 0)
             assert result["score"] == (4 if expected_exit == 0 else 0)
             prompt = (directory / "judge-prompt.txt").read_text()
+            for name in ("__pycache__", "unrelated.bin", "bystander.txt"):
+                assert name not in prompt and not (directory / "submission" / name).exists()
             if expected_exit == 0:
                 assert (candidate / file).read_text() in prompt
             else:
                 assert f"# ---- {file} ----" not in prompt
+
+        (yaml_only / "ci.yml").rename(yaml_only / "other-workflow.yml")
+        for backend in ((), ("--judge-cmd", "must-not-run")):
+            result, _, directory = run_cli(root / "runs", "--eval", e70, "--candidate-dir", str(yaml_only), *backend)
+            assert result["oracle_status"] == "unavailable" and result["oracle_pass"] is None
+            assert result["score"] is None and result["command_receipts"] == {} and result["exit_code"] == 1
+            assert "missing required submission file" in result["oracle_error"] and "ci.yml" in result["oracle_error"]
+            assert not (directory / "judge-prompt.txt").exists()
+
+        (without_workflow / ".github").symlink_to(with_workflow / ".github", target_is_directory=True)
+        result, _, _ = run_cli(root / "runs", "--eval", e76, "--candidate-dir", str(without_workflow),
+                               "--judge-cmd", "must-not-run")
+        assert result["oracle_status"] == "unavailable" and "symbolic link" in result["judge_error"]
+        assert result["score"] is None and result["command_receipts"] == {}
 
 
 def check_complete_text_or_provisional() -> None:
@@ -386,14 +455,26 @@ def check_complete_text_or_provisional() -> None:
         root = Path(tmp)
         candidate = root / "candidate"
         candidate.mkdir()
-        for relative in ("Makefile", ".config", "test-data.json", "check.sh", "README.txt"):
+        paths = ("Makefile", ".config", "test-data.json", "check.sh", "sub/nested.sh", "README.txt")
+        (candidate / "sub").mkdir()
+        for relative in paths:
             (candidate / relative).write_text(f"contents of {relative}")
-        content = MODULE.read_candidate(candidate)
-        for path in candidate.iterdir():
-            assert f"# ---- {path.name} ----\n{path.read_text()}" in content
+        (candidate / "__pycache__").mkdir()
+        (candidate / "__pycache__/unrelated.sh").write_bytes(b"\xff")
+        spec = {"required": ["Makefile", ".config", "**/*.sh"], "optional": ["test-data.json", "README.txt", "check.sh"]}
+        ev = {"submission_files": spec}
+        content = MODULE.stage_submission(candidate, root / "staged", ev)
+        for relative in paths:
+            header = f"# ---- {relative} ----\n"
+            assert content.count(header) == 1 and header + (candidate / relative).read_text() in content
+            assert (root / "staged" / relative).read_bytes() == (candidate / relative).read_bytes()
+        budget = len(content.encode("utf-8"))
+        assert MODULE.stage_submission(candidate, root / "exact-limit", ev, budget) == content
+        with TestCase().assertRaisesRegex(ValueError, "max-candidate-bytes"):
+            MODULE.stage_submission(candidate, root / "over-limit", ev, budget - 1)
         private = root / "outside.txt"
         private.write_text("external private input")
-        path = candidate / "additional"
+        path = candidate / "additional.md"  # E02 declares Markdown submissions.
         for kind, diagnostic in (("link", "symbolic link"), ("binary", "binary data"), ("encoding", "UTF-8"), ("limit", "max-candidate-bytes")):
             if kind == "link":
                 path.symlink_to(private)
@@ -418,6 +499,7 @@ def main() -> int:
     check_generation_and_judge_only_modes()
     check_invalid_judge_receipts()
     check_judge_process_status()
+    check_explicit_stdout_adapter()
     check_oracle_process_status()
     check_oracle_only_modes()
     check_registry_enrollment()

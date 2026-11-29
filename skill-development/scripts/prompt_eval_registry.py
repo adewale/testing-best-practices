@@ -1,11 +1,41 @@
-"""Read the prompt registry's explicit judge-only or required-fixture declaration."""
+"""Read the prompt registry's submission and fixture declarations."""
 from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from prompt_eval_outcomes import unavailable_codes
+
+IGNORED_DIRECTORIES = {".git", ".hypothesis", ".mypy_cache", ".pytest_cache", ".ruff_cache",
+                       ".venv", "__pycache__", "node_modules"}
+
+
+def submission_files(ev: dict) -> dict[str, list[str]]:
+    """Validate root-relative file globs before any candidate directory is opened."""
+    spec = ev.get("submission_files")
+    label = f"{ev.get('id')}: submission_files"
+    if not isinstance(spec, dict) or spec.keys() != {"required", "optional"}:
+        raise ValueError(f"{label} requires required and optional pattern lists")
+    seen = set()
+    for kind, patterns in spec.items():
+        if not isinstance(patterns, list):
+            raise TypeError(f"{label}.{kind} must be a list of file patterns")
+        for pattern in patterns:
+            if not isinstance(pattern, str):
+                raise TypeError(f"{label}.{kind} patterns must be strings")
+            parts = pattern.split("/")
+            if (any(part in {"", ".", ".."} for part in parts) or "\\" in pattern
+                    or PureWindowsPath(pattern).drive or not pattern.isprintable()
+                    or parts[-1] == "**" or any("**" in part and part != "**" for part in parts)
+                    or any(part in IGNORED_DIRECTORIES for part in parts[:-1])):
+                raise ValueError(f"{label}: invalid relative file pattern {pattern!r}")
+            if pattern in seen:
+                raise ValueError(f"{label}: duplicate pattern {pattern!r}")
+            seen.add(pattern)
+    if not seen:
+        raise ValueError(f"{label} needs at least one file pattern")
+    return spec
 
 
 def fixture_name(ev: dict) -> str | None:

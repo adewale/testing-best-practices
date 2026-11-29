@@ -25,8 +25,8 @@ def main():
     try:
         canonical = "scripts/check_install_boundary.py"
         audit = "skill-development/scripts/audit-best-practices.py"
-        observe("installed tool admitted", canonical, 0)
-        observe("audit admits same installed tool", audit, 0)
+        observe("installed guidance admitted", canonical, 0)
+        observe("audit admits same installed guidance", audit, 0)
         # Only this unique, owned directory is removed; existing files are untouched.
         with tempfile.TemporaryDirectory(prefix=".boundary-control-", dir=ROOT / "testing-best-practices") as temp:
             forbidden = Path(temp) / "eval-runs"

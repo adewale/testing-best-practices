@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the installed state-map CLI and the reference's real Python constructor."""
+"""Exercise the research state-map CLI and the reference's real Python constructor."""
 import copy
 import json
 import re
@@ -12,9 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "testing-best-practices"
-TOOL = SKILL / "scripts" / "check-state-map.py"
-REFERENCE = SKILL / "references" / "state-machine-audit.md"
 EXPERIMENT = ROOT / "research" / "state-machine-audit"
+TOOL = EXPERIMENT / "check-state-map.py"
+REFERENCE = EXPERIMENT / "STATE-MAP.md"
 
 
 def edge(before, action, after):
@@ -61,6 +61,28 @@ class StateAuditTest(unittest.TestCase):
         code, report = self.run_tool(self.model, good)
         self.assertEqual(code, 3)
         self.assertEqual(report["traces"][0]["findings"][0]["missing"], ["kept"])
+
+    def test_complementary_traces_share_observed_coverage(self):
+        model = {
+            "machine": "two branches", "scope": "Two legal starting branches; no transitions.",
+            "initial": ["left", "right"],
+            "states": {"left": {"side": "L", "ok": True}, "right": {"side": "R", "ok": True}},
+            "transitions": [],
+            "invariants": {
+                "Left": {"when": {"side": "L"}, "require": {"ok": True}},
+                "Right": {"when": {"side": "R"}, "require": {"ok": True}},
+            },
+        }
+        left = {"source": "left recording", "steps": [{"state": "left", "facts": model["states"]["left"]}]}
+        right = {"source": "right recording", "steps": [{"state": "right", "facts": model["states"]["right"]}]}
+        code, report = self.run_tool(model, left)
+        self.assertEqual(code, 3)
+        self.assertEqual(report["trace_coverage"], [{"kind": "guard-never-observed-true", "invariant": "Right"}])
+        self.assertEqual(self.run_tool(model, left, right)[0], 0)
+        self.assertEqual(self.run_tool(model, left, left)[0], 3)
+        broken = copy.deepcopy(right)
+        broken["steps"][0]["facts"]["ok"] = False
+        self.assertEqual(self.run_tool(model, left, broken)[0], 1)
 
     def test_lost_update_has_a_reachable_interleaving(self):
         states = {s: {"phase": "writing"} for s in ["start", "A read", "both read", "A wrote"]}
@@ -116,7 +138,9 @@ class StateAuditTest(unittest.TestCase):
         code, report = self.run_tool(self.model, self.trace)
         self.assertEqual(code, 3)
         kinds = {f["kind"] for f in report["traces"][0]["findings"]}
-        self.assertEqual(kinds, {"unmapped-state", "unknown-guard", "guard-never-observed-true"})
+        self.assertEqual(kinds, {"unmapped-state", "unknown-guard"})
+        self.assertEqual(report["trace_coverage"],
+                         [{"kind": "guard-never-observed-true", "invariant": "PreserveObservations"}])
         self.model["states"]["published"]["phase"] = "in progress"
         code, report = self.run_tool(self.model)
         self.assertEqual((code, report["model"]["findings"]),

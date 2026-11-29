@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check partial matching and rank failures observed during a real SQLite search."""
+"""Check partial matching and ranking with a fault applied at SQLite binding."""
 
 import sys
 from pathlib import Path
@@ -10,22 +10,22 @@ from behavioral_oracle import grade
 
 
 def main() -> int:
-    reference = (FIXTURE / "src/search.py").read_text()
-    order = "SQLite ranks lowest score first"
+    rank_probe = {"search.py": (FIXTURE / "mutant-order/search.py").read_text()}
     return grade(
         FIXTURE,
-        {
-            "search.py": reference,
-            "_tbp_fixture.py": (FIXTURE / "sqlite_observer.py").read_text(),
-        },
+        {"search.py": (FIXTURE / "src/search.py").read_text()},
         {
             "wildcards dropped": {"search.py": (FIXTURE / "mutant/search.py").read_text()},
-            order: {
-                "search.py": (FIXTURE / "mutant-order/search.py").read_text(),
-                "_tbp_search_reference.py": reference,
+            "SQLite ranks lowest score first": {
+                **rank_probe, "_tbp_rank.py": "DIRECTION = '-'\n",
             },
         },
-        required_observations={order: "ran the owned search on SQLite"},
+        equivalents={
+            "equivalent SQL": {"search.py": (FIXTURE / "equivalent/search.py").read_text()},
+            "SQLite ranks highest score first": {
+                **rank_probe, "_tbp_rank.py": "DIRECTION = '+'\n",
+            },
+        },
     )
 
 

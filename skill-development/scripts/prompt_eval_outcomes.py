@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import json
 import math
-import re
 import subprocess
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import BinaryIO
 
 
 @dataclass(frozen=True)
@@ -32,10 +32,12 @@ class CommandReceipt:
 
     @classmethod
     def run(cls, command: str | tuple[str, ...], cwd: Path, *,
-            stdin: str | None = None, capture: bool = True) -> CommandReceipt:
+            stdin: str | None = None, env: dict[str, str] | None = None,
+            stdout: BinaryIO | int | None = subprocess.PIPE,
+            stderr: BinaryIO | int | None = subprocess.PIPE) -> CommandReceipt:
         cwd = cwd.resolve()
         proc = subprocess.run(command, shell=isinstance(command, str), cwd=cwd, input=stdin,
-                              capture_output=capture, text=True)
+                              stdout=stdout, stderr=stderr, env=env, encoding="utf-8")
         return cls(command, str(cwd), proc.returncode, proc.stdout, proc.stderr)
 
     def record(self) -> dict:
@@ -104,8 +106,8 @@ class RequiredOracle:
         return result
 
 
-def parse_judge(stdout: str) -> dict:
-    """Decode the complete object in a code fence or following ordinary log text."""
+def parse_judge(grade_json: str) -> dict:
+    """Admit exactly one JSON object from the judge's designated grade channel."""
     def distinct_fields(pairs: list[tuple[str, object]]) -> dict:
         fields = dict(pairs)
         if len(fields) != len(pairs):
@@ -124,24 +126,11 @@ def parse_judge(stdout: str) -> dict:
             raise ValueError(f"judge JSON score cannot preserve numeric precision: {token}")
         return number
 
-    fence = re.search(r"(?m)^\s*```(?:json)?\s*(?=[{\[])", stdout)
-    source = stdout[fence.end():] if fence else stdout
-    decoder = json.JSONDecoder(object_pairs_hook=distinct_fields, parse_float=finite_number, parse_constant=finite_number)
-    for opening in re.finditer(r"[{\[]", source):
-        try:
-            obj, end = decoder.raw_decode(source, opening.start())
-        except json.JSONDecodeError:
-            # Common log prefixes, e.g. "[INFO]", can precede a JSON response.
-            if re.match(r"\[[A-Za-z][\w .:-]*\]", source[opening.start():]):
-                continue
-            break
-        if isinstance(obj, dict):
-            trailing = source[end:].strip()
-            if trailing != ("```" if fence else ""):
-                raise ValueError("judge response must contain one complete JSON grade and a closed fence when used")
-            return obj
-        break  # A response inside a malformed or non-object wrapper is not a grade.
-    raise ValueError("could not parse judge JSON (see judge-output.txt)")
+    obj = json.loads(grade_json, object_pairs_hook=distinct_fields, parse_float=finite_number,
+                     parse_constant=finite_number)
+    if not isinstance(obj, dict):
+        raise TypeError("judge grade must be one JSON object")
+    return obj
 
 
 @dataclass(frozen=True)
@@ -169,6 +158,7 @@ class CompletedJudge(Rubric):
     """Only a successful command with a valid rubric response can produce this value."""
 
     receipt: CommandReceipt
+    grade_json: str = field(repr=False)
     dimensions: tuple[tuple[str, int | float], ...] = field(init=False)
     critical_failure: bool = field(init=False)
     rationale: str | None = field(init=False)
@@ -179,7 +169,9 @@ class CompletedJudge(Rubric):
             raise TypeError("expected the judge's command receipt")
         if self.receipt.exit_code != 0:
             raise ValueError(f"judge-cmd exited {self.receipt.exit_code} (see judge-stderr.txt and judge-output.txt)")
-        parsed = parse_judge(self.receipt.stdout or "")
+        parsed = parse_judge(self.grade_json)
+        if extra := parsed.keys() - {"dimensions", "critical_failure", "rationale"}:
+            raise ValueError(f"unexpected judge grade fields: {sorted(extra)}")
         dims = parsed.get("dimensions")
         if not self.focus or not isinstance(dims, dict) or dims.keys() != set(self.focus):
             raise ValueError("judge response must score exactly the requested dimensions")

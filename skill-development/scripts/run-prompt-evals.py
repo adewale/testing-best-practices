@@ -14,10 +14,12 @@ Generation backends
 --------------------
 - ``--candidate-dir DIR``  Score an already-produced candidate. This is the
   sub-agent path: spawn a sub-agent that writes the answer file(s) into DIR,
-  then run with ``--candidate-dir DIR``. The judge receives all regular UTF-8
-  text files, including hidden and extensionless files. A symbolic link,
-  unreadable or binary file, or input beyond ``--max-candidate-bytes`` leaves
-  the assessment provisional and records the reason.
+  then run with ``--candidate-dir DIR``. Each eval declares root-relative
+  submission file globs. Every required glob must match, and all matches to
+  required and optional globs go into the run's ``submission/`` directory.
+  The fixture and the judge receive that same UTF-8 text submission.
+  An unreadable, linked, binary, or oversized declared file leaves the
+  assessment provisional.
 - ``--agent-cmd "CMD"``    Generate by shelling out. The prompt is passed on
   stdin and ``{dir}`` / ``{prompt_file}`` are substituted; cwd = candidate dir.
   Example: ``--agent-cmd 'claude -p --permission-mode acceptEdits'``
@@ -27,11 +29,14 @@ Generation backends
 Judge backend
 -------------
 - ``--judge-cmd "CMD"``    Score the candidate against the rubric. The judge
-  receives the prompt on stdin and must exit successfully and print a JSON object
+  receives the prompt on stdin and writes one UTF-8 JSON object to the path
+  in the PROMPT_EVAL_GRADE_FILE environment variable (the run's judge-grade.json):
   ``{"dimensions": {"C": 0-4, ...}, "critical_failure": bool, "rationale": ...}``
-  scoring only the eval's rubric_focus dims. If it fails, the runner saves its
-  stdout and stderr and leaves the score provisional.
-  Example: ``--judge-cmd 'claude -p'``.
+  scoring exactly the eval's rubric_focus dims. stdout and stderr are diagnostic
+  logs. Only a successful process with a valid grade can produce a rubric score.
+- ``--judge-stdout-cmd "CMD"`` adapts a backend that emits exactly one JSON
+  object on stdout, e.g. ``--judge-stdout-cmd 'claude -p'``. This mode grades
+  the complete judge-output.txt and accepts ordinary diagnostics on stderr.
   Without it, rubric scores stay provisional (per rubric.md rule 4).
 
 Evals declaring ``"oracle_fixture": null`` are judge-only and need ``--judge-cmd``.
@@ -51,12 +56,15 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import fnmatch
+import glob
 import json
 import os
 import re
 import stat
 import sys
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 from prompt_eval_outcomes import (
@@ -69,7 +77,12 @@ from prompt_eval_outcomes import (
     RequiredOracle,
     Unavailable,
 )
-from prompt_eval_registry import fixture_name, oracle_command
+from prompt_eval_registry import (
+    IGNORED_DIRECTORIES,
+    fixture_name,
+    oracle_command,
+    submission_files,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 EVALS = ROOT / "evals" / "evals.json"
@@ -83,6 +96,7 @@ DEFAULT_CANDIDATE_BYTES = 1024 * 1024
 def load_evals() -> list[tuple[dict, Path | None]]:
     rows = []
     for ev in json.loads(EVALS.read_text())["evals"]:
+        submission_files(ev)
         name = fixture_name(ev)
         rows.append((ev, FIXTURES / name if name is not None else None))
     return rows
@@ -100,53 +114,97 @@ def run_oracle(fixture: Path, candidate_dir: Path, eval_id: str) -> RequiredOrac
 def generate(agent_cmd: str, prompt: str, prompt_file: Path, candidate_dir: Path) -> CommandReceipt:
     cmd = agent_cmd.replace("{dir}", str(candidate_dir)).replace("{prompt_file}", str(prompt_file))
     print(f"  $ {cmd}  (cwd={candidate_dir}, prompt on stdin)")
-    return CommandReceipt.run(cmd, candidate_dir, stdin=prompt, capture=False)
+    return CommandReceipt.run(cmd, candidate_dir, stdin=prompt, stdout=None, stderr=None)
 
 
-def read_candidate(candidate_dir: Path, max_bytes: int = DEFAULT_CANDIDATE_BYTES) -> str:
-    """Collect the entire text submission before the fixture runs against it."""
-    def walk_error(error: OSError) -> None:
-        raise error
+def matching_paths(directory: Path, parts: list[str]) -> Iterator[Path]:
+    """Expand one anchored glob without following directory links or hiding read errors."""
+    if directory.resolve(strict=True) != directory:
+        raise ValueError(f"symbolic link in submission path: {directory}")
+    name, *rest = parts
+    if name == "**":
+        yield from matching_paths(directory, rest)  # ** also matches zero directories.
+        for child in directory.iterdir():
+            if child.name not in IGNORED_DIRECTORIES and stat.S_ISDIR(child.lstat().st_mode):
+                yield from matching_paths(child, parts)
+        return
+    wildcard = glob.has_magic(name)
+    paths = (p for p in directory.iterdir() if fnmatch.fnmatchcase(p.name, name)) if wildcard else (directory / name,)
+    for path in paths:
+        try:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
+            if wildcard:
+                raise  # The entry vanished during collection.
+            continue
+        if stat.S_ISDIR(mode):
+            if rest and path.name not in IGNORED_DIRECTORIES:
+                yield from matching_paths(path, rest)
+            elif not rest and not wildcard:
+                raise ValueError(f"declared submission file is a directory: {path}")
+        elif not rest:
+            yield path
+        elif stat.S_ISLNK(mode):
+            raise ValueError(f"symbolic link in submission path: {path}")
 
+
+def read_text_file(path: Path, remaining: int | None = None) -> str:
+    before = path.lstat()
+    if stat.S_ISLNK(before.st_mode) or path.resolve() != path:
+        raise ValueError(f"symbolic link in file path: {path}")
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError(f"expected a regular file: {path}")
+    if remaining is not None and before.st_size > remaining:
+        raise ValueError(f"submission exceeds --max-candidate-bytes at {path}")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        if not os.path.samestat(before, os.fstat(stream.fileno())) or path.resolve() != path:
+            raise ValueError(f"file changed during collection: {path}")
+        raw = stream.read() if remaining is None else stream.read(remaining + 1)
+    if remaining is not None and len(raw) > remaining:
+        raise ValueError(f"submission exceeds --max-candidate-bytes at {path}")
+    try:
+        content = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"file is not UTF-8 text: {path}") from exc
+    if "\x00" in content:
+        raise ValueError(f"file contains binary data: {path}")
+    return content
+
+
+def stage_submission(candidate_dir: Path, destination: Path, ev: dict,
+                     max_bytes: int = DEFAULT_CANDIDATE_BYTES) -> str:
+    """Save the admitted files once and frame that exact content for the rubric judge."""
     root = candidate_dir.resolve(strict=True)
+    files = {}
+    remaining = max_bytes
+    for kind, patterns in submission_files(ev).items():
+        for pattern in patterns:
+            matched = False
+            for path in matching_paths(root, pattern.split("/")):
+                matched = True
+                rel = path.relative_to(root).as_posix()
+                if rel in files:
+                    continue
+                if not rel.isprintable() or "\\" in rel:
+                    raise ValueError(f"unsupported submission filename: {rel!r}")
+                header = f"# ---- {rel} ----\n"
+                remaining -= len(header.encode()) + (2 if files else 0)
+                content = read_text_file(path, remaining)
+                remaining -= len(content.encode())
+                files[rel] = content
+            if kind == "required" and not matched:
+                raise ValueError(f"missing required submission file matching {pattern!r}")
+    if not any(content.strip() for content in files.values()):
+        raise ValueError("candidate has no nonblank declared files")
+    destination.mkdir()
     parts = []
-    has_content = False
-    total = 0
-    for directory, subdirs, files in os.walk(root, onerror=walk_error):
-        subdirs.sort()
-        for name in (*subdirs, *sorted(files)):
-            path = Path(directory) / name
-            rel = path.relative_to(root).as_posix()
-            if path.is_symlink() or path.resolve() != path:
-                raise ValueError(f"candidate contains a symbolic link: {rel}")
-            before = path.stat()
-            if stat.S_ISDIR(before.st_mode):
-                continue
-            if not stat.S_ISREG(before.st_mode):
-                raise ValueError(f"candidate contains a non-regular file: {rel}")
-            header = f"# ---- {rel} ----\n"
-            total += len(header.encode()) + (2 if parts else 0)
-            remaining = max_bytes - total
-            if before.st_size > remaining:
-                raise ValueError(f"candidate exceeds --max-candidate-bytes {max_bytes} at {rel}")
-            # Check the opened file before consuming bytes, including paths replaced during the walk.
-            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-            with os.fdopen(os.open(path, flags), "rb") as stream:
-                if not os.path.samestat(before, os.fstat(stream.fileno())) or path.resolve() != path:
-                    raise ValueError(f"candidate path changed during collection: {rel}")
-                raw = stream.read(remaining + 1)
-            if len(raw) > remaining:
-                raise ValueError(f"candidate exceeds --max-candidate-bytes {max_bytes} at {rel}")
-            total += len(raw)
-            try:
-                content = raw.decode("utf-8")
-            except UnicodeDecodeError as exc:
-                raise ValueError(f"candidate file is not UTF-8 text: {rel}") from exc
-            if "\x00" in content:
-                raise ValueError(f"candidate file contains binary data: {rel}")
-            has_content = has_content or bool(content.strip())
-            parts.append(header + content)
-    return "\n\n".join(parts) if has_content else ""
+    for rel, content in sorted(files.items()):
+        path = destination / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content.encode("utf-8"))
+        parts.append(f"# ---- {rel} ----\n{content}")
+    return "\n\n".join(parts)
 
 
 def markdown_fence(text: str) -> str:
@@ -174,31 +232,47 @@ def build_judge_prompt(ev: dict, prompt: str, candidate_text: str) -> str:
 
 
 def assess_judge(ev: dict, prompt: str, candidate_text: str | Unavailable, run_dir: Path,
-                 judge_cmd: str | None) -> CompletedJudge | PendingJudge:
+                 judge_cmd: str | None, grade_from_stdout: bool) -> CompletedJudge | PendingJudge:
     focus = tuple(ev.get("rubric_focus", []))
     if not judge_cmd:
         return PendingJudge(focus)
     if isinstance(candidate_text, Unavailable):
         return PendingJudge(focus, candidate_text)
-    if not candidate_text:
-        return PendingJudge(focus, Unavailable("candidate has no nonblank text files"))
     judge_prompt = build_judge_prompt(ev, prompt, candidate_text)
-    (run_dir / "judge-prompt.txt").write_text(judge_prompt)
+    grade_path = run_dir / "judge-grade.json"
+    output_path = run_dir / "judge-output.txt"
+    env = os.environ.copy()
+    if grade_from_stdout:
+        env.pop("PROMPT_EVAL_GRADE_FILE", None)
+    else:
+        env["PROMPT_EVAL_GRADE_FILE"] = str(grade_path.absolute())
     try:
-        receipt = CommandReceipt.run(judge_cmd, Path.cwd(), stdin=judge_prompt)
-    except OSError as exc:
+        if os.path.lexists(grade_path):
+            raise ValueError("judge-grade.json already exists before judge execution")
+        with (run_dir / "judge-prompt.txt").open("x", encoding="utf-8") as prompt_file:
+            prompt_file.write(judge_prompt)
+        with output_path.open("xb") as stdout, (run_dir / "judge-stderr.txt").open("xb") as stderr:
+            receipt = CommandReceipt.run(judge_cmd, Path.cwd(), stdin=judge_prompt, env=env, stdout=stdout, stderr=stderr)
+    except (OSError, ValueError) as exc:
         return PendingJudge(focus, Unavailable(f"could not start judge: {exc}"))
-    (run_dir / "judge-output.txt").write_text(receipt.stdout or "")
-    (run_dir / "judge-stderr.txt").write_text(receipt.stderr or "")
     try:
-        return CompletedJudge(focus, receipt)
-    except ValueError as exc:
+        grade_json = ""
+        if receipt.exit_code == 0:
+            grade_json = read_text_file(output_path if grade_from_stdout else grade_path)
+            if grade_from_stdout:
+                with grade_path.open("x", encoding="utf-8", newline="") as grade_file:
+                    grade_file.write(grade_json)
+        return CompletedJudge(focus, receipt, grade_json)
+    except OSError as exc:
+        return PendingJudge(focus, Unavailable(f"could not read judge grade artifact: {exc}", receipt))
+    except (TypeError, ValueError, RecursionError) as exc:
         return PendingJudge(focus, Unavailable(str(exc), receipt))
 
 
 def score_one(ev: dict, fixture: Path | None, run_dir: Path, agent_cmd: str | None,
               candidate_dir: Path | None, judge_cmd: str | None,
-              max_candidate_bytes: int = DEFAULT_CANDIDATE_BYTES) -> AwaitingCandidate | GenerationFailed | Assessment:
+              max_candidate_bytes: int = DEFAULT_CANDIDATE_BYTES, *, grade_from_stdout: bool = False
+              ) -> AwaitingCandidate | GenerationFailed | Assessment:
     prompt = ev["prompt"]
     if fixture and (fixture / "prompt.md").exists():
         prompt = (fixture / "prompt.md").read_text()
@@ -207,10 +281,16 @@ def score_one(ev: dict, fixture: Path | None, run_dir: Path, agent_cmd: str | No
     if candidate_dir is None:
         candidate_dir = run_dir / "candidate"
         candidate_dir.mkdir(parents=True, exist_ok=True)
+        spec = submission_files(ev)
+        generation_prompt = (
+            f"{prompt.rstrip()}\n\nWrite the answer as UTF-8 files using these root-relative globs. "
+            "Each required pattern needs a file. Optional patterns are included when present.\n"
+            f"{json.dumps(spec, indent=2)}\n"
+        )
         prompt_file = run_dir / "prompt.md"
-        prompt_file.write_text(prompt)
+        prompt_file.write_text(generation_prompt)
         if agent_cmd:
-            generation = generate(agent_cmd, prompt, prompt_file, candidate_dir)
+            generation = generate(agent_cmd, generation_prompt, prompt_file, candidate_dir)
             if generation.exit_code != 0:
                 print(f"  ! agent-cmd exited {generation.exit_code}", file=sys.stderr)
                 return GenerationFailed(ev["id"], candidate_dir, generation)
@@ -222,14 +302,17 @@ def score_one(ev: dict, fixture: Path | None, run_dir: Path, agent_cmd: str | No
                   + (" --judge-cmd '...'" if not fixture else "") + "\n")
             return AwaitingCandidate(ev["id"], candidate_dir)
 
-    candidate_text: str | Unavailable = ""
-    if judge_cmd:
-        try:
-            candidate_text = read_candidate(candidate_dir, max_candidate_bytes)
-        except (OSError, ValueError) as exc:
-            candidate_text = Unavailable(f"incomplete candidate input: {exc}")
-    oracle = run_oracle(fixture, candidate_dir, ev["id"]) if fixture else None
-    judge = assess_judge(ev, prompt, candidate_text, run_dir, judge_cmd)
+    candidate_text: str | Unavailable
+    submission = run_dir / "submission"
+    oracle = None
+    try:
+        candidate_text = stage_submission(candidate_dir, submission, ev, max_candidate_bytes)
+    except (OSError, ValueError, RuntimeError) as exc:
+        candidate_text = Unavailable(f"incomplete candidate input: {exc}")
+    if fixture:
+        oracle = (RequiredOracle(fixture.name, candidate_text) if isinstance(candidate_text, Unavailable)
+                  else run_oracle(fixture, submission, ev["id"]))
+    judge = assess_judge(ev, prompt, candidate_text, run_dir, judge_cmd, grade_from_stdout)
     return Assessment(ev["id"], candidate_dir, ev.get("critical", False), judge, oracle, generation)
 
 
@@ -277,9 +360,11 @@ def main() -> int:
     ap.add_argument("--eval", help="eval id to run")
     ap.add_argument("--candidate-dir", help="score an already-produced candidate dir (sub-agent path)")
     ap.add_argument("--agent-cmd", help="shell command to generate the candidate; {dir}/{prompt_file} substituted, prompt on stdin")
-    ap.add_argument("--judge-cmd", help="shell command that reads a judge prompt on stdin and prints rubric-score JSON")
+    backend = ap.add_mutually_exclusive_group()
+    backend.add_argument("--judge-cmd", help="shell command that writes one rubric grade to $PROMPT_EVAL_GRADE_FILE")
+    backend.add_argument("--judge-stdout-cmd", help="adapt a command whose entire stdout is one JSON rubric grade")
     ap.add_argument("--max-candidate-bytes", type=int, default=DEFAULT_CANDIDATE_BYTES,
-                    help="maximum combined UTF-8 file content and path headers sent to the judge (default 1 MiB)")
+                    help="maximum combined UTF-8 file content and path headers in the admitted submission (default 1 MiB)")
     args = ap.parse_args()
     if args.max_candidate_bytes < 1:
         ap.error("--max-candidate-bytes must be positive")
@@ -305,7 +390,8 @@ def main() -> int:
         print(f"unknown eval id: {args.eval}", file=sys.stderr)
         return 2
     match, fixture = selected
-    if fixture is None and not (args.judge_cmd or args.candidate_dir):
+    judge_cmd = args.judge_cmd or args.judge_stdout_cmd
+    if fixture is None and not (judge_cmd or args.candidate_dir):
         print(f"{match['id']} has no fixture oracle; it is judge-only. "
               f"Provide --judge-cmd (and produce a candidate) to score it.", file=sys.stderr)
 
@@ -313,9 +399,10 @@ def main() -> int:
     RUNS.mkdir(parents=True, exist_ok=True)
     run_dir = Path(tempfile.mkdtemp(prefix=f"{stamp}-", dir=RUNS)) / match["id"]
     run_dir.mkdir()
-    candidate_dir = Path(args.candidate_dir).resolve() if args.candidate_dir else None
+    candidate_dir = Path(args.candidate_dir).absolute() if args.candidate_dir else None
 
-    outcome = score_one(match, fixture, run_dir, args.agent_cmd, candidate_dir, args.judge_cmd, args.max_candidate_bytes)
+    outcome = score_one(match, fixture, run_dir, args.agent_cmd, candidate_dir, judge_cmd, args.max_candidate_bytes,
+                        grade_from_stdout=args.judge_stdout_cmd is not None)
     res = outcome.record()
     print_result(res)
     (run_dir / "result.json").write_text(json.dumps(res, indent=2))
