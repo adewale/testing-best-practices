@@ -7,6 +7,7 @@ import re
 import subprocess
 from collections.abc import Collection
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 
@@ -115,6 +116,12 @@ def parse_judge(stdout: str) -> dict:
         number = float(token)
         if not math.isfinite(number):
             raise ValueError(f"judge JSON contains the non-finite number {token}")
+        try:
+            original = Decimal(token)
+        except InvalidOperation as exc:
+            raise ValueError(f"judge JSON number is unsupported: {token}") from exc
+        if original != Decimal(str(number)):
+            raise ValueError(f"judge JSON score cannot preserve numeric precision: {token}")
         return number
 
     fence = re.search(r"(?m)^\s*```(?:json)?\s*(?=[{\[])", stdout)
@@ -122,13 +129,16 @@ def parse_judge(stdout: str) -> dict:
     decoder = json.JSONDecoder(object_pairs_hook=distinct_fields, parse_float=finite_number, parse_constant=finite_number)
     for opening in re.finditer(r"[{\[]", source):
         try:
-            obj, _ = decoder.raw_decode(source, opening.start())
+            obj, end = decoder.raw_decode(source, opening.start())
         except json.JSONDecodeError:
             # Common log prefixes, e.g. "[INFO]", can precede a JSON response.
             if re.match(r"\[[A-Za-z][\w .:-]*\]", source[opening.start():]):
                 continue
             break
         if isinstance(obj, dict):
+            trailing = source[end:].strip()
+            if trailing != ("```" if fence else ""):
+                raise ValueError("judge response must contain one complete JSON grade and a closed fence when used")
             return obj
         break  # A response inside a malformed or non-object wrapper is not a grade.
     raise ValueError("could not parse judge JSON (see judge-output.txt)")

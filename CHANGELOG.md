@@ -10,6 +10,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Add an optional finite state-map/evidence checker and guidance for bounded everystate model checks and trace conformance. A model result is distinct from a reachable implementation witness.
 - Correct the Python nonempty-container example to snapshot its input; a frozen wrapper alone does not stop mutation through a caller's list alias. Remove claims that sampled property tests prove an invariant or justify broad test deletion.
 - Replace the duplicate Git-only Markdown installation rule with the canonical package-boundary checker. Validate registry shape against its published JSON Schema, replacing the separate handwritten shape validator and token-presence probe; development requirements now include `jsonschema`.
+- Make validated judge/oracle outcomes own finality and exit status. Explicitly enroll required fixtures, require nonempty calibration groups, and deliver complete bounded candidate text, including hidden workflows. Reject ambiguous grade framing and lossy numeric score decoding while preserving valid completed rejections.
+- Extend state audits through publication, cleanup, recovery, command composition and whole-operation lifetime. Preserve independent ingress, integrity, authorization and external-failure checks. Retain paired command receipts, bounded Everystate checks and per-project source witnesses separately from model-quality comparisons.
 
 ### Improved (portfolio audit follow-up, 2026-11-27)
 - Larger-suite audits distinguish inventoried, selected, read and executed scope; whole-layer removal still needs complete contract accounting and keeper review.

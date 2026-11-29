@@ -1,0 +1,846 @@
+diff --git a/eval/layout-compare/gate.test.ts b/eval/layout-compare/gate.test.ts
+index 1c19fac..8d1078e 100644
+--- a/eval/layout-compare/gate.test.ts
++++ b/eval/layout-compare/gate.test.ts
+@@ -4,7 +4,8 @@
+ 
+ import { expect, test } from 'bun:test'
+ import { layoutMermaidWithReceipt, type QualityMetrics } from '../../src/agent/index.ts'
+-import { classify, summarize, type CapturedSample, type GateVerdict } from './gate.ts'
++import { classify, gateInputs, summarize, type CapturedSample, type GateInput, type GateVerdict } from './gate.ts'
++import { captureSample, readCapture, type Drawn } from './gate-capture.ts'
+ 
+ const metrics = (patch: Partial<Record<'crossings' | 'contacts' | 'conflicts' | 'bends' | 'area' | 'nodes' | 'opposing' | 'borderRuns', number>> & { paint?: string } = {}) => ({
+   edgeCrossings: patch.crossings ?? 2,
+@@ -19,8 +20,15 @@ const metrics = (patch: Partial<Record<'crossings' | 'contacts' | 'conflicts' |
+   labelLegibility: 1,
+ }) as unknown as QualityMetrics
+ 
+-const sample = (digest: string, layout: QualityMetrics | undefined, ms = [10]): CapturedSample =>
+-  layout ? { key: 'k', ok: true, digest, layout, ms } : { key: 'k', ok: false, error: 'boom', ms }
++const sample = (digest: string, layout: QualityMetrics | undefined, ms = [10], patch: Partial<Drawn> = {}): CapturedSample => {
++  const observations: CapturedSample['observations'] = layout ? [{
++    status: 'drawn', digest, nodes: layout.nodeCount, edges: layout.edgeCount,
++    proof: { status: 'native', paint: layout.paintCertification?.status ?? 'passed', geometry: { status: 'none-reported' } }, measuredNodes: 0, measuredEdges: 0, measuredLabels: 0, ...patch,
++  }] : [{ status: 'error', error: 'boom' }]
++  return { key: 'k', observations, layout, ms }
++}
++const uncertified = (digest: string, layout: QualityMetrics, kinds: string[]) =>
++  sample(digest, layout, [10], { proof: { status: 'native', paint: layout.paintCertification?.status ?? 'passed', geometry: { status: 'uncertified', kinds } } })
+ 
+ const input = { key: 'k', family: 'flowchart', source: '', options: {} }
+ const run = (base: CapturedSample[], head: CapturedSample[]) => classify(input, base, head, layout => layout as QualityMetrics, () => undefined)
+@@ -30,10 +38,16 @@ test.each<{ name: string; base: CapturedSample[]; head: CapturedSample[]; verdic
+   { name: 'support gained', base: [sample('a', undefined)], head: [sample('b', metrics())], verdict: 'improved' },
+   { name: 'head differs between identical runs', base: [sample('a', metrics())], head: [sample('b', metrics()), sample('c', metrics())], verdict: 'broken' },
+   { name: 'authored node lost despite fewer crossings', base: [sample('a', metrics())], head: [sample('b', metrics({ nodes: 4, crossings: 0 }))], verdict: 'broken' },
+-  { name: 'geometry certification lost despite an identical score', base: [sample('a', metrics())], head: [{ ...sample('b', metrics()), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences'] } }], verdict: 'broken' },
+-  { name: 'geometry certification regained outranks one more crossing', base: [{ ...sample('a', metrics()), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences'] } }], head: [sample('b', metrics({ crossings: 3 }))], verdict: 'improved' },
++  { name: 'geometry certification lost despite an identical score', base: [sample('a', metrics())], head: [uncertified('b', metrics(), ['indistinctOccurrences'])], verdict: 'broken' },
++  { name: 'geometry certification regained outranks one more crossing', base: [uncertified('a', metrics(), ['indistinctOccurrences'])], head: [sample('b', metrics({ crossings: 3 }))], verdict: 'improved' },
+   { name: 'paint certification lost', base: [sample('a', metrics())], head: [sample('b', metrics({ paint: 'unverified' }))], verdict: 'broken' },
+   { name: 'paint certification regained outranks one more crossing', base: [sample('a', metrics({ paint: 'unverified' }))], head: [sample('b', metrics({ crossings: 3 }))], verdict: 'improved' },
++  { name: 'a geometry gain cannot offset lost caption measurements', base: [sample('a', metrics(), [], { proof: { status: 'native', paint: 'passed', geometry: { status: 'uncertified', kinds: ['overlap'] } }, measuredEdges: 2 })],
++    head: [sample('b', metrics(), [], { measuredEdges: 1, measuredNodes: 10 })], verdict: 'broken' },
++  { name: 'missing measurement evidence differs from a measured zero', base: [sample('a', metrics())],
++    head: [sample('a', metrics(), [], { measuredLabels: null })], verdict: 'broken' },
++  { name: 'a missing receipt cannot clear an uncertified drawing', base: [uncertified('a', metrics({ paint: 'unverified' }), ['overlap'])],
++    head: [sample('a', metrics(), [], { proof: { status: 'missing' } })], verdict: 'broken' },
+   { name: 'one more crossing outranks fewer bends', base: [sample('a', metrics())], head: [sample('b', metrics({ crossings: 3, bends: 2 }))], verdict: 'regressed', criterion: 'edgeCrossings' },
+   { name: 'fewer crossings outrank more bends', base: [sample('a', metrics())], head: [sample('b', metrics({ crossings: 1, bends: 20 }))], verdict: 'improved', criterion: 'edgeCrossings' },
+   { name: 'a crossing drawn as a shared corner is no better', base: [sample('a', metrics())], head: [sample('b', metrics({ crossings: 1, contacts: 1 }))], verdict: 'unchanged' },
+@@ -41,9 +55,9 @@ test.each<{ name: string; base: CapturedSample[]; head: CapturedSample[]; verdic
+   { name: 'canvas change under 1% ties', base: [sample('a', metrics())], head: [sample('b', metrics({ area: 10_050 }))], verdict: 'unchanged' },
+   { name: 'canvas change under 1% ties across a 1% step', base: [sample('a', metrics({ area: 1.01 ** 925.49 }))], head: [sample('b', metrics({ area: 1.01 ** 925.51 }))], verdict: 'unchanged' },
+   { name: 'canvas growth of 2% regresses on area', base: [sample('a', metrics())], head: [sample('b', metrics({ area: 10_200 }))], verdict: 'regressed', criterion: 'area' },
+-  { name: 'an uncertified base gaining a hard violation breaks despite fewer crossings', base: [{ ...sample('a', metrics()), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences'] } }], head: [{ ...sample('b', metrics({ crossings: 1 })), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences', 'edgeThroughNode'] } }], verdict: 'broken' },
+-  { name: 'an uncertified base repeating a hard violation breaks', base: [{ ...sample('a', metrics()), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences'] } }], head: [{ ...sample('b', metrics({ crossings: 1 })), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences', 'indistinctOccurrences'] } }], verdict: 'broken' },
+-  { name: 'shedding one of two hard violations outranks one more crossing', base: [{ ...sample('a', metrics()), geometry: { status: 'uncertified', kinds: ['indistinctOccurrences', 'edgeThroughNode'] } }], head: [{ ...sample('b', metrics({ crossings: 3 })), geometry: { status: 'uncertified', kinds: ['edgeThroughNode'] } }], verdict: 'improved' },
++  { name: 'an uncertified base gaining a hard violation breaks despite fewer crossings', base: [uncertified('a', metrics(), ['indistinctOccurrences'])], head: [uncertified('b', metrics({ crossings: 1 }), ['indistinctOccurrences', 'edgeThroughNode'])], verdict: 'broken' },
++  { name: 'an uncertified base repeating a hard violation breaks', base: [uncertified('a', metrics(), ['indistinctOccurrences'])], head: [uncertified('b', metrics({ crossings: 1 }), ['indistinctOccurrences', 'indistinctOccurrences'])], verdict: 'broken' },
++  { name: 'shedding one of two hard violations outranks one more crossing', base: [uncertified('a', metrics(), ['indistinctOccurrences', 'edgeThroughNode'])], head: [uncertified('b', metrics({ crossings: 3 }), ['edgeThroughNode'])], verdict: 'improved' },
+   { name: 'identical geometry is not rescored', base: [sample('a', metrics())], head: [sample('a', metrics({ crossings: 9 }))], verdict: 'unchanged' },
+ ])('$name', ({ base, head, verdict, criterion }) => {
+   const result = run(base, head)
+@@ -86,7 +100,7 @@ type Editable = { nodes: { id: string; x: number }[]; edges: { to: string; path:
+ const variant = (digest: string, change: (layout: Editable) => void): CapturedSample => {
+   const layout = structuredClone(drawn) as unknown as Editable
+   change(layout)
+-  return { key: 'fanout', ok: true, digest, layout, ms: [10] }
++  return { ...sample(digest, metrics()), key: 'fanout', layout }
+ }
+ // Moves the hub and the shared-x lead of each of its routes across the flow.
+ const offCentre = (layout: Editable) => {
+@@ -101,3 +115,79 @@ test.each<{ name: string; base: CapturedSample; head: CapturedSample; verdict: G
+ ])('$name', ({ base, head, verdict, criterion }) => {
+   expect(classify(fanout, [base], [head])).toMatchObject({ verdict, criterion })
+ })
++
++
++// Exercise the worker, JSON boundary and verdict together. Start each call at
++// the public receipt API so that the non-debug projection has its normal shape.
++const pie = { key: 'pie', family: 'pie', source: 'pie\n  "A" : 2\n  "B" : 3', options: {} }
++const state = { key: 'state', family: 'state', source: 'stateDiagram-v2\n  A --> B : next', options: {} }
++type Artifact = ReturnType<typeof layoutMermaidWithReceipt>
++function round(input: GateInput, edit?: (artifact: Artifact, repetition: number) => void) {
++  let index = 0
++  const sample = captureSample(input, 2, true, (source, options) => {
++    const artifact = layoutMermaidWithReceipt(source, options)
++    edit?.(artifact, index++)
++    return artifact
++  })
++  return readCapture(JSON.parse(JSON.stringify({ version: 1, samples: [sample] })), [input], 2, true)
++}
++
++test('an unchanged layout must retain the native paint verdict through capture', () => {
++  const base = round(pie)
++  const head = round(pie, artifact => {
++    const proof = artifact.receipt.layoutCertification!
++    expect(proof.status).toBe('passed')
++    artifact.receipt = { ...artifact.receipt, layoutCertification: { ...proof, status: 'unverified' } }
++  })
++  expect(head[0]!.layout).toEqual(base[0]!.layout)
++  expect(classify(pie, base, head)).toMatchObject({ verdict: 'broken', notes: ['paint certification passed → unverified'] })
++})
++
++test('native missing proof and an external family outside native certification remain distinct', () => {
++  const missing = round(pie, artifact => { artifact.receipt = { ...artifact.receipt, layoutCertification: undefined } })
++  const external = round(pie, artifact => {
++    artifact.layout.kind = 'family:custom'
++    artifact.receipt = { ...artifact.receipt, layoutCertification: undefined }
++  })
++  expect(missing[0]!.observations[0]).toMatchObject({ proof: { status: 'missing' } })
++  expect(external[0]!.observations[0]).toMatchObject({ proof: { status: 'not-applicable' } })
++  expect(classify(pie, round(pie), missing).verdict).toBe('broken')
++  expect(classify(pie, external, external).verdict).toBe('unchanged')
++})
++
++test('a timed difference between identical first and last draws breaks the gate', () => {
++  const base = round(pie)
++  const head = round(pie, ({ layout }, i) => {
++    if (i === 1) layout.bounds.w = (layout.bounds.w + 20) as typeof layout.bounds.w
++  })
++  expect(base[0]!.ms).toHaveLength(2)
++  expect(classify(pie, base, head).verdict).toBe('broken')
++  expect(classify(pie, base, round(pie)).verdict).toBe('unchanged')
++})
++
++test('an authored State caption keeps its measurement through capture', () => {
++  const base = round(state)
++  const head = round(state, ({ layout }) => {
++    const caption = layout.edges.find(edge => edge.label?.text === 'next')!.label!
++    expect(caption.bounds).toBeDefined()
++    delete caption.bounds
++  })
++  expect(classify(state, base, head)).toMatchObject({ verdict: 'broken', notes: ['measuredEdges 1 → 0'] })
++})
++
++test('an incomplete or incompatible capture cannot compare as unchanged', () => {
++  const [valid] = round(pie)
++  const samples = [valid!]
++  expect(() => readCapture({ version: 2, samples }, [pie], 2, true)).toThrow()
++  expect(() => readCapture({ version: 1, samples }, [state], 2, true)).toThrow()
++  expect(() => readCapture({ version: 1, samples }, [pie], 3, true)).toThrow()
++  const observations = valid!.observations.map(o => ({ ...o, proof: undefined }))
++  expect(() => readCapture({ version: 1, samples: [{ ...valid!, observations }] }, [pie], 2, true)).toThrow()
++})
++
++test('every requested family must enroll inputs', () => {
++  const select = (families: string[]) => gateInputs({ families, generatedCount: 0, balanced: false })
++  expect(() => select(['pie', 'flowhcart'])).toThrow('flowhcart')
++  expect(() => select([])).toThrow('at least one')
++  expect(select(['pie']).length).toBeGreaterThan(0)
++})
+diff --git a/eval/layout-compare/gate.ts b/eval/layout-compare/gate.ts
+index 414e6f0..f0736c6 100644
+--- a/eval/layout-compare/gate.ts
++++ b/eval/layout-compare/gate.ts
+@@ -44,6 +44,7 @@
+ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import { join, resolve } from 'node:path'
++import { isDeepStrictEqual, parseArgs } from 'node:util'
+ import { measureQuality, type QualityMetrics } from '../../src/agent/index.ts'
+ import type { RenderedLayout } from '../../src/agent/types.ts'
+ import { compareLayoutPreference, type LayoutPreferenceScore, type PreferenceCriterion } from '../../src/layout/certification.ts'
+@@ -55,6 +56,8 @@ import type { PositionedGraph, PositionedGroup } from '../../src/types.ts'
+ import { issueUrl, officialDiagrams } from '../quality/real-diagrams.ts'
+ import { collectSamples } from './run.ts'
+ import { generatedFlowchartSamples, graphStressSamples } from './generated.ts'
++import { readCapture, type CapturedSample, type Drawn } from './gate-capture.ts'
++export type { CapturedSample } from './gate-capture.ts'
+ 
+ const HEAD_ROOT = resolve(import.meta.dir, '..', '..')
+ const GRAPH_FAMILIES = new Set(['flowchart', 'state', 'class', 'er', 'requirement', 'architecture'])
+@@ -64,10 +67,6 @@ export interface GateInput { key: string; family: string; source: string; option
+   role?: 'robustness'
+   /** Timed repetitions after the first layout; overrides --reps. */
+   reps?: number }
+-export interface CapturedSample { key: string; ok: boolean; error?: string; layout?: unknown; digest?: string; ms: number[]
+-  /** Graph geometry certification from the receipt; absent when certified or not reported. */
+-  geometry?: { status: string; kinds: string[] } }
+-
+ export type GateVerdict = 'broken' | 'regressed' | 'improved' | 'unchanged'
+ export interface GateResult {
+   key: string
+@@ -86,40 +85,14 @@ export interface GateResult {
+ 
+ // ---- Capture (runs once per revision, in that revision's checkout) ----------
+ 
+-const CAPTURE = `
+-const { createHash } = await import('node:crypto')
+-const api = await import(process.env.GATE_ROOT + '/src/agent/index.ts')
+-const inputs = JSON.parse(await Bun.file(process.env.GATE_INPUTS).text())
+-const reps = Number(process.env.GATE_REPS)
+-const out = []
+-for (const input of inputs) {
+-  const ms = []
+-  let layout, receipt, error
+-  for (let i = 0; i <= (input.reps ?? reps); i++) {
+-    const start = performance.now()
+-    try { ({ layout, receipt } = api.layoutMermaidWithReceipt(input.source, input.options)) } catch (e) { error = String(e && e.message || e); break }
+-    if (i > 0) ms.push(performance.now() - start)
+-  }
+-  if (error !== undefined) { out.push({ key: input.key, ok: false, error, ms }); continue }
+-  const json = JSON.stringify(layout)
+-  const geometry = receipt && receipt.layoutCertification && receipt.layoutCertification.geometry
+-  out.push({ key: input.key, ok: true, layout: process.env.GATE_KEEP_LAYOUT === '1' ? JSON.parse(json) : undefined,
+-    digest: createHash('sha256').update(json).digest('hex'), ms,
+-    ...(geometry && geometry.status !== 'passed' ? { geometry: { status: geometry.status, kinds: (geometry.violations || []).map(v => v.kind) } } : {}) })
+-}
+-await Bun.write(process.env.GATE_OUT, JSON.stringify(out))
+-`
+-
+-function capture(root: string, inputsPath: string, outPath: string, reps: number, keepLayout: boolean): CapturedSample[] {
+-  const child = Bun.spawnSync(['bun', '-e', CAPTURE], {
++function capture(root: string, inputs: readonly GateInput[], inputsPath: string, outPath: string, reps: number, keepLayout: boolean): CapturedSample[] {
++  const worker = join(import.meta.dir, 'gate-capture.ts')
++  const child = Bun.spawnSync([process.execPath, worker, root, inputsPath, outPath, String(reps), keepLayout ? '1' : '0'], {
+     cwd: root, stdout: 'inherit', stderr: 'inherit',
+-    env: { ...process.env, GATE_ROOT: root, GATE_INPUTS: inputsPath, GATE_OUT: outPath, GATE_REPS: String(reps),
+-      GATE_KEEP_LAYOUT: keepLayout ? '1' : '0',
+-      // Timing and geometry must come from real work, not a warm cache.
+-      AGENTIC_MERMAID_ELK_CACHE: '0', AGENTIC_MERMAID_SCENE_ASSERTIONS: '0' },
++    env: { ...process.env, AGENTIC_MERMAID_ELK_CACHE: '0', AGENTIC_MERMAID_SCENE_ASSERTIONS: '0' },
+   })
+   if (child.exitCode !== 0) throw new Error(`capture failed in ${root} (exit ${child.exitCode})`)
+-  return JSON.parse(readFileSync(outPath, 'utf8')) as CapturedSample[]
++  return readCapture(JSON.parse(readFileSync(outPath, 'utf8')), inputs, reps, keepLayout)
+ }
+ 
+ // ---- Classification (pure; head's scorer for both sides) ---------------------
+@@ -164,15 +137,30 @@ export function projectedPreferenceScore(metrics: QualityMetrics, objective?: Ob
+   }
+ }
+ 
+-/** Hard axes on which `to` lost something `from` had. */
+-function losses(from: QualityMetrics, to: QualityMetrics): { axis: string; from: string | number; to: string | number }[] {
+-  const lost: { axis: string; from: string | number; to: string | number }[] = []
+-  if (to.nodeCount !== from.nodeCount) lost.push({ axis: 'nodes', from: from.nodeCount, to: to.nodeCount })
+-  if (to.edgeCount !== from.edgeCount) lost.push({ axis: 'edges', from: from.edgeCount, to: to.edgeCount })
+-  const paint = (m: QualityMetrics) => m.paintCertification?.status ?? 'absent'
+-  if (paint(from) === 'passed' && paint(to) !== 'passed') lost.push({ axis: 'paint certification', from: paint(from), to: paint(to) })
+-  const measured = (m: QualityMetrics) => (m.labelMeasurement?.measuredLabels ?? 0) + (m.labelMeasurement?.measuredNodes ?? 0)
+-  if (from.labelMeasurement && measured(to) < measured(from)) lost.push({ axis: 'measured labels/nodes', from: measured(from), to: measured(to) })
++/** Compare independently observed obligations before any objective or gain. */
++function losses(from: Drawn, to: Drawn, gain = false): string[] {
++  const lost: string[] = []
++  const change = (field: string, a: string | number, b: string | number) => lost.push(`${field} ${gain ? b : a} → ${gain ? a : b}`)
++  for (const field of ['nodes', 'edges'] as const) if (from[field] !== to[field]) change(field, from[field], to[field])
++  for (const field of ['measuredNodes', 'measuredEdges', 'measuredLabels'] as const) {
++    const before = from[field], after = to[field]
++    if (before !== null && (after === null || after < before)) change(field, before, after ?? 'missing')
++  }
++  const a = from.proof, b = to.proof
++  if (a.status !== 'native') return lost
++  if (b.status !== 'native') {
++    change('native certification evidence', a.paint, b.status)
++    return lost
++  }
++  if (a.paint === 'passed' && b.paint !== 'passed') change('paint certification', a.paint, b.paint)
++  if (b.geometry.status === 'uncertified') {
++    const kinds = b.geometry.kinds
++    if (a.geometry.status === 'none-reported') change('geometry', a.geometry.status, `uncertified (${kinds.join(', ')})`)
++    else {
++      const added = surplus(kinds, a.geometry.kinds)
++      if (added.length) lost.push(`geometry violations ${gain ? 'removed' : 'added'}: ${added.join(', ')}`)
++    }
++  }
+   return lost
+ }
+ 
+@@ -208,39 +196,31 @@ export function classify(input: GateInput, base: readonly CapturedSample[], head
+   const timing = (rounds: readonly CapturedSample[]) => median(rounds.map(round => median(round.ms)).filter((value): value is number => value !== undefined))
+   result.baseMs = timing(base)
+   result.headMs = timing(head)
+-  const [b, h] = [base[0]!, head[0]!]
+-  if (new Set(head.map(round => round.digest)).size > 1) {
+-    return { ...result, verdict: 'broken', notes: ['head geometry differs between identical runs (nondeterministic)'] }
+-  }
+-  if (!h.ok) return { ...result, verdict: b.ok ? 'broken' : 'unchanged', notes: [b.ok ? `support lost: ${h.error}` : 'both error'] }
+-  if (!b.ok) return { ...result, verdict: 'improved', notes: ['support gained: error → layout'] }
+-  // Drawn but no longer certified is a lost hard guarantee, whatever it scores.
+-  if (h.geometry && !b.geometry) return { ...result, verdict: 'broken', notes: [`geometry certification lost: ${h.geometry.kinds.join(', ') || h.geometry.status}`] }
+-  if (b.geometry && !h.geometry) return { ...result, verdict: 'improved', notes: [`geometry certification regained: ${b.geometry.kinds.join(', ') || b.geometry.status}`] }
+-  // Both uncertified: each violation head adds is a hard loss; shedding one
+-  // with none added is a hard gain.
+-  if (b.geometry && h.geometry) {
+-    const added = surplus(h.geometry.kinds, b.geometry.kinds), shed = surplus(b.geometry.kinds, h.geometry.kinds)
+-    if (added.length) return { ...result, verdict: 'broken', notes: [`geometry violations added: ${added.join(', ')}`] }
+-    if (shed.length) return { ...result, verdict: 'improved', notes: [`geometry violations removed: ${shed.join(', ')}`] }
+-  }
+-  if (b.digest === h.digest) return result
++  const before = base.flatMap(round => round.observations), after = head.flatMap(round => round.observations)
++  const h = after[0]
++  if (!before.length || !h) throw new Error(`No observations for ${input.key}`)
++  if (after.some(o => !isDeepStrictEqual(o, h))) return { ...result, verdict: 'broken', notes: ['head result differs between identical runs (nondeterministic)'] }
++  const references = before.filter((o): o is Drawn => o.status === 'drawn')
++  if (h.status === 'error') return { ...result, verdict: references.length ? 'broken' : 'unchanged', notes: [references.length ? `support lost: ${h.error}` : 'both error'] }
++  if (!references.length) return { ...result, verdict: 'improved', notes: ['support gained: error → layout'] }
++  const broken = [...new Set(references.flatMap(b => losses(b, h)))]
++  if (broken.length) return { ...result, verdict: 'broken', notes: broken }
++  if (before.some(o => !isDeepStrictEqual(o, before[0]))) return { ...result, verdict: 'improved', notes: ['head is deterministic; base results differed between identical runs'] }
++  const b = references[0]!
++  const gains = losses(h, b, true)
++  const gain: GateResult | undefined = !gains.length ? undefined : input.role === 'robustness'
++    ? { ...result, robustnessMove: 'better', notes: gains } : { ...result, verdict: 'improved', notes: gains }
++  if (b.digest === h.digest) return gain ?? result
+   let headMetrics: QualityMetrics, headObjective: ObjectiveGeometry | undefined
+-  try { headMetrics = score(h.layout); headObjective = objective(h.layout) } catch (error) {
++  try { headMetrics = score(head[0]!.layout); headObjective = objective(head[0]!.layout) } catch (error) {
+     return { ...result, verdict: 'broken', notes: [`head layout cannot be scored: ${error instanceof Error ? error.message : String(error)}`] }
+   }
+   let baseMetrics: QualityMetrics, baseObjective: ObjectiveGeometry | undefined
+-  try { baseMetrics = score(b.layout); baseObjective = objective(b.layout) } catch (error) {
++  try { baseMetrics = score(base[0]!.layout); baseObjective = objective(base[0]!.layout) } catch (error) {
+     return { ...result, notes: [`base layout cannot be scored by head; no comparison: ${error instanceof Error ? error.message : String(error)}`] }
+   }
+-  const broken = losses(baseMetrics, headMetrics)
+-  if (broken.length) return { ...result, verdict: 'broken', notes: broken.map(loss => `${loss.axis} ${loss.from} → ${loss.to}`) }
+-  const fixed = losses(headMetrics, baseMetrics)
+   result.tradeoffs = tradeoffNotes(baseMetrics, headMetrics)
+-  if (fixed.length) {
+-    const notes = fixed.map(gain => `${gain.axis} ${gain.to} → ${gain.from}`)
+-    return input.role === 'robustness' ? { ...result, robustnessMove: 'better', notes } : { ...result, verdict: 'improved', notes }
+-  }
++  if (gain) return { ...gain, tradeoffs: result.tradeoffs }
+   const [baseScore, headScore] = [projectedPreferenceScore(baseMetrics, baseObjective), projectedPreferenceScore(headMetrics, headObjective)]
+   if (baseScore.area > 0 && headScore.area > 0 && Math.abs(Math.log(headScore.area / baseScore.area)) < Math.log(1.01)) headScore.area = baseScore.area
+   const decision = compareLayoutPreference(baseScore, headScore)
+@@ -309,9 +289,12 @@ export function markdown(summary: GateSummary, base: string, head: string): stri
+ export function gateInputs(options: { families?: readonly string[]; generatedCount: number; balanced: boolean }): GateInput[] {
+   const fixtures = collectSamples({ includeStress: false }).filter(sample => sample.id.startsWith('fixture/'))
+   const official = officialDiagrams().map(diagram => ({ id: diagram.id, family: diagram.family!, source: diagram.source }))
+-  const samples = [...official, ...fixtures, ...graphStressSamples(),
++  const all = [...official, ...fixtures, ...graphStressSamples(),
+     ...(options.generatedCount > 0 ? generatedFlowchartSamples({ start: 0, count: options.generatedCount }) : [])]
+-    .filter(sample => !options.families || options.families.includes(sample.family))
++  const available = new Set(all.map(sample => sample.family))
++  for (const family of options.families ?? []) if (!available.has(family)) throw new RangeError(`Unknown layout gate family: ${JSON.stringify(family)}`)
++  const samples = all.filter(sample => !options.families || options.families.includes(sample.family))
++  if (!samples.length) throw new RangeError('Layout gate needs at least one enrolled input')
+   const real = new Set([...official.map(sample => sample.id), ...fixtures.filter(sample => issueUrl(sample.source)).map(sample => sample.id)])
+   const role = (id: string): GateInput['role'] => real.has(id) ? undefined : 'robustness'
+   const inputs: GateInput[] = samples.map(sample => ({ key: sample.id, family: sample.family, source: sample.source, options: {},
+@@ -319,12 +302,27 @@ export function gateInputs(options: { families?: readonly string[]; generatedCou
+   if (options.balanced) for (const sample of samples) if (GRAPH_FAMILIES.has(sample.family) && !role(sample.id)) {
+     inputs.push({ key: `${sample.id}#balanced`, family: sample.family, source: sample.source, options: { graphLayout: { quality: 'balanced' } } })
+   }
++  if (new Set(inputs.map(input => input.key)).size !== inputs.length) throw new Error('Duplicate layout gate input key')
+   return inputs
+ }
+ 
+-function arg(flag: string): string | undefined {
+-  const i = process.argv.indexOf(flag)
+-  return i >= 0 ? process.argv[i + 1] : undefined
++function argumentsForGate() {
++  const string = { type: 'string' } as const, flag = { type: 'boolean' } as const
++  const { values: args } = parseArgs({ args: process.argv.slice(2), options: {
++    base: string, balanced: flag, 'generated-count': string, rounds: string, reps: string, families: string,
++    'max-slowdown': string, 'accept-objective-regressions': flag, json: string, markdown: string,
++  } })
++  if (!args.base) throw new RangeError('usage: gate.ts --base <revision|checkout> [--balanced] [--generated-count N] [--rounds N] [--reps N] [--families a,b] [--max-slowdown X] [--accept-objective-regressions] [--json f] [--markdown f]')
++  const integer = (key: 'rounds' | 'reps' | 'generated-count', value: number, minimum: number) => {
++    const n = Number(args[key] ?? value)
++    if (!Number.isSafeInteger(n) || n < minimum) throw new RangeError(`--${key} must be an integer ≥ ${minimum}`)
++    return n
++  }
++  const rounds = integer('rounds', 2, 1), reps = integer('reps', 2, 1)
++  const maxSlowdown = args['max-slowdown'] === undefined ? undefined : Number(args['max-slowdown'])
++  if (maxSlowdown !== undefined && (!Number.isFinite(maxSlowdown) || maxSlowdown <= 0)) throw new RangeError('--max-slowdown must be a positive number')
++  const inputs = gateInputs({ families: args.families?.split(',').map(s => s.trim()), generatedCount: integer('generated-count', 0, 0), balanced: args.balanced ?? false })
++  return { args, baseArg: args.base, rounds, reps, maxSlowdown, inputs }
+ }
+ 
+ function git(args: string[], cwd = HEAD_ROOT): string {
+@@ -347,41 +345,38 @@ function prepareBase(base: string, work: string): { root: string; cleanup: () =>
+ }
+ 
+ if (import.meta.main) {
+-  const baseArg = arg('--base')
+-  if (!baseArg) { console.error('usage: gate.ts --base <revision|checkout> [--balanced] [--generated-count N] [--rounds N] [--reps N] [--families a,b] [--max-slowdown X] [--accept-objective-regressions] [--json f] [--markdown f]'); process.exit(2) }
+-  const rounds = Math.max(1, Number(arg('--rounds') ?? 2)), reps = Math.max(1, Number(arg('--reps') ?? 2))
+-  const maxSlowdown = arg('--max-slowdown') === undefined ? undefined : Number(arg('--max-slowdown'))
+-  const inputs = gateInputs({ families: arg('--families')?.split(','), generatedCount: Number(arg('--generated-count') ?? 0), balanced: process.argv.includes('--balanced') })
++  let options: ReturnType<typeof argumentsForGate>
++  try { options = argumentsForGate() } catch (error) { console.error(error instanceof Error ? error.message : String(error)); process.exit(2) }
++  const { args, baseArg, rounds, reps, maxSlowdown, inputs } = options
+   const work = mkdtempSync(join(tmpdir(), 'layout-gate-'))
+-  const inputsPath = join(work, 'inputs.json')
+-  writeFileSync(inputsPath, JSON.stringify(inputs))
+-  const { root: baseRoot, cleanup } = prepareBase(baseArg, work)
+   const captured = { base: [] as CapturedSample[][], head: [] as CapturedSample[][] }
+   try {
+-    for (let round = 0; round < rounds; round++) {
+-      // Alternate which revision runs first so machine drift cannot favour one.
+-      const order = round % 2 === 0 ? (['base', 'head'] as const) : (['head', 'base'] as const)
+-      for (const side of order) {
+-        const root = side === 'base' ? baseRoot : HEAD_ROOT
+-        console.error(`round ${round + 1}/${rounds}: ${side} (${inputs.length} inputs)`)
+-        captured[side].push(capture(root, inputsPath, join(work, `${side}-${round}.json`), reps, round === 0))
++    const inputsPath = join(work, 'inputs.json')
++    writeFileSync(inputsPath, JSON.stringify(inputs))
++    const { root: baseRoot, cleanup } = prepareBase(baseArg, work)
++    try {
++      for (let round = 0; round < rounds; round++) {
++        // Alternate which revision runs first so machine drift cannot favour one.
++        const order = round % 2 === 0 ? (['base', 'head'] as const) : (['head', 'base'] as const)
++        for (const side of order) {
++          const root = side === 'base' ? baseRoot : HEAD_ROOT
++          console.error(`round ${round + 1}/${rounds}: ${side} (${inputs.length} inputs)`)
++          captured[side].push(capture(root, inputs, inputsPath, join(work, `${side}-${round}.json`), reps, round === 0))
++        }
+       }
+-    }
+-  } finally { cleanup() }
+-  const byKey = (side: 'base' | 'head', key: string) => captured[side].map(round => round.find(sample => sample.key === key)!)
+-  const summary = summarize(inputs.map(input => classify(input, byKey('base', input.key), byKey('head', input.key))))
++    } finally { cleanup() }
++  } finally { rmSync(work, { recursive: true, force: true }) }
++  const summary = summarize(inputs.map((input, i) => classify(input, captured.base.map(round => round[i]!), captured.head.map(round => round[i]!))))
+   let baseRev = baseArg
+   try { baseRev = git(['rev-parse', '--short', `${baseArg}^{commit}`]) } catch { /* a directory */ }
+   const report = markdown(summary, baseRev, git(['rev-parse', '--short', 'HEAD']))
+-  const json = arg('--json'), md = arg('--markdown')
+-  if (json) writeFileSync(json, JSON.stringify(summary, null, 2))
+-  if (md) writeFileSync(md, report)
++  if (args.json) writeFileSync(args.json, JSON.stringify(summary, null, 2))
++  if (args.markdown) writeFileSync(args.markdown, report)
+   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, report + '\n', { flag: 'a' })
+   console.log(report)
+-  rmSync(work, { recursive: true, force: true })
+   const failures: string[] = []
+   if (summary.counts.broken) failures.push(`${summary.counts.broken} broken sample(s)`)
+-  if (summary.counts.regressed && !process.argv.includes('--accept-objective-regressions')) failures.push(`${summary.counts.regressed} objective regression(s); label the PR layout-tradeoff-approved if intended`)
++  if (summary.counts.regressed && !args['accept-objective-regressions']) failures.push(`${summary.counts.regressed} objective regression(s); label the PR layout-tradeoff-approved if intended`)
+   if (maxSlowdown !== undefined && summary.slowdown !== undefined && summary.slowdown > maxSlowdown) failures.push(`layout time ${summary.slowdown.toFixed(3)}× exceeds ${maxSlowdown}×`)
+   if (failures.length) {
+     for (const failure of failures) console.error(process.env.GITHUB_ACTIONS === 'true' ? `::error title=Paired layout gate::${failure}` : failure)
+diff --git a/src/__tests__/orthogonal-router.test.ts b/src/__tests__/orthogonal-router.test.ts
+index 6b1c538..b2dc041 100644
+--- a/src/__tests__/orthogonal-router.test.ts
++++ b/src/__tests__/orthogonal-router.test.ts
+@@ -80,6 +80,29 @@ test('a minimum run forbids a visible tiny jog', () => {
+   expect(routeOrthogonal({ ...jog, minRun: 12 })).toBeUndefined()
+ })
+ 
++// The coarse corridors already admit a path via (5,5), (5,1), (0,1)
++// and (0,7). An additional turn opportunity cannot remove that path.
++test('a feasible minimum-run route survives a finer corridor grid', () => {
++  for (const x of [[0, 5], [0, 4, 5], [0, 2, 3, 4, 5]]) for (const guided of [false, true]) {
++    const request: OrthogonalRouteRequest = {
++      start: { x: 1, y: 5 }, end: { x: 3, y: 7 }, exit: 'E', entry: 'E', minRun: 4,
++      channels: { x, y: [1, 5, 7] }, channelsOnly: true, clearance: 0, obstacles: [], guided,
++    }
++    const route = routeOrthogonal(request)!
++    expect(route).toBeDefined()
++    expect([route[0], route.at(-1)]).toEqual([request.start, request.end])
++    expect(route[1]!.y).toBe(5)
++    expect(route[1]!.x).toBeGreaterThan(1)
++    expect(route.at(-2)!.y).toBe(7)
++    expect(route.at(-2)!.x).toBeLessThan(3)
++    for (let i = 2; i < route.length - 1; i++) {
++      const a = route[i - 1]!, b = route[i]!
++      expect(a.x === b.x || a.y === b.y).toBe(true)
++      expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(4)
++    }
++  }
++})
++
+ test('a route does not share a line with one already drawn', () => {
+   const request = { ...base, end: { x: 300, y: 200 }, channels: { x: [150, 250] }, channelsOnly: true }
+   const first = routeOrthogonal(request)!
+@@ -113,8 +136,13 @@ test('a caller bounds the search work by throwing from charge', () => {
+ // box its endpoint sits on, or a box its endpoint lies inside (a family that
+ // grows its own box), but never cross another box on the way to the grid.
+ const thin = { x0: 2, y0: -10, x1: 5, y1: 10 }
++const nearStart = { segments: [[{ x: 3, y: 0 }, { x: 7, y: 0 }]], separation: 2, gap: 0 } as const
+ const stubbed: OrthogonalRouteRequest = { start: { x: 0, y: 0 }, end: { x: 100, y: 50 }, exit: 'E', entry: 'E', stub: 8, obstacles: [], clearance: 0 }
+ test.each([
++  { name: 'a start stub may not share a line with a peer', request: { ...stubbed, avoid: nearStart }, routes: false },
++  { name: 'nor may an end stub', request: { ...stubbed, avoid: { ...nearStart, segments: [[{ x: 93, y: 50 }, { x: 97, y: 50 }]] } }, routes: false },
++  { name: 'another exit avoids the peer', request: { ...stubbed, exit: ['E', 'N'], channels: { y: [-12] }, avoid: nearStart }, routes: true },
++  { name: 'a peer at the allowed separation leaves the stub clear', request: { ...stubbed, avoid: { ...nearStart, segments: [[{ x: 3, y: 2 }, { x: 7, y: 2 }]] } }, routes: true },
+   { name: 'a start stub may not cross a thin box', request: { ...stubbed, obstacles: [thin] }, routes: false },
+   { name: 'nor an end stub', request: { ...stubbed, obstacles: [{ x0: 95, y0: 40, x1: 98, y1: 60 }] }, routes: false },
+   { name: 'another exit leaves clear of the thin box', request: { ...stubbed, exit: ['E', 'S'], obstacles: [thin] }, routes: true },
+@@ -127,6 +155,12 @@ test.each([
+   const route = routeOrthogonal(request)
+   expect(route !== undefined).toBe(routes)
+   if (route && !own) for (const obstacle of request.obstacles) expect(hits(route, obstacle)).toBe(false)
++  if (route) for (const [p, q] of request.avoid?.segments ?? []) {
++    for (let i = 1; i < route.length; i++) {
++      const a = route[i - 1]!, b = route[i]!
++      if (a.y === p.y && b.y === p.y) expect(Math.min(Math.max(a.x, b.x), q.x) - Math.max(Math.min(a.x, b.x), p.x)).toBeLessThanOrEqual(0)
++    }
++  }
+ })
+ 
+ // The run before a turn at a lead heading includes the stub it turns off.
+diff --git a/src/__tests__/position-cache-ownership.test.ts b/src/__tests__/position-cache-ownership.test.ts
+index 08604d1..a40b507 100644
+--- a/src/__tests__/position-cache-ownership.test.ts
++++ b/src/__tests__/position-cache-ownership.test.ts
+@@ -114,6 +114,19 @@ test('caching a finished graph freezes nothing the authored graph owns', async (
+     const hit = cachedPositioned(family, 'authored-text').positioned
+     const node = hit.nodes.find(value => value.id === 'A'), edge = hit.edges[0], group = hit.groups[0]
+     for (const content of [node.labelContent, edge.labelContent, group.labelContent]) assert.notEqual(content.authored, 'edited')
++    const state = parseMermaid(['stateDiagram-v2', '  A --> B', '  note right of B : n #lt;b#gt;important#lt;/b#gt;'].join(String.fromCharCode(10)))
++    const note = state.stateNotes[0]
++    assert.ok(note.textContent)
++    // The parser freezes its own note reading. A typed caller can supply a mutable one.
++    const reading = note.textContent = structuredClone(note.textContent)
++    const original = reading.authored
++    retainPositioned(family, 'state-note', { positioned: layoutGraphSync(state) }, undefined, true)
++    const cached = cachedPositioned(family, 'state-note').positioned.notes[0].textContent
++    const originalRun = reading.prepared.lines[0][0].text
++    reading.authored = 'edited'
++    reading.prepared.lines[0][0].text = 'changed run'
++    assert.equal(cached.authored, original)
++    assert.equal(cached.prepared.lines[0][0].text, originalRun)
+   `], { cwd: `${import.meta.dir}/../..`, env: { ...process.env, AGENTIC_MERMAID_SCENE_ASSERTIONS: '0' } })
+   expect(child.stderr).toBe('')
+   expect(child.status).toBe(0)
+diff --git a/src/agent/quality.ts b/src/agent/quality.ts
+index 850b023..54117e9 100644
+--- a/src/agent/quality.ts
++++ b/src/agent/quality.ts
+@@ -215,6 +215,22 @@ export const BOUND_PROVENANCE: Record<
+ 
+ const GEOM_EPS = 1e-9
+ 
++/** Counts of label geometry retained by the published projection. */
++export function measureLabelCoverage(layout: RenderedLayout): QualityMetrics['labelMeasurement'] {
++  return {
++    measuredNodes: layout.nodes.filter(node => node.label && node.labelVisibility !== 'hidden' && node.labelVisibility !== 'semantic' && node.labelBounds).length,
++    unmeasuredNodes: layout.nodes.filter(node => node.label && node.labelVisibility !== 'hidden' && node.labelVisibility !== 'semantic' && !node.labelBounds).length,
++    hiddenNodes: layout.nodes.filter(node => node.label && node.labelVisibility === 'hidden').length,
++    semanticNodes: layout.nodes.filter(node => node.label && node.labelVisibility === 'semantic').length,
++    measuredEdges: layout.edges.filter(edge => edge.label?.bounds).length,
++    unmeasuredEdges: layout.edges.filter(edge => edge.label && !edge.label.bounds).length,
++    measuredLabels: (layout.labels ?? []).filter(label => label.text && label.visibility !== 'hidden' && label.visibility !== 'semantic' && label.bounds).length,
++    unmeasuredLabels: (layout.labels ?? []).filter(label => label.text && label.visibility !== 'hidden' && label.visibility !== 'semantic' && !label.bounds).length,
++    hiddenLabels: (layout.labels ?? []).filter(label => label.text && label.visibility === 'hidden').length,
++    semanticLabels: (layout.labels ?? []).filter(label => label.text && label.visibility === 'semantic').length,
++  }
++}
++
+ export function measureQuality(
+   layout: RenderedLayout,
+   options: QualityMeasurementOptions = {},
+@@ -242,18 +258,7 @@ export function measureQuality(
+     ...(renderedPaintCertification(layout) ? { paintCertification: renderedPaintCertification(layout) } : {}),
+     edgeCrossings: countEdgeCrossings(layout.edges),
+     labelLegibility: measureLabelLegibility(layout),
+-    labelMeasurement: {
+-      measuredNodes: layout.nodes.filter(node => node.label && node.labelVisibility !== 'hidden' && node.labelVisibility !== 'semantic' && node.labelBounds).length,
+-      unmeasuredNodes: layout.nodes.filter(node => node.label && node.labelVisibility !== 'hidden' && node.labelVisibility !== 'semantic' && !node.labelBounds).length,
+-      hiddenNodes: layout.nodes.filter(node => node.label && node.labelVisibility === 'hidden').length,
+-      semanticNodes: layout.nodes.filter(node => node.label && node.labelVisibility === 'semantic').length,
+-      measuredEdges: layout.edges.filter(edge => edge.label?.bounds).length,
+-      unmeasuredEdges: layout.edges.filter(edge => edge.label && !edge.label.bounds).length,
+-      measuredLabels: (layout.labels ?? []).filter(label => label.text && label.visibility !== 'hidden' && label.visibility !== 'semantic' && label.bounds).length,
+-      unmeasuredLabels: (layout.labels ?? []).filter(label => label.text && label.visibility !== 'hidden' && label.visibility !== 'semantic' && !label.bounds).length,
+-      hiddenLabels: (layout.labels ?? []).filter(label => label.text && label.visibility === 'hidden').length,
+-      semanticLabels: (layout.labels ?? []).filter(label => label.text && label.visibility === 'semantic').length,
+-    },
++    labelMeasurement: measureLabelCoverage(layout),
+     whitespaceBalance: measureWhitespaceBalance(layout),
+     labelEdgeProximity: measureLabelEdgeProximity(layout),
+     ...(labelConflicts ? { labelConflicts } : {}),
+diff --git a/src/layout-engine.ts b/src/layout-engine.ts
+index c58cd7c..9076b06 100644
+--- a/src/layout-engine.ts
++++ b/src/layout-engine.ts
+@@ -1591,7 +1591,7 @@ function placeStateNotes(
+       x = spec.side === 'left' ? hit.x - NOTE_CLEARANCE - w : hit.x + hit.w + NOTE_CLEARANCE
+     }
+ 
+-    placed.push({ id: spec.id, target: spec.target, side: spec.side, text: spec.text, ...(spec.textContent ? { textContent: spec.textContent } : {}), textBlock: metrics, x, y, width: w, height: h })
++    placed.push({ id: spec.id, target: spec.target, side: spec.side, text: spec.text, ...(spec.textContent ? { textContent: ownedLabelContent(spec.textContent) } : {}), textBlock: metrics, x, y, width: w, height: h })
+   }
+ 
+   // Uniform shift when any note went negative (left-side notes beside the
+diff --git a/src/layout/orthogonal-router.ts b/src/layout/orthogonal-router.ts
+index 12602c4..fb7ec4e 100644
+--- a/src/layout/orthogonal-router.ts
++++ b/src/layout/orthogonal-router.ts
+@@ -444,13 +444,15 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+     for (let k = 0; k < across.at.length; k++) if (across.lo[k]! + EPS < at && at < across.hi[k]! - EPS) found.push(across.at[k]!)
+     return line.cross = Float64Array.from(found).sort()
+   }
++  const clearOfPeers = (a: RouterPoint, b: RouterPoint, line: Line) =>
++    !request.avoid || !crowds(a, b, line.at, line.vertical ? avoided.vertical : avoided.horizontal, line.crowd, request.avoid)
+   /** Whether step a-b along `line` keeps out of every box and clear of the
+    * avoided segments. A box the line passes through is entered where the
+    * step's span overlaps the box's span along the line (`segmentHits`). */
+   const clear = (a: RouterPoint, b: RouterPoint, line: Line) => {
+     const lo = line.vertical ? Math.min(a.y, b.y) : Math.min(a.x, b.x), hi = line.vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x), blocks = line.blocks
+     for (let k = 0; k < blocks.length; k += 2) if (hi > blocks[k]! + EPS && lo < blocks[k + 1]! - EPS) return false
+-    return !(request.avoid && crowds(a, b, line.at, line.vertical ? avoided.vertical : avoided.horizontal, line.crowd, request.avoid))
++    return clearOfPeers(a, b, line)
+   }
+   const offChannel = request.channelsOnly ? 0 : request.offChannelCost ?? 0
+   const onChannel = (values: readonly number[], channels: readonly number[] = []) => values.map(value => channels.some(channel => Math.abs(channel - value) <= EPS))
+@@ -467,10 +469,15 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+   // clear it).
+   const stubClear = (endpoint: RouterPoint, tip: RouterPoint, raw: readonly RouterBox[], grown: readonly RouterBox[]) => grown.every((box, k) => !segmentHits(endpoint, tip, box)
+     || (within(endpoint, box) && (!segmentHits(endpoint, tip, raw[k]!) || within(endpoint, raw[k]!))))
+-  const stubBlocked = (endpoint: RouterPoint, tip: RouterPoint, d: RouterDirection) => !stubClear(endpoint, tip, request.obstacles, inflated)
+-    || (d === 'E' || d === 'W'
+-      ? !stubClear(endpoint, tip, framedX, acrossX)
+-      : !stubClear(endpoint, tip, framedY, acrossY))
++  const stubBlocked = (endpoint: RouterPoint, tip: RouterPoint, d: RouterDirection) => {
++    if (samePoint(endpoint, tip)) return false
++    const vertical = d === 'N' || d === 'S'
++    if (!stubClear(endpoint, tip, request.obstacles, inflated) || !stubClear(endpoint, tip, vertical ? framedY : framedX, vertical ? acrossY : acrossX)) return true
++    if (!request.avoid) return false
++    const at = vertical ? tip.x : tip.y
++    const lineIndex = (vertical ? xs : ys).findIndex(value => Math.abs(value - at) <= EPS)
++    return !clearOfPeers(endpoint, tip, lineAt(vertical, lineIndex))
++  }
+   const index = (p: RouterPoint) => {
+     const i = xs.findIndex(x => Math.abs(x - p.x) <= EPS), j = ys.findIndex(y => Math.abs(y - p.y) <= EPS)
+     return i < 0 || j < 0 ? undefined : { i, j }
+@@ -516,16 +523,9 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+     for (let at = 0; at < arrivalX.length; at++) least = Math.min(least, toward(x, y, stepX, stepY, arrivalX[at]!, arrivalY[at]!))
+     return least
+   }
+-  // With minRun, a short current run can block a turn a longer one allows,
+-  // so the search distinguishes the two.
+-  const runs = minRun > EPS ? 2 : 1
+   const rows = ys.length, stages = via.length + 1
+-  // With several ports, a route may pass where another port's stub ends.
+-  // A first state without a stub must still leave along its exit direction,
+-  // so it is kept apart from the same state reached along a route.
+-  const fresh = multiple ? 2 : 1
+-  const key = (i: number, j: number, d: number, k: number, run: number, first = false) => ((((i * rows + j) * 4 + d) * runs + (run < minRun - EPS ? 1 : 0)) * stages + k) * fresh + (first ? 1 : 0)
+-  const states = xs.length * rows * 4 * runs * stages * fresh
++  const key = (i: number, j: number, d: number, k: number) => ((i * rows + j) * 4 + d) * stages + k
++  const states = xs.length * rows * 4 * stages
+   // Clearance and extra cost belong to a grid edge, not to the state that
+   // reaches it: each edge is checked once, however many headings arrive and
+   // however many passes search the grid: -1 = blocked, otherwise its extra
+@@ -633,6 +633,33 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+     scratch.startPass(table ? states : 0)
+     const bestCost = scratch.best, bestGeneration = scratch.bestGeneration, pass = scratch.passGeneration
+     const setBest = (k: number, cost: number) => { if (table) { bestCost[k] = cost; bestGeneration[k] = pass } else map!.set(k, cost) }
++    const best = (k: number) => table ? (bestGeneration[k] === pass ? bestCost[k]! : Infinity) : (map!.get(k) ?? Infinity)
++    // A run long enough to turn dominates any no-cheaper arrival. Before
++    // that threshold keep only nondominated (cost, run) pairs at the cell:
++    // a cheaper but shorter approach can still be unable to make a turn.
++    // Each unfinished run in a heading starts at a distinct grid coordinate
++    // within minRun or at a start port. No table spans all grid × run pairs.
++    const partial = minRun > EPS ? new Map<number, number[]>() : undefined
++    const enqueue = (i: number, j: number, d: number, k: number, cost: number, rank: number, run: number, previous: number, fresh = false) => {
++      const state = key(i, j, d, k)
++      // A zero-stub source still owes its first step along its port. At
++      // most one such seed per port is queued, outside the arrival table.
++      if (!fresh) {
++        if (best(state) <= cost + EPS) return undefined
++        if (partial && run < minRun - EPS) {
++          const frontier = partial.get(state) ?? []
++          for (const other of frontier) if (scratch.cost[other]! <= cost + EPS && scratch.run[other]! >= run) return undefined
++          let keep = 0
++          for (const other of frontier) if (scratch.cost[other]! < cost - EPS || scratch.run[other]! > run) frontier[keep++] = other
++          frontier.length = keep
++          frontier.push(scratch.size)
++          partial.set(state, frontier)
++        } else setBest(state, cost)
++      }
++      const slot = scratch.add(i, j, d, k, cost, rank, run, previous, 0)
++      scratch.push(slot)
++      return slot
++    }
+     const bounded = bound < Infinity
+     // The source each first state leaves from, and the target each final
+     // state arrives at.
+@@ -650,10 +677,8 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+       const cost = (turned ? bendCost : 0) + portCost, run = turned ? stub : Infinity, k = advance(0, i, j)
+       const least = ordered || bounded ? lowerBound(i, j, d, k) : 0
+       if (cost + least > bound) continue
+-      const slot = scratch.add(i, j, d, k, cost, cost + (ordered ? least : 0), run, -1, 0)
+-      sourceOf.set(slot, at)
+-      scratch.push(slot)
+-      setBest(key(i, j, d, k, run, multiple && stub <= EPS), cost)
++      const slot = enqueue(i, j, d, k, cost, cost + (ordered ? least : 0), run, -1, stub <= EPS)
++      if (slot !== undefined) sourceOf.set(slot, at)
+     }
+     let expanded = 0
+     while (scratch.open) {
+@@ -665,8 +690,13 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+       if (ordered && scratch.rank[slot]! > limit) return undefined
+       if (scratch.final[slot]) return finish(slot, targetOf.get(slot)!)
+       const si = scratch.i[slot]!, sj = scratch.j[slot]!, sd = scratch.d[slot]!, sk = scratch.k[slot]!, scost = scratch.cost[slot]!, srun = scratch.run[slot]!
+-      const own = key(si, sj, sd, sk, srun, multiple && scratch.previous[slot]! < 0 && sources[sourceOf.get(slot)!]!.stub <= EPS)
+-      if ((table ? (bestGeneration[own] === pass ? bestCost[own]! : Infinity) : map!.get(own) ?? Infinity) < scost - EPS) continue
++      const first = scratch.previous[slot]! < 0
++      if (!(first && sources[sourceOf.get(slot)!]!.stub <= EPS)) {
++        const state = key(si, sj, sd, sk)
++        if (partial && srun < minRun - EPS) {
++          if (best(state) <= scost + EPS || !partial.get(state)?.includes(slot)) continue
++        } else if (best(state) < scost - EPS) continue
++      }
+       if (++expanded === hopeless && !bounded && !reachable()) return undefined
+       if (sk === via.length) {
+         // Turning onto the end stub, or off it against the end heading, is
+@@ -695,7 +725,6 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+           scratch.push(final)
+         }
+       }
+-      const first = scratch.previous[slot]! < 0
+       for (let d = 0; d < 4; d++) {
+         if ((d + 2) % 4 === sd) continue // no reversal
+         // The route leaves along the exit direction: by the stub when it has
+@@ -711,17 +740,10 @@ function searchPorts(request: Omit<OrthogonalRouteRequest, 'start' | 'end' | 'ex
+         if (crossed < 0) continue
+         const cost = scost + length + (turned ? bendCost : 0) + crossed
+         const run = turned ? length : srun + length
+-        const passed = advance(sk, ni, nj), k = key(ni, nj, d, passed, run)
++        const passed = advance(sk, ni, nj)
+         const least = ordered || bounded ? lowerBound(ni, nj, d, passed) : 0
+         if (cost + least > bound) continue
+-        if (table) {
+-          if (bestGeneration[k] === pass && bestCost[k]! <= cost + EPS) continue
+-          bestCost[k] = cost; bestGeneration[k] = pass
+-        } else {
+-          if ((map!.get(k) ?? Infinity) <= cost + EPS) continue
+-          map!.set(k, cost)
+-        }
+-        scratch.push(scratch.add(ni, nj, d, passed, cost, cost + (ordered ? least : 0), run, slot, 0))
++        enqueue(ni, nj, d, passed, cost, cost + (ordered ? least : 0), run, slot)
+       }
+     }
+     return undefined
+diff --git a/eval/layout-compare/gate-capture.ts b/eval/layout-compare/gate-capture.ts
+new file mode 100644
+index 0000000..57fb09f
+--- /dev/null
++++ b/eval/layout-compare/gate-capture.ts
+@@ -0,0 +1,106 @@
++import { createHash } from 'node:crypto'
++import { join } from 'node:path'
++import Ajv, { type JTDDataType } from 'ajv/dist/jtd.js'
++import type { layoutMermaidWithReceipt } from '../../src/agent/core.ts'
++import { measureLabelCoverage } from '../../src/agent/quality.ts'
++import type { GateInput } from './gate.ts'
++
++// The head's capture worker and reader share this wire format for both revisions.
++// A missing receipt cannot stand in for a passing receipt. The geometry field
++// in a native receipt reports violations only, never an affirmative certificate.
++const absent = { properties: {} } as const
++const count = { type: 'uint32' } as const
++const measured = { ...count, nullable: true } as const
++const proof = { discriminator: 'status', mapping: {
++  missing: absent, 'not-applicable': absent,
++  native: { properties: {
++    paint: { enum: ['passed', 'failed', 'unverified'] },
++    geometry: { discriminator: 'status', mapping: {
++      'none-reported': absent, uncertified: { properties: { kinds: { elements: { type: 'string' } } } },
++    } },
++  } },
++} } as const
++const observation = { discriminator: 'status', mapping: {
++  error: { properties: { error: { type: 'string' } } },
++  drawn: { properties: {
++    digest: { type: 'string' },
++    proof,
++    nodes: count, edges: count, measuredNodes: measured, measuredEdges: measured, measuredLabels: measured,
++  } },
++} } as const
++const schema = { properties: { version: { type: 'uint8' }, samples: { elements: {
++  properties: { key: { type: 'string' }, observations: { elements: observation }, ms: { elements: { type: 'float64' } } },
++  optionalProperties: { layout: {} },
++} } } } as const
++type Envelope = JTDDataType<typeof schema>
++export type CapturedSample = Envelope['samples'][number]
++export type Observation = CapturedSample['observations'][number]
++export type Drawn = Extract<Observation, { status: 'drawn' }>
++const validate = new Ajv().compile<Envelope>(schema)
++const digestOf = (json: string) => createHash('sha256').update(json).digest('hex')
++
++/** Only the layout call is timed. Observe each result before another call
++ * can replace it, keeping just the first drawn layout for objective scoring. */
++export function captureSample(input: GateInput, reps: number, keepLayout: boolean, draw: typeof layoutMermaidWithReceipt): CapturedSample {
++  const sample: CapturedSample = { key: input.key, observations: [], ms: [] }
++  for (let i = 0; i <= (input.reps ?? reps); i++) {
++    let artifact: ReturnType<typeof draw>
++    const start = performance.now()
++    try { artifact = draw(input.source, input.options) } catch (error) {
++      sample.observations.push({ status: 'error', error: error instanceof Error ? error.message : String(error) })
++      continue
++    }
++    const elapsed = performance.now() - start
++    if (i > 0) sample.ms.push(elapsed)
++    const { layout, receipt } = artifact
++    const json = JSON.stringify(layout)
++    const certification = receipt.layoutCertification
++    if (certification && (certification.scope !== 'native-scene' || certification.version !== 1 || certification.unit !== 'px')) {
++      throw new Error(`Unsupported paint certificate for ${input.key}`)
++    }
++    // External families are outside native certification. For a native
++    // family an omitted receipt is unavailable evidence, including geometry.
++    const unavailable = layout.kind.startsWith('family:') ? 'not-applicable' : 'missing'
++    const geometry = certification?.geometry
++    if (geometry && geometry.status !== 'uncertified') throw new Error(`Unsupported geometry receipt for ${input.key}`)
++    const coverage = measureLabelCoverage(layout)
++    sample.observations.push({
++      status: 'drawn', digest: digestOf(json),
++      proof: certification ? {
++        status: 'native', paint: certification.status,
++        geometry: geometry ? { status: 'uncertified', kinds: geometry.violations.map(v => v.kind).sort() } : { status: 'none-reported' },
++      } : { status: unavailable },
++      nodes: layout.nodes.length, edges: layout.edges.length, measuredNodes: coverage?.measuredNodes ?? null,
++      measuredEdges: coverage?.measuredEdges ?? null, measuredLabels: coverage?.measuredLabels ?? null,
++    })
++    if (keepLayout && sample.layout === undefined) sample.layout = JSON.parse(json)
++  }
++  return sample
++}
++
++/** Admit the exact enrolled cohort, including every requested observation,
++ * before any support, hard-loss or equal-layout shortcut can use it. */
++export function readCapture(raw: unknown, inputs: readonly GateInput[], reps: number, keepLayout: boolean): CapturedSample[] {
++  if (!validate(raw) || raw.version !== 1) throw new Error('Invalid layout gate capture or unsupported version')
++  if (raw.samples.length !== inputs.length || !inputs.length) throw new Error('Incomplete layout gate cohort')
++  for (const [i, sample] of raw.samples.entries()) {
++    const input = inputs[i]!
++    const drawn = sample.observations.find(o => o.status === 'drawn')
++    const timings = sample.observations.slice(1).filter(o => o.status === 'drawn').length
++    if (sample.key !== input.key || sample.observations.length !== 1 + (input.reps ?? reps)
++      || sample.ms.length !== timings || sample.ms.some(ms => !Number.isFinite(ms) || ms < 0)
++      || sample.observations.some(o => o.status === 'drawn' && !/^[0-9a-f]{64}$/.test(o.digest))
++      || (keepLayout && drawn ? sample.layout === undefined || digestOf(JSON.stringify(sample.layout)) !== drawn.digest : sample.layout !== undefined)) {
++      throw new Error(`Invalid layout gate capture for ${input.key}`)
++    }
++  }
++  return raw.samples
++}
++
++if (import.meta.main) {
++  const [root, inputsPath, outPath, reps, keep] = process.argv.slice(2)
++  const api: typeof import('../../src/agent/core.ts') = await import(join(root!, 'src/agent/index.ts'))
++  const inputs: GateInput[] = await Bun.file(inputsPath!).json()
++  const samples = inputs.map(input => captureSample(input, Number(reps), keep === '1', api.layoutMermaidWithReceipt))
++  await Bun.write(outPath!, JSON.stringify({ version: 1, samples } satisfies Envelope))
++}

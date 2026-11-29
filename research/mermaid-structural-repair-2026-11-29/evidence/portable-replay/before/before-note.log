@@ -1,0 +1,20 @@
+before {
+  authored: "n #lt;b#gt;important#lt;/b#gt;",
+  frozen: false,
+}
+after {
+  frozen: true,
+  sameReading: true,
+  cachedAuthored: "n #lt;b#gt;important#lt;/b#gt;",
+}
+16 | const family = {}
+17 | retainPositioned(family, 'note-owner', { positioned }, undefined, true)
+18 | const hit = cachedPositioned(family, 'note-owner')
+19 | assert.ok(hit)
+20 | console.log('after', { frozen: Object.isFrozen(reading), sameReading: reading === hit.positioned.notes[0].textContent, cachedAuthored: hit.positioned.notes[0].textContent.authored })
+21 | reading.authored = 'edited by caller'
+     ^
+TypeError: Attempted to assign to readonly property.
+      at /workspace/testing-best-practices/research/mermaid-structural-repair-2026-11-29/replay-inputs/ours-audit/evidence/note-ownership-probe.ts:21:1
+
+Bun v1.4.4 (Linux x64)

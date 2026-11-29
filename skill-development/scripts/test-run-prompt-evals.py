@@ -150,8 +150,13 @@ def check_invalid_judge_receipts() -> None:
             '{"dimensions":{"H":0,"H":4},"critical_failure":false}',
             '{"dimensions":{"H":4},"critical_failure":true,"critical_failure":false}',
             '{"dimensions":{"H":4},"critical_failure":false,"cost":1e999}',
+            '{"dimensions":{"H":4.0000000000000001},"critical_failure":false}',
+            '{"dimensions":{"H":2.9999999999999999},"critical_failure":false}',
+            '{"dimensions":{"H":0e9999999999999999999},"critical_failure":false}',
             '{"incomplete_outer":{"dimensions":{"H":4},"critical_failure":false}',
             '[{"dimensions":{"H":4},"critical_failure":false}]',
+            '{"dimensions":{"H":4},"critical_failure":false}\n{"dimensions":{"H":0},"critical_failure":true}',
+            '```json\n{"dimensions":{"H":4},"critical_failure":false}',
         ):
             result, output, directory = run_cli(Path(tmp), "--eval", ev, "--candidate-dir", str(sample),
                                                  "--judge-cmd", command(f"print({stdout!r})"))

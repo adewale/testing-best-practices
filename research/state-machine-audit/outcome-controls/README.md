@@ -26,3 +26,11 @@ python3 skill-development/scripts/test-fixture-runner.py
 ```
 
 The comparison retains both commands, stdout, stderr, process exits, saved result objects, judge output, prompt hashes and file inventories. Paths under each temporary suite and run directory appear as `$SUITE` and `$RUN`. The Python executable appears as `$PYTHON`. Source SHA-256 values identify the registry, rubric, fixtures and runner revisions. The test scripts additionally exercise absent and conflicting fixture declarations, positive/negative calibration group enrollment, binary/oversize input, and links out of a candidate directory. [Paired command receipts](comparison.json) · [Reproducer](reproduce.py)
+
+The first receipts identify the initial implementation. After the subsequent decoder repairs, the same thirteen pairs were rerun on the final parser and retained every expected exit, grade and availability outcome. [Final-parser receipts and source hashes](comparison-final.json). The ordinary runner regressions also reject a second conflicting JSON grade and an unclosed grade fence, while accepting a complete grade and the supported closed-fence form.
+
+## Preserve score precision before deciding
+
+A separate four-pair follow-up uses checkpoint `f89e42e7` as its baseline. That reader admitted raw `H=4.0000000000000001` as 4 and raw `H=2.9999999999999999` as a passing 3. The revised decoder refuses numbers it cannot round-trip before constructing a bounded score. Both become provisional with exit 1. A legitimate fractional 3.5 still completes with exit 0, and 2.9 remains a completed failing grade with exit 1. The rule preserves numeric meaning rather than requiring identical spelling; trailing zeroes do not change a value.
+
+[Four paired process receipts](numeric-admission.json) · [Reproducer](numeric-reproduce.py). Run `python3 research/state-machine-audit/outcome-controls/numeric-reproduce.py --output /tmp/new-score-number-comparison.json`; use a new output file. These are additional instrument controls, not four more model-quality trials.
