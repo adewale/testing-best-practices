@@ -1,0 +1,417 @@
+{
+  "repository": "adewale/hallmark",
+  "revision": "9aba10e518a4725dec7fca5e9638490b94aed292",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Hallmark’s manual handoff checklist accepts a 4.234:1 contrast ratio on the worked example’s 18 px bold button. Its color guide and the WCAG 2.1 rule it invokes require 4.5:1 at that size. The same colors pass at 14 pt bold. The worked audit’s separate structural finding agrees with the rendered page.",
+  "scope": "The frozen main tree has 219 files, including 72 under site/_tests covering example pages, prompts, review notes and media. Sampled the installed skill’s WCAG contrast route and the Nexus audit example. The package points to SKILL.md and references, the fork’s README directs installs to nutlope/hallmark, and the package’s only script serves the showcase (package.json:20, package.json:33, README.md:65). Other design gates, example interactions and hosted generation were outside this sample.",
+  "read": [
+    "README.md",
+    "package.json",
+    "SKILL.md",
+    "vercel.json",
+    "references/color.md",
+    "references/interaction-and-states.md",
+    "references/slop-test.md",
+    "references/verbs/audit.md",
+    "site/_tests/README.md",
+    "site/_tests/custom/README.md",
+    "site/_tests/verbs/README.md",
+    "site/_tests/verbs/audit/input.html",
+    "site/_tests/verbs/audit/audit-report.md",
+    "site/_tests/verbs/audit/notes.md"
+  ],
+  "tiers": [
+    {
+      "name": "Handoff review in the installed skill",
+      "entry": "At Step 7, a reviewer applies references/slop-test.md and reports the outcome in the preview (SKILL.md:425, SKILL.md:464). Gates 46 and 47 permit the WCAG ratio method (references/slop-test.md:117).",
+      "receipt": "Applied the two printed size thresholds manually to properties from Chromium 156.0.8078.79. The frozen main tree has no Actions workflow. The receipt lists zero exact-SHA check runs and workflow runs, and zero recent main workflow runs. No model or hosted acceptance result was observed."
+    },
+    {
+      "name": "Manual generation and verb examples",
+      "entry": "The gallery instructs readers to open the example pages (site/_tests/README.md:18). The audit example pairs its input, report and notes (site/_tests/verbs/README.md:3). npm run serve runs the Python static server (package.json:33).",
+      "receipt": "The local server returned the pinned Nexus HTML byte-for-byte and Chromium rendered it. The historical report counts 38 gates (site/_tests/verbs/audit/audit-report.md:50). Current Step 7 counts 69. Vercel publishes site with no build command (vercel.json:2)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "hallmark-01",
+      "class": "test-gap",
+      "title": "The WCAG contrast gate treats 18 px bold text as large too early",
+      "contract": "Under Hallmark’s WCAG 2.1 route, ordinary text needs at least 4.5:1. A 3:1 ratio becomes sufficient at 14 pt bold or 18 pt regular. For a 96 CSS-pixel inch, 14 pt is about 18.667 CSS pixels.",
+      "provenance": "The independent color table gives 4.5:1 for body text and 3:1 for large text, with a bold lower bound of 18.66 px (references/color.md:53, references/color.md:57). This is the rounded form of the WCAG 2.1 large-scale definition. [WCAG 2.1, large-scale text](https://www.w3.org/TR/WCAG21/#dfn-large-scale)",
+      "evidence": "The handoff checklist assigns 3:1 starting at 18 px bold (references/slop-test.md:120, references/slop-test.md:125). The unchanged fixture supplies a white button, violet text, weight 700 and 1.125rem size (site/_tests/verbs/audit/input.html:105, site/_tests/verbs/audit/input.html:153). Chromium resolved 18 px and an opaque text/fill pair with a calculated ratio of 4.234369:1. A 14 pt control resolved to 18.6667 px and passed both rules. Shrinking that control to 18.5 px preserved the colors and the checklist pass but fell below the independent 4.5:1 minimum. These are literal manual decisions for this text pair.",
+      "decision": "Correct the size boundary in the existing body- and large-text gates. Keep the independent color guide and both contrast thresholds. Use the same color pair on either side of 14 pt bold as the handoff example.",
+      "history": "unmatched in reviewed history. November 26 hallmark-01 concerned reversed yes/no polarity in the hero-padding and accent-ink questions. This gate uses the correct polarity and the wrong numeric size boundary. November 26 hallmark-02 through hallmark-04 covered theme dispatch, redesign copy and location citations. The November 29 state review covered the theme picker and build memory.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ]
+    },
+    {
+      "id": "hallmark-02",
+      "class": "retain",
+      "title": "The audit example shows the structural pattern named by its critical finding",
+      "contract": "The audit verb must identify a centered hero, three equal feature cards, a call to action and a footer as a critical structural finding.",
+      "provenance": "The audit verb defines the pattern and severity independently (references/verbs/audit.md:12). The target example supplies its own HTML and CSS (site/_tests/verbs/audit/input.html:16, site/_tests/verbs/audit/input.html:51, site/_tests/verbs/audit/input.html:123).",
+      "evidence": "The report calls out this four-part layout (site/_tests/verbs/audit/audit-report.md:19). Chromium rendered hero, features, CTA and footer in order at 1024 px wide. The hero was centered and the three feature columns measured 298.656, 298.672 and 298.656 px.",
+      "decision": "Retain the input and this finding as a manual negative example. The measured structure supports the diagnosis. The prior review separately documented incorrect report line citations and those still need independent verification.",
+      "history": "no finding. The November 26 retained-good-tests entry for site/_tests/verbs/audit/audit-report.md:19 identified the same structural keeper. Its hallmark-04 concerned the report’s source locations. This read independently checked the rendered structure.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/hallmark/contrast.py sources/hallmark",
+      "result": "Exit 0 for the browser measurement on a loopback npm run serve. In the pinned row, 18 px/700 violet on white measured 4.234369:1. The printed checklist threshold accepts this text pair and the color guide rejects it. The script measures browser inputs to the manual decision.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, python3 evidence/public/hallmark/contrast.py sources/hallmark",
+      "result": "Exit 0. The large row rendered 14 pt as 18.6667 px at 4.234369:1. The guide and checklist both allow that pair. The small row rendered 17 px at the same ratio and both reject it.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/hallmark/contrast.py sources/hallmark",
+      "result": "Exit 0. The smaller row changed only the large control’s size to 18.5 px. The 4.234369:1 ratio stayed fixed. The color guide now requires 4.5:1 while the printed checklist still requires only 3:1.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root, python3 evidence/public/hallmark/contrast.py sources/hallmark",
+      "result": "Exit 0. The darker row kept the original 18 px/700 button, changing only the foreground to #555. At 7.455178:1 the pair passes both rules.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, python3 evidence/public/hallmark/contrast.py sources/hallmark",
+      "result": "Exit 0. The pinned_structure entry records the independently rendered sequence, centered hero, three cards and near-identical column widths cited in the retained finding.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The skill author owns the shared text-size categories in references/color.md:55 and the consumer at references/slop-test.md:120. State the bold cutoff once and refer to that definition from the handoff questions. Rendered font size, weight, foreground and effective background remain independent boundary checks because authoring tokens alone cannot determine the final pair.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Use the WCAG 14 pt bold cutoff in the handoff contrast checklist",
+      "rationale": "Keep the correction with gates 46–47. The same 4.234:1 pair should fail at 18 px and 18.5 px bold and pass at 14 pt bold. Darkening the pair remains an allowed fix.",
+      "overlap": "Open fork-internal PR #1 at df26a018f1939ed3ad2af8cf6a6ac66fd31a7fd8 shares references/slop-test.md. Its verified 30-file scope describes candidate gates 70–84, a regex detector, fixtures and scoring history. Its description disclaims a contrast engine and claims no correction to the existing 46–47 cutoff. A focused correction can be reviewed separately."
+    }
+  ],
+  "limitations": [
+    "The observed browser values support a hand-applied judgment for one opaque text pair. No model was invoked, and no conclusion follows about how often a model would follow the checklist over the color guide.",
+    "APCA, regular text, opacity, layered backgrounds, other viewport widths and the remainder of the 69-gate review were outside the sample. The original Nexus report covers an earlier 38-gate rubric."
+  ],
+  "tool_feedback": "The fixture transitions all CSS properties for 300 ms (site/_tests/verbs/audit/input.html:114). Immediately reading a style change produced unchanged values in every variant. Waiting for the browser’s actual transitions to finish exposed the intended size and color changes. This is a concrete reason to verify that a rendered control reached its requested state before interpreting its verdict.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 19,
+    "task": "r19_hallmark",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "902f93f6ca36c3794d86b7811f072971383c2a60",
+      "lines": 81,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "95c5cdee089fb726c233edbfb35b2b6333e36dc5",
+      "lines": 36,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/package.json"
+    },
+    {
+      "path": "SKILL.md",
+      "blob_sha": "3af4881de37b9d223582b76b437807e5e3d6167f",
+      "lines": 552,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/SKILL.md"
+    },
+    {
+      "path": "vercel.json",
+      "blob_sha": "43dc9369c0b6ca5682d6c050c26684586e60b686",
+      "lines": 6,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/vercel.json"
+    },
+    {
+      "path": "references/color.md",
+      "blob_sha": "6bf19cab4e535456ee8c8f6f6f16fef58f653810",
+      "lines": 95,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/color.md"
+    },
+    {
+      "path": "references/interaction-and-states.md",
+      "blob_sha": "3b8a2a848befdc38f6d3c315adbf130d19db015f",
+      "lines": 207,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/interaction-and-states.md"
+    },
+    {
+      "path": "references/slop-test.md",
+      "blob_sha": "4419a67c562c377ff282f2753134971f03fc248f",
+      "lines": 205,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/slop-test.md"
+    },
+    {
+      "path": "references/verbs/audit.md",
+      "blob_sha": "855ed5cf11985a34e94e1b6162f0f1dc64ec0da4",
+      "lines": 25,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/verbs/audit.md"
+    },
+    {
+      "path": "site/_tests/README.md",
+      "blob_sha": "47fdea03cc422fcd07b9f96359b18394e7fa1eab",
+      "lines": 157,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/README.md"
+    },
+    {
+      "path": "site/_tests/custom/README.md",
+      "blob_sha": "2724a24c9ae19aa7f6b89bbb800162eeed2a2b46",
+      "lines": 30,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/custom/README.md"
+    },
+    {
+      "path": "site/_tests/verbs/README.md",
+      "blob_sha": "7b70cb17486b92694ea0ddd6ecaa00bdc3715723",
+      "lines": 17,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/README.md"
+    },
+    {
+      "path": "site/_tests/verbs/audit/input.html",
+      "blob_sha": "056a322d192dda45eb98133d4364c29472985fcd",
+      "lines": 160,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/input.html"
+    },
+    {
+      "path": "site/_tests/verbs/audit/audit-report.md",
+      "blob_sha": "e85d5de6a77d9c2d124a51dc70072b76be2b7508",
+      "lines": 56,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/audit-report.md"
+    },
+    {
+      "path": "site/_tests/verbs/audit/notes.md",
+      "blob_sha": "42c9cdca71f765c01866870997c2bfbccd968e2c",
+      "lines": 29,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/notes.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "site/_tests/verbs/audit/audit-report.md",
+      "line": 50,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/audit-report.md#L50"
+    },
+    {
+      "path": "site/_tests/verbs/audit/audit-report.md",
+      "line": 19,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/audit-report.md#L19"
+    },
+    {
+      "path": "site/_tests/verbs/audit/input.html",
+      "line": 105,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/input.html#L105"
+    },
+    {
+      "path": "site/_tests/verbs/audit/input.html",
+      "line": 153,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/input.html#L153"
+    },
+    {
+      "path": "site/_tests/verbs/audit/input.html",
+      "line": 16,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/input.html#L16"
+    },
+    {
+      "path": "site/_tests/verbs/audit/input.html",
+      "line": 51,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/input.html#L51"
+    },
+    {
+      "path": "site/_tests/verbs/audit/input.html",
+      "line": 123,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/audit/input.html#L123"
+    },
+    {
+      "path": "site/_tests/verbs/README.md",
+      "line": 3,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/verbs/README.md#L3"
+    },
+    {
+      "path": "references/verbs/audit.md",
+      "line": 12,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/verbs/audit.md#L12"
+    },
+    {
+      "path": "references/slop-test.md",
+      "line": 117,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/slop-test.md#L117"
+    },
+    {
+      "path": "references/slop-test.md",
+      "line": 120,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/slop-test.md#L120"
+    },
+    {
+      "path": "references/slop-test.md",
+      "line": 125,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/slop-test.md#L125"
+    },
+    {
+      "path": "site/_tests/README.md",
+      "line": 18,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/site/_tests/README.md#L18"
+    },
+    {
+      "path": "references/color.md",
+      "line": 53,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/color.md#L53"
+    },
+    {
+      "path": "references/color.md",
+      "line": 57,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/color.md#L57"
+    },
+    {
+      "path": "references/color.md",
+      "line": 55,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/references/color.md#L55"
+    },
+    {
+      "path": "package.json",
+      "line": 20,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/package.json#L20"
+    },
+    {
+      "path": "package.json",
+      "line": 33,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/package.json#L33"
+    },
+    {
+      "path": "vercel.json",
+      "line": 2,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/vercel.json#L2"
+    },
+    {
+      "path": "README.md",
+      "line": 65,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/README.md#L65"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 425,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/SKILL.md#L425"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 464,
+      "url": "https://github.com/adewale/hallmark/blob/9aba10e518a4725dec7fca5e9638490b94aed292/SKILL.md#L464"
+    }
+  ],
+  "evidence_files": {
+    "contrast.py": {
+      "bytes": 5271,
+      "sha256": "f860d72bcdac94011b0a194cacc4de0d9128ea179fdd2ceeaba2effee5836003"
+    },
+    "observed.json": {
+      "bytes": 1505,
+      "sha256": "95bf3b97a1b49669f19eba176d721eb32f27e63303d9fa047fa9ab6fd875b7ba"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 1,
+      "title": "Anti-slop eval harness + candidate gates (fork-internal review)",
+      "url": "https://github.com/adewale/hallmark/pull/1",
+      "head": "df26a018f1939ed3ad2af8cf6a6ac66fd31a7fd8",
+      "head_verified": true,
+      "changed_files": 30,
+      "recorded_paths": 30,
+      "paths": [
+        ".gitignore",
+        "evals/README.md",
+        "evals/audit-site.mjs",
+        "evals/briefs.md",
+        "evals/config.json",
+        "evals/detector.mjs",
+        "evals/fixtures/fernweh.html",
+        "evals/fixtures/fernweh.judge.json",
+        "evals/fixtures/kiln.html",
+        "evals/fixtures/kiln.judge.json",
+        "evals/fixtures/ledger.html",
+        "evals/fixtures/ledger.judge.json",
+        "evals/fixtures/pulse.html",
+        "evals/fixtures/pulse.judge.json",
+        "evals/fixtures/vellum.html",
+        "evals/fixtures/vellum.judge.json",
+        "evals/results/cycle-01-v1.json",
+        "evals/results/cycle-02-v1.json",
+        "evals/results/cycle-03-v1.json",
+        "evals/results/cycle-04-v1.json",
+        "evals/results/cycle-05-v1.json",
+        "evals/results/cycle-06-v2.json",
+        "evals/results/cycle-07-v2.json",
+        "evals/results/cycle-08-v2.json",
+        "evals/results/cycle-09-v2.json",
+        "evals/results/cycle-10-v2.json",
+        "evals/results/history.md",
+        "evals/rubric.md",
+        "evals/run.mjs",
+        "references/slop-test.md"
+      ],
+      "paths_sha256": "fea8c24ef7ecbc77a8ac82a1c9615f5c0aca983b65bcee06d71c4181035c74f0",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/hallmark",
+    "revision": "9aba10e518a4725dec7fca5e9638490b94aed292",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:06.553515+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Anti-slop eval harness + candidate gates (fork-internal review)",
+        "url": "https://github.com/adewale/hallmark/pull/1",
+        "shared_paths": [
+          "references/slop-test.md"
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Add eval-driven quality harness for Hallmark outputs",
+        "url": "https://github.com/adewale/hallmark/pull/2",
+        "shared_paths": [
+          "references/slop-test.md"
+        ]
+      }
+    ]
+  }
+}

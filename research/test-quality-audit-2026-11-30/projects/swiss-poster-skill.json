@@ -1,0 +1,886 @@
+{
+  "repository": "adewale/swiss-poster-skill",
+  "revision": "887cbec3078f86a688e81646934299618eb75225",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The civic poster's rendered-text grader awarded 1/1 to an entire critical sentence displayed at 10 px. The same sentence failed at the same measured size when the paragraph specified its size directly. A 28 px wrapper around the 10 px text made the difference. All 10 existing rendered tests passed. One focused grader-and-regression PR is warranted.",
+  "scope": "The complete frozen tree contains 354 tracked files, including 51 under evals/. The shared benchmark has 59 cases and eight script graders. Only pos-rendered-critical-text-civic-notice is tagged as a pure rendered outcome. Inspected that assertion, the poster skill, the manual browser tests, the CI selection and its self-test runner. Ran the packaging check, both forms of the 26-row self-test runner and all ten rendered unittest methods. Four local static-poster layouts exercised the same body-size relation. Website behavior, generated posters and model judgments were outside this sample.",
+  "read": [
+    "README.md",
+    "package.json",
+    ".github/workflows/install-boundary.yml",
+    ".github/workflows/ruff.yml",
+    ".github/workflows/action-pinning.yml",
+    "scripts/check_install_boundary.py",
+    "swiss-poster/SKILL.md",
+    "evals/shared-harness.md",
+    "evals/shared-benchmark.json",
+    "evals/oracles/rendered_poster_oracle.py",
+    "evals/tests/test_rendered_poster_oracle.py",
+    "evals/oracles/selftest/run_selftests.py",
+    "evals/oracles/selftest/cases.json",
+    "evals/oracles/selftest/inputs/rendered-good.md",
+    "evals/oracles/selftest/inputs/rendered-bad-title-covered.md",
+    "evals/oracles/selftest/inputs/rendered-bad-horizontal-overflow.md",
+    "evals/oracles/flue_framework_oracle.py",
+    "evals/oracles/selftest/inputs/flue-poster-good.md",
+    "evals/oracles/selftest/inputs/flue-poster-bad-web-cta.md"
+  ],
+  "tiers": [
+    {
+      "name": "CI packaging and text grader self-tests",
+      "entry": ".github/workflows/install-boundary.yml:20 selects the package check and the --skip-chrome runner on main pushes and pull requests. It also validates and audits the manifest with skill-eval-harness 0.6.0 at line 29.",
+      "receipt": "Exact-SHA main push job 127280866335 passed on November 5, run 42037941150. Exact-SHA lint 127280867426 and action-pin job 127280866110 also succeeded. Locally the install-boundary check passed and the CI self-test command reported 21 ok and five Chrome skips. The latest November 26 runs at the SHA were Dependabot jobs."
+    },
+    {
+      "name": "Manual rendered outcomes",
+      "entry": "evals/shared-harness.md:23 documents the full self-tests and evals/tests/test_rendered_poster_oracle.py. evals/shared-benchmark.json:2147 routes the civic assertion to rendered_poster_oracle.py at 840 × 1200 and uses process exit 0 for a pass.",
+      "receipt": "The frozen CI job only selects the text mode. With the repository's browser hook supplying Chromium 156.0.8078.79 DOM and screenshots through Playwright, all 26 self-tests and all 10 unittest methods passed. The unadapted Chromium CLI returned infrastructure exit 3."
+    }
+  ],
+  "findings": [
+    {
+      "id": "swiss-poster-skill-01",
+      "class": "test-gap",
+      "title": "A wrapper's font size can stand in for every letter of undersized critical copy",
+      "contract": "The rendered assertion must reject a critical body sentence whose only visible text is 10 px. That sentence must remain valid when the wrapper is 10 px and all visible text is set to a readable 28 px.",
+      "provenance": "evals/shared-benchmark.json:2141 requires readable critical copy; line 2158 names the size check. test_small_body_text_fails at evals/tests/test_rendered_poster_oracle.py:89 independently identifies 10 px body text as a defect. swiss-poster/SKILL.md:44 calls for readable critical copy and line 52 explicitly permits a solid field behind it.",
+      "evidence": "The self-test poster supplies one body sentence at evals/oracles/selftest/inputs/rendered-good.md:19. On a solid #111 panel with white lettering, the direct 10 px sentence failed only for 'body: font too small (10.0px)' (exit 1). Moving all the letters into one 10 px span under a 28 px paragraph scored 1/1 (exit 0). Chromium independently returned one 10 px text run with an 11 px line-range height in each case. At evals/oracles/rendered_poster_oracle.py:99, maxFontSize takes the largest size from the element and its descendants; line 308 applies the limit to that number. With the sizes reversed, the independent run was 28 px and the grader correctly passed. On the original light page, another check still rejected the small type for contrast.",
+      "decision": "Measure the size of the visible text carrying the critical message. Add the paired nested-body examples alongside the existing flat body, and retain the independent contrast and occlusion checks.",
+      "history": "related mechanism. November 26 swiss-poster-skill-03 aggregated pixel contrast over a Flue support line. Swiss-poster-skill-01 concerned invisible glyphs on their own painted panel and -02 concerned an omitted civic CTA. The November 29 repeated-role finding associated pixels by role. Here there is one body element, one text run and visible white glyphs; the largest DOM font size supplies the wrong measurement. Historical PRs #18/#20 supplied the existing flat 10 px control.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ]
+    },
+    {
+      "id": "swiss-poster-skill-02",
+      "class": "retain",
+      "title": "Keep the direct size, contrast, occlusion and unavailable-browser checks",
+      "contract": "Small body text set directly on its paragraph should fail on that role for the size reason. Other visible text and browser setup failures have independent outcomes.",
+      "provenance": "evals/tests/test_rendered_poster_oracle.py:55 asserts a specific reason on the affected role and excludes failures on other roles. evals/oracles/selftest/cases.json:34 declares the covered-title case, and line 36 requires a missing browser to report exit 3.",
+      "evidence": "The 10 px direct panel control failed only for size; the ordinary 28 px poster and reverse-nested 28 px text passed. On the unmodified light backing the contrast check also detected the nested small text. The manual self-tests reported 26 ok, including the covered-title case and deliberate missing-browser case, and all ten rendered unittest methods passed.",
+      "decision": "Keep the existing browser and role-specific controls beside the nested-size pair.",
+      "history": "known replay. Historical PR #18 incorporated #20's real-Chrome and insufficient-ink checks. The November 26 report's 'Retained evidence and scope' also retained the specific rendered diagnostics and unavailable-browser result.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From disposable copies of the pinned package, skill directory, scripts and evals files: python3 scripts/check_install_boundary.py; python3 evals/oracles/selftest/run_selftests.py --skip-chrome",
+      "result": "Both exited 0. Package boundary clean; 21 ok, zero failures, zero unavailable, five Chrome cases skipped, zero coverage problems.",
+      "evidence": "native-checks.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From audit root: python3 -B evidence/public/swiss-poster-skill/measure_type.py sources/swiss-poster-skill --native",
+      "result": "Pin's unadapted rendered_poster_oracle.py exited 3 on the checked-in good fixture because Chrome could not create a headless user-data directory. The driver preserved the child status. Scratch XDG directories produced a sandbox startup error; the documented local switch then reached the 30-second Chrome timeout.",
+      "evidence": "native-render.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From isolated pinned source copies with SWISS_POSTER_CHROME pointing to evidence/public/swiss-poster-skill/capture_chrome.py: python3 evals/oracles/selftest/run_selftests.py",
+      "result": "Exit 0 with 26 ok, zero failed, zero unavailable, zero skipped and zero coverage problems. The capture adapter uses the installed Chromium and blocks page resource requests.",
+      "evidence": "manual-selftests.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "With the same capture adapter and isolated pinned source copies: python3 evals/tests/test_rendered_poster_oracle.py",
+      "result": "Exit 0. Ran all 10 methods in 57.388 s. The unittest run printed ResourceWarnings for a screenshot reader.",
+      "evidence": "rendered-unit.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From audit root: python3 -B evidence/public/swiss-poster-skill/measure_type.py sources/swiss-poster-skill --panel",
+      "result": "At 840 × 1200, 28 px baseline scored 1/1 (exit 0). Direct 10 px scored 0/1 (exit 1) solely for font size. Nested 10 px under a 28 px parent scored 1/1 (exit 0). Browser measurements showed one 10 px text run, 11 px range, white on #111 for each defective version.",
+      "evidence": "quiet-field.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "Same --panel command, wrapper_10px_text_28px fixture",
+      "result": "All body text rendered at 28 px on the 10 px paragraph. The measured range was 31 px high. Score 1/1, exit 0.",
+      "evidence": "quiet-field.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From audit root: python3 -B evidence/public/swiss-poster-skill/measure_type.py sources/swiss-poster-skill; repeat with --bold and with --bold --size 12",
+      "result": "Both 10 px versions on the source light page exited 1 for contrast. Only direct type also reported the size defect. The comparison held at the unit fixture's 700 weight and just below the 13 px body floor; every 28 px reverse-nested valid version exited 0.",
+      "evidence": "regular-weight.txt, bold-weight.txt, size-boundary.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "HTML authors can legitimately style a wrapper and its text separately. The browser-side collector owns the measurement for each critical element at evals/oracles/rendered_poster_oracle.py:106. Derive the reading size from rendered, nonempty text runs and carry that evidence into the role verdict. A layout-only ancestor contributes no letters. Preserve the browser's independent bounding box, obstruction, pixel contrast and infrastructure checks.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Grade critical poster text at the size of its rendered text runs",
+      "rationale": "Repair the size measurement in the rendered oracle and extend its existing Chrome tests. Require the direct and nested 10 px panel cases to fail for body size and the reversed 28 px text case to pass. Keep the other role and pixel outcomes intact.",
+      "overlap": "No open PR owns this grader. Verified #22 changes only .github/workflows/ruff.yml to reduce duplicate runs. Verified #25 updates action references in the Ruff and install-boundary workflows. Both changed-file inventories are complete."
+    }
+  ],
+  "limitations": [
+    "The direct Chromium CLI could not complete in this environment. The browser adapter loaded self-contained fixture HTML inline in Chromium 156; the oracle's own DOM instrumentation, Pillow analysis and verdict ran unchanged.",
+    "The civic case has a separate qualitative judge at evals/shared-benchmark.json:2161. The witnessed pass applies to its script assertion. Model runs, withheld prompts and the qualitative verdict were outside execution scope."
+  ],
+  "tool_feedback": "Recording the individual failure reason mattered. Contrast rejected the first nested example even after the size diagnosis disappeared. The skill's supported solid reading field isolated the size criterion and exposed the incorrect public pass.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 25,
+    "task": "r25_swiss_poster_skill",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "dd63d203d709546f48d6433b042898284001e6f9",
+      "lines": 108,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "84742b0c86b2f5cee4a08ad259d2ff38632920f0",
+      "lines": 35,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/package.json"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "blob_sha": "7fa9f29214aaa46616d1de913bfaf27e310f7039",
+      "lines": 32,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/.github/workflows/install-boundary.yml"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "blob_sha": "1967997be4c6d3523d1fde093d2684286a56ddbd",
+      "lines": 21,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/.github/workflows/ruff.yml"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "blob_sha": "901e676db0b45e53355a664b6e50999ab6309ee2",
+      "lines": 105,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/scripts/check_install_boundary.py"
+    },
+    {
+      "path": "swiss-poster/SKILL.md",
+      "blob_sha": "ad5f9d2cdfdc49ad15c836053e5695a7c4675770",
+      "lines": 569,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/swiss-poster/SKILL.md"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "blob_sha": "14f3c6de3cd3f2e13a62c923a6fff14d4415b2fb",
+      "lines": 91,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/shared-harness.md"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "blob_sha": "2ad02aea22dedceadf454f12d78730fef4e887bb",
+      "lines": 3471,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/shared-benchmark.json"
+    },
+    {
+      "path": "evals/oracles/rendered_poster_oracle.py",
+      "blob_sha": "a3ee7d495210f065b49d362f7659179642b24605",
+      "lines": 361,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/rendered_poster_oracle.py"
+    },
+    {
+      "path": "evals/tests/test_rendered_poster_oracle.py",
+      "blob_sha": "2b841fec83b09cc21f35241ef97d7a759dcc2f71",
+      "lines": 112,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/tests/test_rendered_poster_oracle.py"
+    },
+    {
+      "path": "evals/oracles/selftest/run_selftests.py",
+      "blob_sha": "5d12176ec74ed202bb1791ad6d968863dc3d31ea",
+      "lines": 145,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/run_selftests.py"
+    },
+    {
+      "path": "evals/oracles/selftest/cases.json",
+      "blob_sha": "6b48077008cac0adcdae63b18b87c34ee9eede1e",
+      "lines": 38,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/cases.json"
+    },
+    {
+      "path": "evals/oracles/selftest/inputs/rendered-good.md",
+      "blob_sha": "ecf5172c9115b2af0b0d2b2a1493faa4019be568",
+      "lines": 24,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/inputs/rendered-good.md"
+    },
+    {
+      "path": "evals/oracles/selftest/inputs/rendered-bad-title-covered.md",
+      "blob_sha": "a84a9bd2e4e606bfd45a291627ee20634049d214",
+      "lines": 25,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/inputs/rendered-bad-title-covered.md"
+    },
+    {
+      "path": "evals/oracles/selftest/inputs/rendered-bad-horizontal-overflow.md",
+      "blob_sha": "fd36489807a85a72d82e7d4cd6251f4e39d67057",
+      "lines": 25,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/inputs/rendered-bad-horizontal-overflow.md"
+    },
+    {
+      "path": "evals/oracles/flue_framework_oracle.py",
+      "blob_sha": "c2670b816952cc6af3f48fbd34ab68b2e5c9e73f",
+      "lines": 241,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/flue_framework_oracle.py"
+    },
+    {
+      "path": "evals/oracles/selftest/inputs/flue-poster-good.md",
+      "blob_sha": "52e7d3b28a057a1ffb846964914e24222048595e",
+      "lines": 26,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/inputs/flue-poster-good.md"
+    },
+    {
+      "path": "evals/oracles/selftest/inputs/flue-poster-bad-web-cta.md",
+      "blob_sha": "ffcdb4fc53660f8089be03b951b229dee476caeb",
+      "lines": 26,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/inputs/flue-poster-bad-web-cta.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "evals/oracles/selftest/inputs/rendered-good.md",
+      "line": 19,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/inputs/rendered-good.md#L19"
+    },
+    {
+      "path": "evals/tests/test_rendered_poster_oracle.py",
+      "line": 89,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/tests/test_rendered_poster_oracle.py#L89"
+    },
+    {
+      "path": "evals/tests/test_rendered_poster_oracle.py",
+      "line": 55,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/tests/test_rendered_poster_oracle.py#L55"
+    },
+    {
+      "path": "evals/oracles/rendered_poster_oracle.py",
+      "line": 99,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/rendered_poster_oracle.py#L99"
+    },
+    {
+      "path": "evals/oracles/rendered_poster_oracle.py",
+      "line": 106,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/rendered_poster_oracle.py#L106"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 20,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/.github/workflows/install-boundary.yml#L20"
+    },
+    {
+      "path": "evals/oracles/selftest/cases.json",
+      "line": 34,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/oracles/selftest/cases.json#L34"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 2147,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/shared-benchmark.json#L2147"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 2141,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/shared-benchmark.json#L2141"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "line": 23,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/evals/shared-harness.md#L23"
+    },
+    {
+      "path": "swiss-poster/SKILL.md",
+      "line": 44,
+      "url": "https://github.com/adewale/swiss-poster-skill/blob/887cbec3078f86a688e81646934299618eb75225/swiss-poster/SKILL.md#L44"
+    }
+  ],
+  "evidence_files": {
+    "bold-weight.txt": {
+      "bytes": 1735,
+      "sha256": "43381ca8a4d94fad4b62d67eea8ddbcb5a0361de1e753f925f9c94d0ef419f59"
+    },
+    "capture_chrome.py": {
+      "bytes": 1220,
+      "sha256": "ac5572190350d30aa9f614c4d200e156e2de8f0b380f067e30844b3edc23c6bf"
+    },
+    "manual-selftests.txt": {
+      "bytes": 2965,
+      "sha256": "63a1fe50f9e31c72d4f38f2c6ec605b6bc126ac78c6d024f9a173956617fa7a6"
+    },
+    "measure_type.py": {
+      "bytes": 4655,
+      "sha256": "241a6f38809650a83ec90d0c9c8298e00ddbc69128b2ae3e019928326bd3e462"
+    },
+    "native-checks.txt": {
+      "bytes": 3479,
+      "sha256": "0f02a0870fb38926050570c172b41a1f55d35c37d7cf1b1dfdd915a4a91a86a1"
+    },
+    "native-render.txt": {
+      "bytes": 462,
+      "sha256": "baeecedc71edbea7424a29cbf255699b8ac2248bb383e490c618c34e984d154c"
+    },
+    "quiet-field.txt": {
+      "bytes": 1915,
+      "sha256": "53be936d4ded1b7c67dff5ae56f920bc8c0454e82d82b331bc7e5c6323482ecd"
+    },
+    "regular-weight.txt": {
+      "bytes": 1735,
+      "sha256": "08a12d9cf520c3f1f88e981fb35151d9ac0a34f212389c390e62c5160ece776b"
+    },
+    "rendered-unit.txt": {
+      "bytes": 4495,
+      "sha256": "a400ec3234975b16a7c6478a33623efcc444cedef75ee7ff745d7ca6c5ab78d2"
+    },
+    "size-boundary.txt": {
+      "bytes": 1735,
+      "sha256": "e79591acbbfe20ce8ee3ab88568226df986e5caec221d5125f42ec239a9dcd8a"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 25,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/swiss-poster-skill/pull/25",
+      "head": "8d08af86685f50322fdb3bbac3e0b9e1961dd183",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "b60ea91742102ccb01a52a02124471e5ab7942a198176c6a72e4c5a05b4579ac",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 22,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/swiss-poster-skill/pull/22",
+      "head": "dca91c01c0dea94d54798b0da361526ebfb0b3a9",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/swiss-poster-skill",
+    "revision": "887cbec3078f86a688e81646934299618eb75225",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:22.693979+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-26T13:44:37Z",
+        "completed_at": "2026-11-26T13:45:12Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832095205/job/139951230030",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-26T13:44:36Z",
+        "completed_at": "2026-11-26T13:45:07Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832092429/job/139951220640",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-19T13:44:37Z",
+        "completed_at": "2026-11-19T13:45:22Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536467724/job/135603108223",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-19T13:44:35Z",
+        "completed_at": "2026-11-19T13:45:06Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536463750/job/135603094023",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-12T13:44:32Z",
+        "completed_at": "2026-11-12T13:45:17Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/43230177793/job/131223116848",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-12T13:44:31Z",
+        "completed_at": "2026-11-12T13:45:01Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/43230174178/job/131223102151",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-05T13:52:49Z",
+        "completed_at": "2026-11-05T13:53:35Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037959628/job/127280935438",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-05T13:52:32Z",
+        "completed_at": "2026-11-05T13:53:21Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037954035/job/127280924025",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-05T13:41:08Z",
+        "completed_at": "2026-11-05T13:41:09Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/runs/127280880760",
+        "app": "dependabot"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-05T13:48:38Z",
+        "completed_at": "2026-11-05T13:48:45Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941174/job/127280867426",
+        "app": "github-actions"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-05T13:44:41Z",
+        "completed_at": "2026-11-05T13:45:04Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941150/job/127280866335",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "started_at": "2026-11-05T13:45:33Z",
+        "completed_at": "2026-11-05T13:45:42Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941032/job/127280866110",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45832095205,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732731380",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T13:44:33Z",
+        "updated_at": "2026-11-26T13:45:13Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832095205"
+      },
+      {
+        "id": 45832092429,
+        "name": "github_actions in /. - Update #1732731282",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T13:44:32Z",
+        "updated_at": "2026-11-26T13:45:07Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832092429"
+      },
+      {
+        "id": 44536467724,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1716588544",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T13:44:33Z",
+        "updated_at": "2026-11-19T13:45:23Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536467724"
+      },
+      {
+        "id": 44536463750,
+        "name": "github_actions in /. - Update #1716588433",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T13:44:31Z",
+        "updated_at": "2026-11-19T13:45:06Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536463750"
+      },
+      {
+        "id": 43230177793,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1698449432",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T13:44:28Z",
+        "updated_at": "2026-11-12T13:45:18Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/43230177793"
+      },
+      {
+        "id": 43230174178,
+        "name": "github_actions in /. - Update #1698449318",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T13:44:27Z",
+        "updated_at": "2026-11-12T13:45:02Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/43230174178"
+      },
+      {
+        "id": 42037959628,
+        "name": "github_actions in /. - Update #1683223449",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:13Z",
+        "updated_at": "2026-11-05T13:53:35Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037959628"
+      },
+      {
+        "id": 42037954035,
+        "name": "github_actions in /. - Update #1683223404",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:11Z",
+        "updated_at": "2026-11-05T13:53:21Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037954035"
+      },
+      {
+        "id": 42037941032,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:06Z",
+        "updated_at": "2026-11-05T13:45:43Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941032"
+      },
+      {
+        "id": 42037941150,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:06Z",
+        "updated_at": "2026-11-05T13:45:05Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941150"
+      },
+      {
+        "id": 42037941174,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:06Z",
+        "updated_at": "2026-11-05T13:48:45Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941174"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45832095205,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732731380",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T13:44:33Z",
+        "updated_at": "2026-11-26T13:45:13Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832095205"
+      },
+      {
+        "id": 45832092429,
+        "name": "github_actions in /. - Update #1732731282",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T13:44:32Z",
+        "updated_at": "2026-11-26T13:45:07Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832092429"
+      },
+      {
+        "id": 44536467724,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1716588544",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T13:44:33Z",
+        "updated_at": "2026-11-19T13:45:23Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536467724"
+      },
+      {
+        "id": 44536463750,
+        "name": "github_actions in /. - Update #1716588433",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T13:44:31Z",
+        "updated_at": "2026-11-19T13:45:06Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536463750"
+      },
+      {
+        "id": 43230177793,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1698449432",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T13:44:28Z",
+        "updated_at": "2026-11-12T13:45:18Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/43230177793"
+      },
+      {
+        "id": 43230174178,
+        "name": "github_actions in /. - Update #1698449318",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T13:44:27Z",
+        "updated_at": "2026-11-12T13:45:02Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/43230174178"
+      },
+      {
+        "id": 42037959628,
+        "name": "github_actions in /. - Update #1683223449",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:13Z",
+        "updated_at": "2026-11-05T13:53:35Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037959628"
+      },
+      {
+        "id": 42037954035,
+        "name": "github_actions in /. - Update #1683223404",
+        "event": "dynamic",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:11Z",
+        "updated_at": "2026-11-05T13:53:21Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037954035"
+      },
+      {
+        "id": 42037941032,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:06Z",
+        "updated_at": "2026-11-05T13:45:43Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941032"
+      },
+      {
+        "id": 42037941150,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:06Z",
+        "updated_at": "2026-11-05T13:45:05Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941150"
+      },
+      {
+        "id": 42037941174,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "887cbec3078f86a688e81646934299618eb75225",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:06Z",
+        "updated_at": "2026-11-05T13:48:45Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/42037941174"
+      },
+      {
+        "id": 41531023645,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "545b86cbb96f2f2890b981866dc9038b55463ece",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:44:01Z",
+        "updated_at": "2026-11-02T21:44:32Z",
+        "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/41531023645"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45832095205,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732731380",
+        "sha": "887cbec3078f86a688e81646934299618eb75225",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T13:44:37Z",
+            "completed_at": "2026-11-26T13:45:12Z",
+            "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832095205/job/139951230030"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45832092429,
+        "workflow": "github_actions in /. - Update #1732731282",
+        "sha": "887cbec3078f86a688e81646934299618eb75225",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T13:44:36Z",
+            "completed_at": "2026-11-26T13:45:07Z",
+            "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/45832092429/job/139951220640"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44536467724,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1716588544",
+        "sha": "887cbec3078f86a688e81646934299618eb75225",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T13:44:37Z",
+            "completed_at": "2026-11-19T13:45:22Z",
+            "html_url": "https://github.com/adewale/swiss-poster-skill/actions/runs/44536467724/job/135603108223"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 8,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 15,
+        "title": "Strengthen Swiss poster skill evidence and evals",
+        "url": "https://github.com/adewale/swiss-poster-skill/pull/15",
+        "shared_paths": [
+          "evals/oracles/rendered_poster_oracle.py"
+        ]
+      },
+      {
+        "number": 18,
+        "title": "Oracle self-tests, oracle classes, UNAVAILABLE on infra errors, and real-Chrome tests for the rendered poster oracle",
+        "url": "https://github.com/adewale/swiss-poster-skill/pull/18",
+        "shared_paths": [
+          "evals/oracles/rendered_poster_oracle.py"
+        ]
+      },
+      {
+        "number": 20,
+        "title": "Test audit: rendered poster oracle against real Chrome; fail invisible critical text",
+        "url": "https://github.com/adewale/swiss-poster-skill/pull/20",
+        "shared_paths": [
+          "evals/oracles/rendered_poster_oracle.py"
+        ]
+      }
+    ]
+  }
+}

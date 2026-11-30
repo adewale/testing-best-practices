@@ -1,0 +1,1162 @@
+{
+  "repository": "adewale/geist_fabrik",
+  "revision": "d4d90c693f83265e14cbe37060a578c31e642cae",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "GeistFabrik creates the documented SQLite link index and reserves the writer lock before reading the schema version. Two persistence tests give misleading signals. A v5 upgrade with the index columns reversed passed all 19 cases in the sampled module. Equivalent SQL that still reserved the lock failed the lock-order case. Both findings concern the tests.",
+  "scope": "The complete tree has 839 blobs. Under the pytest naming convention there are 130 test modules, including 117 unit, 12 integration and one artifact module. The sample covers the fresh and v5 link-index definitions and writer ownership at the migration version read. Real-vault orphan membership and historical data preservation supply independent checks. Model quality, packaging, journal recovery and application-wide performance were outside the sample.",
+  "read": [
+    ".github/workflows/test.yml",
+    ".github/workflows/scheduled-tiers.yml",
+    "CLAUDE.md",
+    "CHANGELOG.md",
+    "pyproject.toml",
+    "scripts/validate.sh",
+    "tests/README.md",
+    "tests/conftest.py",
+    "tests/unit/conftest.py",
+    "src/geistfabrik/__init__.py",
+    "src/geistfabrik/schema.py",
+    "src/geistfabrik/vault.py",
+    "src/geistfabrik/vault_context.py",
+    "tests/unit/test_sqlite_persistence.py",
+    "tests/unit/test_vault_context.py",
+    "tests/unit/test_performance_regression.py",
+    "tests/unit/test_correctness_security.py"
+  ],
+  "tiers": [
+    {
+      "name": "Fast unit and integration lanes",
+      "entry": ".github/workflows/test.yml:63 runs uv run pytest tests/unit with the four-marker exclusion, timeout, firing and coverage gates. The integration lane uses the same selection at .github/workflows/test.yml:69. Main pushes and PRs targeting main trigger the matrix.",
+      "receipt": "Exact-SHA Test run 42037412062 succeeded on Ubuntu 3.11/3.12 and macOS 3.11. Ubuntu 3.12 job 127279042223 recorded 2,181 unit passes, one skip and eight deselections, followed by 81 integration passes and nine deselections. The retained ci-selected.txt excerpt shows the reviewed nodes by name. Locally, 19 unchanged persistence cases ran under reduced pytest setup."
+    },
+    {
+      "name": "Scheduled model and performance tiers",
+      "entry": ".github/workflows/scheduled-tiers.yml:65 selects production_model. The separate job at .github/workflows/scheduled-tiers.yml:108 selects slow or benchmark with production_model excluded, weekly or by dispatch.",
+      "receipt": "Exact-SHA scheduled run 45212339094 succeeded on November 23 in both jobs. The newest cached branch run on November 26 was Dependabot. Local trials exercised SQLite only."
+    }
+  ],
+  "findings": [
+    {
+      "id": "geist_fabrik-04",
+      "class": "test-gap",
+      "title": "The v5 upgrade test accepts the published index with its columns reversed",
+      "contract": "A fresh database and a supported legacy upgrade install idx_links_target_source with target as the first key and source_path as the second.",
+      "provenance": "CHANGELOG.md:996 publishes the ordered v6 index and CHANGELOG.md:999 documents automatic upgrade from v5. The fresh and historical writers are src/geistfabrik/schema.py:56 and src/geistfabrik/schema.py:494. Vault construction opens the database through init_db at src/geistfabrik/vault.py:78.",
+      "evidence": "test_migration_v5_to_v6_adds_composite_index checks the name at tests/unit/test_sqlite_persistence.py:399. test_composite_index_improves_orphan_query discards EXPLAIN output at tests/unit/test_sqlite_persistence.py:520 and asserts that the outgoing-only source is an orphan at tests/unit/test_sqlite_persistence.py:528. VaultContext.orphans checks both directions at src/geistfabrik/vault_context.py:993. Reversing only the historical DDL left all 19 persistence cases green. PRAGMA index_info on the reopened migration returned [source_path, target] and fresh initialization returned [target, source_path]. Explicit ASC on both columns passed the metadata check.",
+      "decision": "Assert the ordered columns through SQLite after the existing v5 fixture migrates and on a fresh database. Retire the hand-written orphan query's performance claim. Keep the real-vault orphan membership check at tests/unit/test_vault_context.py:225, including its outgoing-only example at tests/unit/test_vault_context.py:195.",
+      "history": "unmatched in reviewed history. The November 26 inventory sampled this persistence file, but findings geist_fabrik-01 through geist_fabrik-03 addressed journal recovery, release delivery and wheel search. The November 29 journal recovery sections concern files and commit identity.",
+      "modes": [
+        "missed-fault"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "geist_fabrik-05",
+      "class": "test-gap",
+      "title": "The lock-order test rejects an equivalent SQLite transaction",
+      "contract": "A second writer must be unable to reserve the database when a migration reads its version.",
+      "provenance": "src/geistfabrik/schema.py:322 defines writer ownership. src/geistfabrik/schema.py:327 explains the risk of changing the version between inspection and update. migrate_schema delegates to this owner at src/geistfabrik/schema.py:382.",
+      "evidence": "test_migration_validates_version_after_acquiring_writer_lock looks up two complete trace strings at tests/unit/test_sqlite_persistence.py:340. With BEGIN IMMEDIATE TRANSACTION, it failed with ValueError although an independent connection received SQLITE_BUSY at the version read, as on the clean revision. BEGIN DEFERRED failed the same test and let the independent writer acquire the reservation. In both cases, the other 18 persistence cases passed.",
+      "decision": "Use a temporary file and a second connection with zero busy timeout. Observe SQLite's version read and check the competing writer's result. Preserve the negative control using a deferred transaction and accept both equivalent immediate transaction forms.",
+      "history": "unmatched in reviewed history. November 26 geist_fabrik-01 and the November 29 section “One writer can remove another writer’s recovery files” concern journal publication and cleanup. Neither finding concerns migration trace matching.",
+      "modes": [
+        "rejected-allowed-change"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "geist_fabrik-06",
+      "class": "retain",
+      "title": "Historical migration fixtures verify stored user data after reopen",
+      "contract": "Supported databases preserve existing notes, links, tags, embeddings and session data during automatic upgrade.",
+      "provenance": "CLAUDE.md:725 requires automatic migrations for additive changes and CLAUDE.md:732 calls for preservation of existing data. The historical fixture inserts independent sentinel values at tests/unit/test_sqlite_persistence.py:201.",
+      "evidence": "test_frozen_historical_database_migrates_without_losing_data reopens each v3/v4 database through a new SQLite connection at tests/unit/test_sqlite_persistence.py:232, checks the persisted values at tests/unit/test_sqlite_persistence.py:235 and checks foreign keys at tests/unit/test_sqlite_persistence.py:265. Both parameter rows passed in the pinned CI log and the reduced local run. tests/unit/test_correctness_security.py:87 separately enters via Vault for v6/v7 and reads the sentinel at tests/unit/test_correctness_security.py:95.",
+      "decision": "Retain the historical fixtures, their known values and the Vault entry-point check through changes to the index and lock assertions.",
+      "history": "no finding. The November 26 retained journal-process test independently reads committed journal data. These keepers exercise upgrade compatibility with historical database layouts.",
+      "modes": [
+        "positive-control"
+      ],
+      "evidence_grade": "retained"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/geist_fabrik, run /tmp/test-audit-validation/bin/python replay.py baseline native",
+      "result": "Exit 0. The unchanged persistence test module passed all 19 cases in the reduced pytest environment on Python 3.12.14 and SQLite 3.53.1.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/geist_fabrik, run /tmp/test-audit-validation/bin/python replay.py baseline index and /tmp/test-audit-validation/bin/python replay.py baseline lock",
+      "result": "Exit 0 in each process. The reopened v5 upgrade and fresh database both reported [target, source_path]. The competing writer received SQLITE_BUSY at the version read.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From evidence/public/geist_fabrik, run /tmp/test-audit-validation/bin/python replay.py index-fault native and /tmp/test-audit-validation/bin/python replay.py index-fault index",
+      "result": "The reduced persistence module exited 0 with 19 passes. The independent index check exited 1. Only the reopened v5 upgrade had [source_path, target].",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From evidence/public/geist_fabrik, run /tmp/test-audit-validation/bin/python replay.py index-allowed native and /tmp/test-audit-validation/bin/python replay.py index-allowed index",
+      "result": "Both exited 0 after the migration spelled out ASC on the two published keys. The reduced module passed 19 cases and both databases had the expected order.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From evidence/public/geist_fabrik, run /tmp/test-audit-validation/bin/python replay.py lock-fault native and /tmp/test-audit-validation/bin/python replay.py lock-fault lock",
+      "result": "Both exited 1 with a deferred transaction. The native trace check failed at line 340, with 18 other cases passing. The competing writer acquired the lock at the version read.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From evidence/public/geist_fabrik, run /tmp/test-audit-validation/bin/python replay.py allowed native and /tmp/test-audit-validation/bin/python replay.py allowed lock",
+      "result": "BEGIN IMMEDIATE TRANSACTION gave 18 passes and one failure at line 340, exit 1. The peer observed SQLITE_BUSY, exit 0 for the independent check.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "init_db and migrate_schema already route version validation and updates through _upgrade_and_reconcile at src/geistfabrik/schema.py:300 and src/geistfabrik/schema.py:382. Keeping the lock acquisition there gives both callers the same ordering. The two index declarations at src/geistfabrik/schema.py:56 and src/geistfabrik/schema.py:494 could share one ordered definition. Independently inspect the fresh and migrated databases because CREATE INDEX IF NOT EXISTS preserves a pre-existing same-name index. Historical row checks and cross-connection lock checks still exercise SQLite's behavior.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Verify the v5 link-index order and migration writer lock in SQLite",
+      "rationale": "One schema-test change can cover both findings. Use the existing v5 fixture and PRAGMA index_info, retain the real-vault orphan fixture, and replace the trace literal with a competing writer at the version read. Acceptance is a clear failure for reversed historical columns and deferred locking, with explicit ASC and BEGIN IMMEDIATE TRANSACTION passing.",
+      "overlap": "Verified draft #96 adds local topic memberships and touches schema.py and vault_context.py among its 78 files. Its description and complete file list show no change to test_sqlite_persistence.py, test_vault_context.py or test_performance_regression.py. Verified #101 changes only setup-uv in two workflows. A dedicated tests-only change has a separate purpose."
+    }
+  ],
+  "limitations": [
+    "The reduced local pytest run copied the pinned schema module and all 19 cases from its persistence test file. It bypassed the eager package exports and conftests because the local environment lacks sentence-transformers and NumPy. The canonical CI run establishes enrollment under the normal plugins.",
+    "The faults were applied to isolated source copies. Other test modules were not rerun locally with these variants. The SQLite controls measure stored column order and write reservation at the version read. They do not measure latency on a production vault."
+  ],
+  "tool_feedback": "A SQLite example in the checker-calibration guidance could pair schema introspection after reopen with a zero-timeout competing connection. In this audit those public engine observations distinguished a false pass on the ordered index from a false failure on valid lock syntax.",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 9,
+    "task": "r09_geist_fabrik",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/test.yml",
+      "blob_sha": "7b7256a879e38807eb197ca94cf7127229b70dcf",
+      "lines": 214,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/.github/workflows/test.yml"
+    },
+    {
+      "path": ".github/workflows/scheduled-tiers.yml",
+      "blob_sha": "264139d58ee18e1ae0470b188af33f56773de8ac",
+      "lines": 124,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/.github/workflows/scheduled-tiers.yml"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "51aa2ce52c302b70298ba4f11b638d7dbcc13651",
+      "lines": 766,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/CLAUDE.md"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "blob_sha": "1cc196e9992dc35c682b176ee11b45f44a40e44a",
+      "lines": 1130,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/CHANGELOG.md"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "ae29b9cce5d25045e332c17574e4c75204e22e23",
+      "lines": 170,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/pyproject.toml"
+    },
+    {
+      "path": "scripts/validate.sh",
+      "blob_sha": "1436077bc47250deb2575853fe676d7fc7a9a733",
+      "lines": 107,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/scripts/validate.sh"
+    },
+    {
+      "path": "tests/README.md",
+      "blob_sha": "7571d47bb5dc6d1ba3f1ed2da9e4402c46030486",
+      "lines": 164,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/README.md"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "c371c0b422ad3b7e96b99b2a8e4acdb6f292a31e",
+      "lines": 123,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/conftest.py"
+    },
+    {
+      "path": "tests/unit/conftest.py",
+      "blob_sha": "eefddcfb38c4ef3ad2856e13a76456632d195669",
+      "lines": 111,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/conftest.py"
+    },
+    {
+      "path": "src/geistfabrik/__init__.py",
+      "blob_sha": "51e188ceb1fcfcc36ec457b35e3e4d6d1a3ca818",
+      "lines": 57,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/__init__.py"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "blob_sha": "176b4924c7e9ee929f8f703f1c2513fce9d85ccb",
+      "lines": 531,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py"
+    },
+    {
+      "path": "src/geistfabrik/vault.py",
+      "blob_sha": "e84387df2814d6dbd879a5155dc522d92bed0306",
+      "lines": 900,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/vault.py"
+    },
+    {
+      "path": "src/geistfabrik/vault_context.py",
+      "blob_sha": "7e288c9217139cdd892f26e974df2a64a4149b07",
+      "lines": 2019,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/vault_context.py"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "blob_sha": "902d5ef3c11a8ffa365867b9dc73208855a66543",
+      "lines": 532,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py"
+    },
+    {
+      "path": "tests/unit/test_vault_context.py",
+      "blob_sha": "0f9f78bb2561762312ab26eedf11102200a86cc9",
+      "lines": 1260,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_vault_context.py"
+    },
+    {
+      "path": "tests/unit/test_performance_regression.py",
+      "blob_sha": "e3a2474e17badc997257848acb0764350c6f6a2c",
+      "lines": 301,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_performance_regression.py"
+    },
+    {
+      "path": "tests/unit/test_correctness_security.py",
+      "blob_sha": "3a8388d20c59519387098cb8a4f4f02eb7e10232",
+      "lines": 1721,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_correctness_security.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "tests/unit/test_correctness_security.py",
+      "line": 87,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_correctness_security.py#L87"
+    },
+    {
+      "path": "tests/unit/test_correctness_security.py",
+      "line": 95,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_correctness_security.py#L95"
+    },
+    {
+      "path": ".github/workflows/scheduled-tiers.yml",
+      "line": 65,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/.github/workflows/scheduled-tiers.yml#L65"
+    },
+    {
+      "path": ".github/workflows/scheduled-tiers.yml",
+      "line": 108,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/.github/workflows/scheduled-tiers.yml#L108"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 399,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L399"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 520,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L520"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 528,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L528"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 340,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L340"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 201,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L201"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 232,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L232"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 235,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L235"
+    },
+    {
+      "path": "tests/unit/test_sqlite_persistence.py",
+      "line": 265,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_sqlite_persistence.py#L265"
+    },
+    {
+      "path": "src/geistfabrik/vault_context.py",
+      "line": 993,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/vault_context.py#L993"
+    },
+    {
+      "path": "tests/unit/test_vault_context.py",
+      "line": 225,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_vault_context.py#L225"
+    },
+    {
+      "path": "tests/unit/test_vault_context.py",
+      "line": 195,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/tests/unit/test_vault_context.py#L195"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "line": 63,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/.github/workflows/test.yml#L63"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "line": 69,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/.github/workflows/test.yml#L69"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "line": 56,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py#L56"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "line": 494,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py#L494"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "line": 322,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py#L322"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "line": 327,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py#L327"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "line": 382,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py#L382"
+    },
+    {
+      "path": "src/geistfabrik/schema.py",
+      "line": 300,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/schema.py#L300"
+    },
+    {
+      "path": "src/geistfabrik/vault.py",
+      "line": 78,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/src/geistfabrik/vault.py#L78"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "line": 996,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/CHANGELOG.md#L996"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "line": 999,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/CHANGELOG.md#L999"
+    },
+    {
+      "path": "CLAUDE.md",
+      "line": 725,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/CLAUDE.md#L725"
+    },
+    {
+      "path": "CLAUDE.md",
+      "line": 732,
+      "url": "https://github.com/adewale/geist_fabrik/blob/d4d90c693f83265e14cbe37060a578c31e642cae/CLAUDE.md#L732"
+    }
+  ],
+  "evidence_files": {
+    "ci-selected.txt": {
+      "bytes": 4331,
+      "sha256": "55160866f409cc2390372d77a38e61e35af3bab0975f6ab51aa31517ad87eef0"
+    },
+    "observed.json": {
+      "bytes": 5297,
+      "sha256": "5a9c86db635f7966142cca93db7b4c90b54bc557db696ac6b273ccecf05aa525"
+    },
+    "replay.py": {
+      "bytes": 5649,
+      "sha256": "2537ff5e0d68b9378b155737c4e91d1036431452dc594c6e16576953d7885bcc"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 101,
+      "title": "Bump astral-sh/setup-uv from 10.1.0 to 10.3.3 in the github-actions group",
+      "url": "https://github.com/adewale/geist_fabrik/pull/101",
+      "head": "7ba6a2b19180e46208065749ceb35e2bf36672f9",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/scheduled-tiers.yml",
+        ".github/workflows/test.yml"
+      ],
+      "paths_sha256": "0155e1dbaa889358049fbbe6e8cf8695da5ffd3dd75a7117f4cccbc93f41b5dd",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 96,
+      "title": "feat: automatic local topics and derived note tags",
+      "url": "https://github.com/adewale/geist_fabrik/pull/96",
+      "head": "529c1271ee3d5209113f53fc69e4d62b844f3cde",
+      "head_verified": true,
+      "changed_files": 78,
+      "recorded_paths": 78,
+      "paths": [
+        ".gitattributes",
+        ".github/workflows/scheduled-tiers.yml",
+        ".github/workflows/test.yml",
+        ".github/workflows/topic-corpora.yml",
+        ".github/workflows/topic-validation.yml",
+        "CHANGELOG.md",
+        "CLAUDE.md",
+        "README.md",
+        "STATUS.md",
+        "benchmarks/archives/topics/README.md",
+        "benchmarks/archives/topics/all-snapshots.archive.json",
+        "benchmarks/archives/topics/baseline.archive.json",
+        "benchmarks/archives/topics/calibration-0530.archive.json",
+        "benchmarks/archives/topics/calibration-selected.archive.json",
+        "benchmarks/archives/topics/corpus-selected.archive.json",
+        "benchmarks/archives/topics/final.archive.json",
+        "benchmarks/archives/topics/fresh-annotations.archive.json",
+        "benchmarks/archives/topics/grammar-repair-review.archive.json",
+        "benchmarks/archives/topics/initial-review.archive.json",
+        "benchmarks/archives/topics/pre-policy-current.archive.json",
+        "benchmarks/archives/topics/property-mask-probe.archive.json",
+        "benchmarks/archives/topics/quality-repair-probe.archive.json",
+        "benchmarks/corpora/topic_boilerplate_controls.json",
+        "benchmarks/corpora/topic_corpora.json",
+        "benchmarks/corpora/topic_fresh_gold.json",
+        "benchmarks/corpora/topic_fresh_selection.json",
+        "benchmarks/corpora/topic_lyt_proxy_gold.json",
+        "benchmarks/corpora/topic_narrative_proxy_gold.json",
+        "benchmarks/corpora/topic_policy_experiment.json",
+        "benchmarks/results/topics/current.json",
+        "docs/TOPICS.md",
+        "docs/TOPICS_ADVERSARIAL_AUDIT.md",
+        "docs/TOPICS_VERIFICATION.md",
+        "docs/TOPIC_CORPUS_EVALUATION.md",
+        "docs/TOPIC_QUALITY_REPAIR.md",
+        "docs/TOPIC_QUALITY_REVIEW.md",
+        "docs/uv-best-practices-guide.md",
+        "pyproject.toml",
+        "scripts/benchmark_topic_corpora.py",
+        "scripts/benchmark_topics.py",
+        "scripts/evaluate_topics.py",
+        "scripts/installed_wheel_smoke.py",
+        "scripts/probe_topic_quality.py",
+        "scripts/test_wheel.sh",
+        "scripts/topic_evidence_archive.py",
+        "scripts/topic_legacy_grammar.py",
+        "scripts/validate.sh",
+        "specs/SPEC_STATUS.md",
+        "specs/TOPIC_EVIDENCE_SPEC.md",
+        "src/geistfabrik/cli.py",
+        "src/geistfabrik/commands/__init__.py",
+        "src/geistfabrik/commands/topics.py",
+        "src/geistfabrik/function_registry.py",
+        "src/geistfabrik/schema.py",
+        "src/geistfabrik/topic_grammar.py",
+        "src/geistfabrik/topic_selection.py",
+        "src/geistfabrik/topic_text.py",
+        "src/geistfabrik/topics.py",
+        "src/geistfabrik/vault.py",
+        "src/geistfabrik/vault_context.py",
+        "tests/fixtures/topic_gold.json",
+        "tests/fixtures/topic_real_gold.json",
+        "tests/integration/test_topics.py",
+        "tests/unit/test_dependency_validation.py",
+        "tests/unit/test_doc_links.py",
+        "tests/unit/test_topic_boundaries.py",
+        "tests/unit/test_topic_corpus_benchmark.py",
+        "tests/unit/test_topic_evaluation.py",
+        "tests/unit/test_topic_evidence_archive.py",
+        "tests/unit/test_topic_grammar.py",
+        "tests/unit/test_topic_grammar_locality.py",
+        "tests/unit/test_topic_policy_experiment.py",
+        "tests/unit/test_topic_role_explanations.py",
+        "tests/unit/test_topic_selection.py",
+        "tests/unit/test_topic_text.py",
+        "tests/unit/test_topics.py",
+        "tests/unit/test_word_burst_integration.py",
+        "uv.lock"
+      ],
+      "paths_sha256": "fb9c0fa5549f876b4d935d19f29d3f69af81ff6be11421b3f11b5c151b79e88e",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/geist_fabrik",
+    "revision": "d4d90c693f83265e14cbe37060a578c31e642cae",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:05.728527+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-26T02:24:27Z",
+        "completed_at": "2026-11-26T02:25:07Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742196111/job/139649651148",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-26T02:24:27Z",
+        "completed_at": "2026-11-26T02:24:53Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742193253/job/139649643590",
+        "app": "github-actions"
+      },
+      {
+        "name": "Slow and benchmark tests (stubbed model)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-23T16:04:34Z",
+        "completed_at": "2026-11-23T16:06:54Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45212339094/job/137824205080",
+        "app": "github-actions"
+      },
+      {
+        "name": "Real-model tests (production_model)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-23T16:04:33Z",
+        "completed_at": "2026-11-23T16:06:45Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45212339094/job/137824204692",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-19T02:24:26Z",
+        "completed_at": "2026-11-19T02:25:16Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/44444070718/job/135291798072",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-19T02:24:25Z",
+        "completed_at": "2026-11-19T02:24:52Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/44444068673/job/135291791996",
+        "app": "github-actions"
+      },
+      {
+        "name": "Slow and benchmark tests (stubbed model)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-16T13:43:37Z",
+        "completed_at": "2026-11-16T13:45:01Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43878536956/job/133337907353",
+        "app": "github-actions"
+      },
+      {
+        "name": "Real-model tests (production_model)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-16T13:43:37Z",
+        "completed_at": "2026-11-16T13:44:51Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43878536956/job/133337906957",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-12T02:24:36Z",
+        "completed_at": "2026-11-12T02:25:15Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43141195006/job/130928323070",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-12T02:24:34Z",
+        "completed_at": "2026-11-12T02:25:04Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43141191533/job/130928312699",
+        "app": "github-actions"
+      },
+      {
+        "name": "Slow and benchmark tests (stubbed model)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-09T13:57:59Z",
+        "completed_at": "2026-11-09T13:59:02Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42630108176/job/129203909488",
+        "app": "github-actions"
+      },
+      {
+        "name": "Real-model tests (production_model)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-09T13:57:59Z",
+        "completed_at": "2026-11-09T13:59:46Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42630108176/job/129203909079",
+        "app": "github-actions"
+      },
+      {
+        "name": "release",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:55:57Z",
+        "completed_at": "2026-11-05T13:55:57Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062/job/127288588898",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:40:11Z",
+        "completed_at": "2026-11-05T13:41:04Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037423315/job/127279086331",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:39:28Z",
+        "completed_at": "2026-11-05T13:40:16Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037421823/job/127279081444",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "queued",
+        "conclusion": null,
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:37:30Z",
+        "completed_at": null,
+        "html_url": "https://github.com/adewale/geist_fabrik/runs/127279049611",
+        "app": "dependabot"
+      },
+      {
+        "name": "package-smoke (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:51:31Z",
+        "completed_at": "2026-11-05T13:53:40Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062/job/127279042380",
+        "app": "github-actions"
+      },
+      {
+        "name": "test (macos-latest, 3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:37:37Z",
+        "completed_at": "2026-11-05T13:44:42Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062/job/127279042308",
+        "app": "github-actions"
+      },
+      {
+        "name": "test (ubuntu-latest, 3.12)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:48:53Z",
+        "completed_at": "2026-11-05T13:55:57Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062/job/127279042223",
+        "app": "github-actions"
+      },
+      {
+        "name": "test (ubuntu-latest, 3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:44:24Z",
+        "completed_at": "2026-11-05T13:52:14Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062/job/127279042139",
+        "app": "github-actions"
+      },
+      {
+        "name": "package-smoke (3.12)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:49:37Z",
+        "completed_at": "2026-11-05T13:52:39Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062/job/127279042127",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "started_at": "2026-11-05T13:42:25Z",
+        "completed_at": "2026-11-05T13:42:39Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412114/job/127279041200",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45742196111,
+        "name": "github_actions in / for astral-sh/setup-uv - Update #1731587125",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:24Z",
+        "updated_at": "2026-11-26T02:25:07Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742196111"
+      },
+      {
+        "id": 45742193253,
+        "name": "github_actions in /. - Update #1731587050",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:22Z",
+        "updated_at": "2026-11-26T02:24:53Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742193253"
+      },
+      {
+        "id": 45212339094,
+        "name": "Scheduled tiers",
+        "event": "schedule",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T16:04:31Z",
+        "updated_at": "2026-11-23T16:06:55Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45212339094"
+      },
+      {
+        "id": 44444070718,
+        "name": "github_actions in / for astral-sh/setup-uv - Update #1715589412",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:22Z",
+        "updated_at": "2026-11-19T02:25:16Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/44444070718"
+      },
+      {
+        "id": 44444068673,
+        "name": "github_actions in /. - Update #1715589336",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:21Z",
+        "updated_at": "2026-11-19T02:24:53Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/44444068673"
+      },
+      {
+        "id": 43878536956,
+        "name": "Scheduled tiers",
+        "event": "schedule",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T13:43:34Z",
+        "updated_at": "2026-11-16T13:45:01Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43878536956"
+      },
+      {
+        "id": 43141195006,
+        "name": "github_actions in / for astral-sh/setup-uv - Update #1697278522",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:32Z",
+        "updated_at": "2026-11-12T02:25:15Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43141195006"
+      },
+      {
+        "id": 43141191533,
+        "name": "github_actions in /. - Update #1697278432",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:30Z",
+        "updated_at": "2026-11-12T02:25:04Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43141191533"
+      },
+      {
+        "id": 42630108176,
+        "name": "Scheduled tiers",
+        "event": "schedule",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T13:57:57Z",
+        "updated_at": "2026-11-09T13:59:46Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42630108176"
+      },
+      {
+        "id": 42037421823,
+        "name": "github_actions in /. - Update #1683219778",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:33Z",
+        "updated_at": "2026-11-05T13:40:16Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037421823"
+      },
+      {
+        "id": 42037423315,
+        "name": "github_actions in /. - Update #1683219807",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:33Z",
+        "updated_at": "2026-11-05T13:41:05Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037423315"
+      },
+      {
+        "id": 42037412114,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:29Z",
+        "updated_at": "2026-11-05T13:42:40Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412114"
+      },
+      {
+        "id": 42037412062,
+        "name": "Test",
+        "event": "push",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:28Z",
+        "updated_at": "2026-11-05T13:55:58Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412062"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45742196111,
+        "name": "github_actions in / for astral-sh/setup-uv - Update #1731587125",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:24Z",
+        "updated_at": "2026-11-26T02:25:07Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742196111"
+      },
+      {
+        "id": 45742193253,
+        "name": "github_actions in /. - Update #1731587050",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:22Z",
+        "updated_at": "2026-11-26T02:24:53Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742193253"
+      },
+      {
+        "id": 45212339094,
+        "name": "Scheduled tiers",
+        "event": "schedule",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T16:04:31Z",
+        "updated_at": "2026-11-23T16:06:55Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45212339094"
+      },
+      {
+        "id": 44444070718,
+        "name": "github_actions in / for astral-sh/setup-uv - Update #1715589412",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:22Z",
+        "updated_at": "2026-11-19T02:25:16Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/44444070718"
+      },
+      {
+        "id": 44444068673,
+        "name": "github_actions in /. - Update #1715589336",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:21Z",
+        "updated_at": "2026-11-19T02:24:53Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/44444068673"
+      },
+      {
+        "id": 43878536956,
+        "name": "Scheduled tiers",
+        "event": "schedule",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T13:43:34Z",
+        "updated_at": "2026-11-16T13:45:01Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43878536956"
+      },
+      {
+        "id": 43141195006,
+        "name": "github_actions in / for astral-sh/setup-uv - Update #1697278522",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:32Z",
+        "updated_at": "2026-11-12T02:25:15Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43141195006"
+      },
+      {
+        "id": 43141191533,
+        "name": "github_actions in /. - Update #1697278432",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:30Z",
+        "updated_at": "2026-11-12T02:25:04Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/43141191533"
+      },
+      {
+        "id": 42630108176,
+        "name": "Scheduled tiers",
+        "event": "schedule",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T13:57:57Z",
+        "updated_at": "2026-11-09T13:59:46Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42630108176"
+      },
+      {
+        "id": 42037421823,
+        "name": "github_actions in /. - Update #1683219778",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:33Z",
+        "updated_at": "2026-11-05T13:40:16Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037421823"
+      },
+      {
+        "id": 42037423315,
+        "name": "github_actions in /. - Update #1683219807",
+        "event": "dynamic",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:33Z",
+        "updated_at": "2026-11-05T13:41:05Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037423315"
+      },
+      {
+        "id": 42037412114,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:29Z",
+        "updated_at": "2026-11-05T13:42:40Z",
+        "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/42037412114"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45742196111,
+        "workflow": "github_actions in / for astral-sh/setup-uv - Update #1731587125",
+        "sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T02:24:27Z",
+            "completed_at": "2026-11-26T02:25:07Z",
+            "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742196111/job/139649651148"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45742193253,
+        "workflow": "github_actions in /. - Update #1731587050",
+        "sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T02:24:27Z",
+            "completed_at": "2026-11-26T02:24:53Z",
+            "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45742193253/job/139649643590"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45212339094,
+        "workflow": "Scheduled tiers",
+        "sha": "d4d90c693f83265e14cbe37060a578c31e642cae",
+        "jobs": [
+          {
+            "name": "Real-model tests (production_model)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-23T16:04:33Z",
+            "completed_at": "2026-11-23T16:06:45Z",
+            "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45212339094/job/137824204692"
+          },
+          {
+            "name": "Slow and benchmark tests (stubbed model)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-23T16:04:34Z",
+            "completed_at": "2026-11-23T16:06:54Z",
+            "html_url": "https://github.com/adewale/geist_fabrik/actions/runs/45212339094/job/137824205080"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 42,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 19,
+        "title": "fix: Resolve wiki-link targets to notes and fix double-bracketing in …",
+        "url": "https://github.com/adewale/geist_fabrik/pull/19",
+        "shared_paths": [
+          "tests/unit/test_vault_context.py"
+        ]
+      },
+      {
+        "number": 39,
+        "title": "Claude/implement tracery vault spec 011 cu sk6 jtin pp6j83fmk ja k",
+        "url": "https://github.com/adewale/geist_fabrik/pull/39",
+        "shared_paths": [
+          "tests/unit/test_vault_context.py"
+        ]
+      },
+      {
+        "number": 53,
+        "title": "feat: Performance optimizations, helper functions, and comprehensive testing",
+        "url": "https://github.com/adewale/geist_fabrik/pull/53",
+        "shared_paths": [
+          "tests/unit/test_sqlite_persistence.py"
+        ]
+      },
+      {
+        "number": 86,
+        "title": "Stabilize periodic SIGALRM cancellation test",
+        "url": "https://github.com/adewale/geist_fabrik/pull/86",
+        "shared_paths": [
+          "tests/unit/test_correctness_security.py"
+        ]
+      },
+      {
+        "number": 97,
+        "title": "Detect rising and declining vocabulary; reuse similarity state",
+        "url": "https://github.com/adewale/geist_fabrik/pull/97",
+        "shared_paths": [
+          "tests/unit/test_correctness_security.py"
+        ]
+      }
+    ]
+  }
+}

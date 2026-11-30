@@ -1,0 +1,820 @@
+{
+  "repository": "adewale/guardrails-skill",
+  "revision": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The published package names a readable skill document. A one-letter typo in that filename still passes the packaging checker and all seven of its tests. The existing check correctly reports a missing SKILL.md when the actual document is removed.",
+  "scope": "The frozen tree contains 37 tracked files, four Python test modules and three GitHub workflows. The sample follows package.json skill.entry, the four files under the installable skill directory, the install-boundary command and its seven tests. The observations concern the local package declaration and checker.",
+  "read": [
+    "CLAUDE.md",
+    "README.md",
+    "package.json",
+    ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
+    "skills.sh.json",
+    "scripts/check_plugin.py",
+    "tests/test_plugin_manifest.py",
+    ".github/workflows/install-boundary.yml",
+    ".github/workflows/ruff.yml",
+    ".github/workflows/action-pinning.yml",
+    "scripts/check_install_boundary.py",
+    "scripts/check_skill_budget.py",
+    "tests/test_install_boundary.py",
+    "skills/guardrails/SKILL.md",
+    "skills/guardrails/references/language-defaults.md",
+    "skills/guardrails/references/tool-building.md",
+    "skills/guardrails/assets/notation-templates/reproduction-script.sh"
+  ],
+  "tiers": [
+    {
+      "name": "Installable skill packaging",
+      "entry": "python3 scripts/check_install_boundary.py on every pull request and push to main, in .github/workflows/install-boundary.yml:22.",
+      "receipt": "GitHub recorded install-boundary job 127279368674 in push run 42037507490 as successful on the frozen SHA on 2026-11-05. The local Python 3.12.14 checker on the pinned packaging inputs exited 0 and reported skills/guardrails."
+    },
+    {
+      "name": "Packaging regression tests",
+      "entry": "CI uses python3 -m unittest discover -s tests -v at .github/workflows/install-boundary.yml:33. Local selection was python3 -B -m unittest discover -s tests -p test_install_boundary.py -v.",
+      "receipt": "The same exact-SHA job succeeded. Local discovery ran all seven tests from tests/test_install_boundary.py on both the clean package and the package with the filename typo. Both runs exited 0."
+    }
+  ],
+  "findings": [
+    {
+      "id": "guardrails-skill-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "A typo in the declared skill filename passes the packaging checks",
+      "contract": "The file named by package.json skill.entry must be readable in the distributed skill directory.",
+      "provenance": "CLAUDE.md:17 identifies package.json as installer metadata and explicitly calls out the skill entry. README.md:87 names SKILL.md as the document the agent reads. The shipped package.json:21 points to that file.",
+      "evidence": "scripts/check_install_boundary.py:40 discards the declared filename and keeps its parent. The next check looks for a fixed SKILL.md at scripts/check_install_boundary.py:85. Changing only the metadata basename from SKILL.md to SKILLS.md made a direct read of the declared file raise FileNotFoundError. The native checker still printed that skills/guardrails was clean, and all seven focused tests passed. tests/test_install_boundary.py:84 removes the actual document, which exercises a different failure. An equivalent ./ prefix opened the original Git blob and passed.",
+      "decision": "Check the declared file before using its parent for the existing directory scan. Add a focused case that leaves SKILL.md present and verifies that a missing named entry exits nonzero with its path. Accept path spellings that resolve to the same file.",
+      "history": "related mechanism. November 23 PR #10 added declaration-based directory scanning. PR #14 supplied the missing-file and packaging controls incorporated into merged PR #13. The November 26 retained_good_tests section covers missing SKILL.md and clean packaging. Its findings guardrails-skill-01 through -04 and the November 29 round-three grading sections concern other contracts. The earlier packaging controls remove a file or directory, while this specimen changes only the declared filename."
+    },
+    {
+      "id": "guardrails-skill-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The existing test names the missing document",
+      "contract": "A skill directory without SKILL.md must fail validation with a diagnostic identifying the missing document.",
+      "provenance": "README.md:87 identifies the installed document. tests/test_install_boundary.py:36 checks both exit status and diagnostic text, and tests/test_install_boundary.py:84 removes the canonical file while leaving its directory in place.",
+      "evidence": "On the untouched package, the native checker exited 0 and the entry opened Git blob caf8435a408a3bb2f520f88ad7343b663fac905d. Removing that document in a separate copy made the checker exit 1 and print 'FAIL: skills/guardrails: missing SKILL.md'. The existing seven-test module passed on the clean control.",
+      "decision": "Retain test_missing_skill_md_fails and its process-level diagnostic check. It covers an incomplete shipped directory independently of a typo in installer metadata.",
+      "history": "no finding. November 23 PR #14 added this packaging test, which merged in PR #13. November 26 retained_good_tests also retained these real-process checks."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 -B evidence/public/guardrails-skill/package_entry_replay.py sources/guardrails-skill, case pinned. In the isolated copy it runs python3 -B scripts/check_install_boundary.py and python3 -B -m unittest discover -s tests -p test_install_boundary.py -v.",
+      "result": "The declared path opened blob caf8435a408a3bb2f520f88ad7343b663fac905d. The checker exited 0 and named skills/guardrails. The module ran seven tests and exited 0.",
+      "evidence": "package_entry_receipt.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "The same package_entry_replay.py command, case filename-typo. Only package.json skill.entry changes to skills/guardrails/SKILLS.md. Both native commands run in this copy.",
+      "result": "Reading the declared path raised FileNotFoundError. The checker exited 0 and printed 'OK: installable skill boundary is clean: skills/guardrails'. The focused module ran seven tests and exited 0.",
+      "evidence": "package_entry_receipt.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "The same package_entry_replay.py command, case equivalent-dot-path. Prefix the entry with ./ and run python3 -B scripts/check_install_boundary.py.",
+      "result": "The declared path opened the same Git blob as the clean control. The checker exited 0 and reported the same directory.",
+      "evidence": "package_entry_receipt.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "The same package_entry_replay.py command, case missing-canonical-document. Remove the actual SKILL.md in an independent scratch copy and run python3 -B scripts/check_install_boundary.py.",
+      "result": "The checker exited 1 and named the missing document in stderr: 'FAIL: skills/guardrails: missing SKILL.md'.",
+      "evidence": "package_entry_receipt.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The publisher writes the entry path in package.json:21. scripts/check_install_boundary.py:38 can resolve and check that exact file once, then derive the directory from the validated path. Keep the independent directory checks for the prescribed SKILL.md and for unrelated repository material, including directories declared by Pi or a marketplace.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Validate the exact skill entry declared in package.json",
+      "rationale": "Extend the current checker and its subprocess tests. A reader should be able to open the declared document. A stale basename should fail with the path, an equivalent ./ prefix should pass, and a missing canonical document should keep its own diagnostic.",
+      "overlap": "The two frozen open PR heads and complete file lists were verified. #18 updates GitHub Actions versions in install-boundary.yml and ruff.yml. #15 changes the Ruff workflow triggers. Neither changes package discovery or the checker tests."
+    }
+  ],
+  "limitations": [
+    "The local replay executed the packaging module and checker. Installer clients, plugin registration, live agents, and the eval harness were outside this sample. Actual installer handling of a stale skill.entry was unmeasured."
+  ],
+  "tool_feedback": "For a manifest file pointer, opening the exact declared file adds an independent expected result to a native directory check. Leaving the canonical sibling in place distinguished stale metadata from a missing package document.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 51,
+    "task": "r51_guardrails_skill",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "b564db63ccf7a92037e86fd9afb2d50fef807344",
+      "lines": 54,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/CLAUDE.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "2c1ee29f9b25e358dacb794c1adebe5ec73d3a2c",
+      "lines": 192,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "a13fcdf3f1355142578b8b8c19797be7c19c3ee4",
+      "lines": 35,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/package.json"
+    },
+    {
+      "path": ".claude-plugin/plugin.json",
+      "blob_sha": "175f53ccbf1d4a2e1ad146b7a753de29fe03138a",
+      "lines": 12,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.claude-plugin/plugin.json"
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "blob_sha": "82eec06653567cb8e54af8b379e268a5c3f9dbd5",
+      "lines": 21,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.claude-plugin/marketplace.json"
+    },
+    {
+      "path": "skills.sh.json",
+      "blob_sha": "6fee5b973e3bf53120a17273feb01656f3f6ac94",
+      "lines": 11,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/skills.sh.json"
+    },
+    {
+      "path": "scripts/check_plugin.py",
+      "blob_sha": "5579b74b54db228c7edd47b77fbad3501d2a72ed",
+      "lines": 108,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/scripts/check_plugin.py"
+    },
+    {
+      "path": "tests/test_plugin_manifest.py",
+      "blob_sha": "97c1b542a031d986704c0dab262394d4ef76f7ff",
+      "lines": 34,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/tests/test_plugin_manifest.py"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "blob_sha": "be8d2b7b46bdddd96e9378c3cee2917083a50db1",
+      "lines": 33,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.github/workflows/install-boundary.yml"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "blob_sha": "0528404cdd082c0e8608d6c761e52b51e941cd64",
+      "lines": 21,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.github/workflows/ruff.yml"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "blob_sha": "901e676db0b45e53355a664b6e50999ab6309ee2",
+      "lines": 105,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/scripts/check_install_boundary.py"
+    },
+    {
+      "path": "scripts/check_skill_budget.py",
+      "blob_sha": "68b810c41e24313216e505fc40056ab49e12e02f",
+      "lines": 44,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/scripts/check_skill_budget.py"
+    },
+    {
+      "path": "tests/test_install_boundary.py",
+      "blob_sha": "bac7f1dcfcc41fa3d2a0bb09f68dca1e160c4b2d",
+      "lines": 90,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/tests/test_install_boundary.py"
+    },
+    {
+      "path": "skills/guardrails/SKILL.md",
+      "blob_sha": "caf8435a408a3bb2f520f88ad7343b663fac905d",
+      "lines": 260,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/skills/guardrails/SKILL.md"
+    },
+    {
+      "path": "skills/guardrails/references/language-defaults.md",
+      "blob_sha": "eb871ac1385381bb6ae0c13739081fcdf4471aef",
+      "lines": 55,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/skills/guardrails/references/language-defaults.md"
+    },
+    {
+      "path": "skills/guardrails/references/tool-building.md",
+      "blob_sha": "aaa12b5d46039a5fb137a524d30a57e58e56f11e",
+      "lines": 264,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/skills/guardrails/references/tool-building.md"
+    },
+    {
+      "path": "skills/guardrails/assets/notation-templates/reproduction-script.sh",
+      "blob_sha": "58be40e31ed53f43690021cf126a9d777f852a1a",
+      "lines": 35,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/skills/guardrails/assets/notation-templates/reproduction-script.sh"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 22,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.github/workflows/install-boundary.yml#L22"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 33,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/.github/workflows/install-boundary.yml#L33"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "line": 40,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/scripts/check_install_boundary.py#L40"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "line": 85,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/scripts/check_install_boundary.py#L85"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "line": 38,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/scripts/check_install_boundary.py#L38"
+    },
+    {
+      "path": "tests/test_install_boundary.py",
+      "line": 84,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/tests/test_install_boundary.py#L84"
+    },
+    {
+      "path": "tests/test_install_boundary.py",
+      "line": 36,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/tests/test_install_boundary.py#L36"
+    },
+    {
+      "path": "package.json",
+      "line": 21,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/package.json#L21"
+    },
+    {
+      "path": "CLAUDE.md",
+      "line": 17,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/CLAUDE.md#L17"
+    },
+    {
+      "path": "README.md",
+      "line": 87,
+      "url": "https://github.com/adewale/guardrails-skill/blob/c540848c1c7a48543224b7d3a8a8826db79a715c/README.md#L87"
+    }
+  ],
+  "evidence_files": {
+    "package_entry_receipt.json": {
+      "bytes": 4450,
+      "sha256": "3495e33f224ac44b3909f7f0e915f63e4098e50665db12409d68f1cf2d3ebde5"
+    },
+    "package_entry_replay.py": {
+      "bytes": 2937,
+      "sha256": "5f3c9d5c16bfef5af96538c63e8c01144c77f06627c73649679e2edb4500d8e1"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 18,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/guardrails-skill/pull/18",
+      "head": "b1e59118ac1adeaa40524e620780c555c3ade0c1",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "b60ea91742102ccb01a52a02124471e5ab7942a198176c6a72e4c5a05b4579ac",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 15,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/guardrails-skill/pull/15",
+      "head": "0715281d85463b41d12919a0c2a34c212e63523c",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/guardrails-skill",
+    "revision": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:09.021765+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-26T02:14:24Z",
+        "completed_at": "2026-11-26T02:15:05Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741068291/job/139645918617",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-26T02:14:22Z",
+        "completed_at": "2026-11-26T02:14:50Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741064624/job/139645906436",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-19T02:14:20Z",
+        "completed_at": "2026-11-19T02:14:54Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442818316/job/135287608240",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-19T02:14:18Z",
+        "completed_at": "2026-11-19T02:14:53Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442814945/job/135287597116",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-12T02:14:30Z",
+        "completed_at": "2026-11-12T02:14:59Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/43140006373/job/130924430486",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-12T02:14:29Z",
+        "completed_at": "2026-11-12T02:14:48Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/43140003762/job/130924423111",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-05T13:46:03Z",
+        "completed_at": "2026-11-05T13:46:23Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037526502/job/127279441681",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-05T13:41:38Z",
+        "completed_at": "2026-11-05T13:42:21Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037518953/job/127279413919",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-05T13:38:10Z",
+        "completed_at": "2026-11-05T13:38:12Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/runs/127279381376",
+        "app": "dependabot"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-05T13:44:01Z",
+        "completed_at": "2026-11-05T13:44:11Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507805/job/127279370325",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-05T13:43:19Z",
+        "completed_at": "2026-11-05T13:43:29Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507691/job/127279368994",
+        "app": "github-actions"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "started_at": "2026-11-05T13:41:43Z",
+        "completed_at": "2026-11-05T13:41:56Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507490/job/127279368674",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45741068291,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1731574753",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:14:20Z",
+        "updated_at": "2026-11-26T02:15:05Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741068291"
+      },
+      {
+        "id": 45741064624,
+        "name": "github_actions in /. - Update #1731574686",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:14:18Z",
+        "updated_at": "2026-11-26T02:14:51Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741064624"
+      },
+      {
+        "id": 44442818316,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1715576986",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:14:16Z",
+        "updated_at": "2026-11-19T02:14:55Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442818316"
+      },
+      {
+        "id": 44442814945,
+        "name": "github_actions in /. - Update #1715576900",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:14:15Z",
+        "updated_at": "2026-11-19T02:14:54Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442814945"
+      },
+      {
+        "id": 43140006373,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1697263140",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:14:27Z",
+        "updated_at": "2026-11-12T02:15:00Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/43140006373"
+      },
+      {
+        "id": 43140003762,
+        "name": "github_actions in /. - Update #1697263057",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:14:26Z",
+        "updated_at": "2026-11-12T02:14:49Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/43140003762"
+      },
+      {
+        "id": 42037526502,
+        "name": "github_actions in /. - Update #1683220516",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:16Z",
+        "updated_at": "2026-11-05T13:46:24Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037526502"
+      },
+      {
+        "id": 42037518953,
+        "name": "github_actions in /. - Update #1683220465",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:12Z",
+        "updated_at": "2026-11-05T13:42:22Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037518953"
+      },
+      {
+        "id": 42037507490,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:08Z",
+        "updated_at": "2026-11-05T13:41:56Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507490"
+      },
+      {
+        "id": 42037507691,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:08Z",
+        "updated_at": "2026-11-05T13:43:29Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507691"
+      },
+      {
+        "id": 42037507805,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:08Z",
+        "updated_at": "2026-11-05T13:44:12Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507805"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45741068291,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1731574753",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:14:20Z",
+        "updated_at": "2026-11-26T02:15:05Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741068291"
+      },
+      {
+        "id": 45741064624,
+        "name": "github_actions in /. - Update #1731574686",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:14:18Z",
+        "updated_at": "2026-11-26T02:14:51Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741064624"
+      },
+      {
+        "id": 44442818316,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1715576986",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:14:16Z",
+        "updated_at": "2026-11-19T02:14:55Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442818316"
+      },
+      {
+        "id": 44442814945,
+        "name": "github_actions in /. - Update #1715576900",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:14:15Z",
+        "updated_at": "2026-11-19T02:14:54Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442814945"
+      },
+      {
+        "id": 43140006373,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1697263140",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:14:27Z",
+        "updated_at": "2026-11-12T02:15:00Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/43140006373"
+      },
+      {
+        "id": 43140003762,
+        "name": "github_actions in /. - Update #1697263057",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:14:26Z",
+        "updated_at": "2026-11-12T02:14:49Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/43140003762"
+      },
+      {
+        "id": 42037526502,
+        "name": "github_actions in /. - Update #1683220516",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:16Z",
+        "updated_at": "2026-11-05T13:46:24Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037526502"
+      },
+      {
+        "id": 42037518953,
+        "name": "github_actions in /. - Update #1683220465",
+        "event": "dynamic",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:12Z",
+        "updated_at": "2026-11-05T13:42:22Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037518953"
+      },
+      {
+        "id": 42037507490,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:08Z",
+        "updated_at": "2026-11-05T13:41:56Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507490"
+      },
+      {
+        "id": 42037507691,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:08Z",
+        "updated_at": "2026-11-05T13:43:29Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507691"
+      },
+      {
+        "id": 42037507805,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:08Z",
+        "updated_at": "2026-11-05T13:44:12Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/42037507805"
+      },
+      {
+        "id": 41531112938,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "c40523146cf16a3511696e1f605fc4ee51aaa609",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:44:36Z",
+        "updated_at": "2026-11-02T21:44:49Z",
+        "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/41531112938"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45741068291,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1731574753",
+        "sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T02:14:24Z",
+            "completed_at": "2026-11-26T02:15:05Z",
+            "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741068291/job/139645918617"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45741064624,
+        "workflow": "github_actions in /. - Update #1731574686",
+        "sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T02:14:22Z",
+            "completed_at": "2026-11-26T02:14:50Z",
+            "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/45741064624/job/139645906436"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44442818316,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1715576986",
+        "sha": "c540848c1c7a48543224b7d3a8a8826db79a715c",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T02:14:20Z",
+            "completed_at": "2026-11-19T02:14:54Z",
+            "html_url": "https://github.com/adewale/guardrails-skill/actions/runs/44442818316/job/135287608240"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 6,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 10,
+        "title": "Add install boundary CI and tighten install docs",
+        "url": "https://github.com/adewale/guardrails-skill/pull/10",
+        "shared_paths": [
+          "scripts/check_install_boundary.py"
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Register the plugin hooks, gate the eval manifest, fix the round-3 oracle, and add the first unit tests",
+        "url": "https://github.com/adewale/guardrails-skill/pull/13",
+        "shared_paths": [
+          "tests/test_install_boundary.py"
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Test audit: fix the round-3 eval oracle passing ALLOW, add oracle and install-boundary tests",
+        "url": "https://github.com/adewale/guardrails-skill/pull/14",
+        "shared_paths": [
+          "tests/test_install_boundary.py"
+        ]
+      }
+    ]
+  }
+}

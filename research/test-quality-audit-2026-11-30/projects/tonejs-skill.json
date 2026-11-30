@@ -1,0 +1,924 @@
+{
+  "repository": "adewale/tonejs-skill",
+  "revision": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "All 15 shipped probes passed on the locked Tone.js release in Chromium. Two local controls exposed faults in the tools that consume measurements. The weekly workflow discarded actual checker failures at its logging pipes. The consumer render CLI accepted a sample at +0.00212032 dBFS because it used the rounded display value to decide whether the signal clipped.",
+  "scope": "The 21-blob tree contains one registry of 15 browser probes, a documentation checker, a consumer audio-render diagnostic and two workflows. I traced both compatibility commands from the workflow to their exits, sampled the tempo assertion, and exercised the render CLI’s full-scale threshold. Documentation lookup, the interactive probe page, device behavior and the separate action-pinning rule were outside the local trials.",
+  "read": [
+    ".github/workflows/action-pinning.yml",
+    ".github/workflows/check-tone-docs.yml",
+    "CONTRIBUTING.md",
+    "README.md",
+    "package-lock.json",
+    "package.json",
+    "skills/tonejs/SKILL.md",
+    "skills/tonejs/references/sources.md",
+    "skills/tonejs/references/testing.md",
+    "skills/tonejs/references/timing.md",
+    "skills/tonejs/scripts/browser.mjs",
+    "skills/tonejs/scripts/probes.html",
+    "skills/tonejs/scripts/probes.js",
+    "skills/tonejs/scripts/render-check.mjs",
+    "skills/tonejs/scripts/run-probes.mjs",
+    "tools/check-skill.mjs"
+  ],
+  "tiers": [
+    {
+      "name": "Release documentation and behavior probes",
+      "entry": "The weekly, manual and path-filtered PR workflow runs check-skill.mjs --version <v> --sources and run-probes.mjs for npm latest and next. npm test runs the two tools directly. See .github/workflows/check-tone-docs.yml:8, .github/workflows/check-tone-docs.yml:44 and package.json:15.",
+      "receipt": "The most recent main compatibility run in the frozen records was scheduled run 45236978711 on November 23 at this exact SHA. Jobs 137911180840 (15.1.22) and 137911181112 (15.5.73) succeeded. Both cached logs show the documentation success, /usr/bin/bash -e and 15/15. Locally, all 15 ran on 15.1.22. The offline documentation trial used a reduced fixture."
+    },
+    {
+      "name": "Consumer patch render",
+      "entry": "node skills/tonejs/scripts/render-check.mjs patch.js --duration 0.05 --channels 1 --json. This documented on-demand command runs Tone.Offline in Chromium. See skills/tonejs/references/testing.md:33 and skills/tonejs/scripts/render-check.mjs:32.",
+      "receipt": "Neither the compatibility workflow nor npm test selects this command. Ten local invocations compared the original and a diagnostic scratch repair on five input amplitudes."
+    }
+  ],
+  "findings": [
+    {
+      "id": "tonejs-skill-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "gate-selection",
+        "missed-fault"
+      ],
+      "title": "The compatibility workflow reports success for failing documentation and browser checks",
+      "contract": "A failing check must reach the step outcome so drift can be reported, link promotion withheld, and the final job failed.",
+      "provenance": "README.md:36 and skills/tonejs/references/sources.md:60 describe release handling. The workflow bases those decisions on steps.links.outcome and steps.probes.outcome at .github/workflows/check-tone-docs.yml:55, :70 and :94.",
+      "evidence": "Both step commands pipe their output to tee at .github/workflows/check-tone-docs.yml:47 and .github/workflows/check-tone-docs.yml:53. The cached hosted logs confirm bash -e. In an isolated local replay a misspelled Gain member made the actual docs checker exit 1, and repeating 120 BPM in the second tempo fixture made the actual browser runner print FAIL and exit 1. Each literal workflow pipeline printed the error and exited 0. With pipefail each exited 1. The hosted run had healthy inputs.",
+      "decision": "Preserve the producer exits across both logging pipes. Keep the split steps and their continue-on-error settings so both reports are available before the final decision. The unpiped --bump command separately rechecks the documentation.",
+      "history": "known replay — November 26 tonejs-skill-01 and November 29 “Probe execution and reporting” identify the same tee status loss. These trials exercise an assertion failure and an unresolved member. November 23 PRs #1 and #2 concern action pins."
+    },
+    {
+      "id": "tonejs-skill-02",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ],
+      "title": "Rounding dBFS before the hard limit lets a measurable overload pass",
+      "contract": "The render command exits 1 when the true peak exceeds 0 dBFS. Exactly full scale is permitted.",
+      "provenance": "skills/tonejs/references/testing.md:39 and skills/tonejs/references/testing.md:61 specify the exit rule. The single nonzero Float32 sample is exactly 1 + 1/4096 in linear units. Its amplitude alone establishes a lower bound of 20 log10(1 + 1/4096) = +0.00212032 dBFS on the true peak.",
+      "evidence": "skills/tonejs/scripts/render-check.mjs:48 starts the estimate at the sample peak. At skills/tonejs/scripts/render-check.mjs:64 the tool rounds to two decimal places, then tests the rounded truePeakDb at skills/tonejs/scripts/render-check.mjs:69. The original real render printed 0 for both peaks and exited 0. Comparing the unrounded linear peak with 1 in a scratch copy changed this sample to exit 1. Exact full scale still exited 0, and silence and a 1.25-amplitude impulse still exited 1.",
+      "decision": "Decide clipping from the unrounded measured amplitude. Keep display precision separate and include the just-over, equal and clearly-over amplitudes as CLI regressions. Preserve the independent silence, non-finite and inter-sample checks.",
+      "history": "related mechanism — November 26 tonejs-skill-02 found the same consumer command missed an inter-sample peak because it skipped an interpolation interval. This input is already above full scale at an original sample. Rounding alone hides it. November 29 covered probe state and lookup fallback. Neither November 23 PR repaired the render metric."
+    },
+    {
+      "id": "tonejs-skill-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The tempo probe distinguishes a changed tempo from an unchanged fixture",
+      "contract": "A quarter note lasts 0.5 s at 120 BPM and 1 s at 60 BPM with the transport stopped.",
+      "provenance": "skills/tonejs/references/timing.md:40 states the tempo dependency. A quarter note spans one beat, so its duration is 60 seconds divided by the BPM.",
+      "evidence": "skills/tonejs/scripts/probes.js:31 changes the real transport tempo and resolves Tone.Time('4n'). Its two literal expectations at skills/tonejs/scripts/probes.js:35 passed on the pinned release. Repeating 120 BPM produced 0.5 s for both measurements and exactly this probe failed. The CLI preserved that failure at skills/tonejs/scripts/run-probes.mjs:44.",
+      "decision": "Retain the two-tempo real-browser probe, the JSON/text runner and its direct nonzero exit. The CI repair belongs in the shell that invokes the runner.",
+      "history": "no finding — November 26 tonejs-skill-01 also retained the direct probes. November 29’s manual-page rerun concerned the delay probe’s context restoration, a different condition."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "Historical receipt for main run 45236978711, exact-SHA jobs 137911180840 and 137911181112. The excerpt records the hosted shell invocation and labels the locally injected faults separately.",
+      "result": "Both hosted jobs succeeded with valid documentation and 15/15 probes. The reported hosted observations are November 23 results.",
+      "evidence": "hosted.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From the audit root run python3 evidence/public/tonejs-skill/replay.py probes (clean-direct and clean-workflow-pipeline).",
+      "result": "Actual run-probes.mjs exited 0 directly and under bash -e with tee. All 15 probes passed in both processes on lockfile-verified Tone 15.1.22.",
+      "evidence": "probes.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/tonejs-skill/replay.py probes (tempo-fixture-fault trials).",
+      "result": "With the second tempo mistakenly set to 120, the quarter note stayed at 0.5 s. Direct exit 1, exact workflow pipe exit 0, explicit Bash pipefail exit 1. Each printed 14/15.",
+      "evidence": "probes.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/tonejs-skill/docs-gate.py (reduced local TypeDoc and Markdown corpus, offline release metadata).",
+      "result": "Gain.gain passed. The misspelling gaain produced the missing-member diagnostic and exited 1 directly, 0 through the workflow pipe and 1 with pipefail. Rewording the link label passed with pipefail.",
+      "evidence": "docs-gate.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/tonejs-skill/replay.py render (clean-slightly-over and raw-threshold-control-slightly-over).",
+      "result": "The rendered amplitude 1.000244140625 exited 0 on the original, displaying 0 dBFS. The scratch raw-amplitude decision exited 1 on the same patch.",
+      "evidence": "render.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/tonejs-skill/replay.py render (ordinary, full-scale, clearly-over and silence, original and scratch raw decision).",
+      "result": "At amplitudes 0.5 and 1.0 both commands exited 0. At 1.25 (+1.94 dBFS displayed) and silence they both exited 1.",
+      "evidence": "render.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The renderer creates each channel’s measurement and owns the exit decision. Compute the over-limit flag while the raw peak is available and reserve rounding for presentation. Keep the real audio boundary to verify what was rendered, including silence and non-finite samples. In CI, give the two producer processes authority over the outcome of their own logging steps.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve checker exit codes in the Tone.js compatibility workflow",
+      "rationale": "Enable pipefail for the two logged checker steps and keep aggregate reporting. A misspelled member or a failed tempo assertion must make its step fail while still writing the diagnostic. Valid checks must stay green.",
+      "overlap": "Open PR #2, verified at 4e5f0545897084979b3a1042111b621821fa3ef3, changes only three action references in .github/workflows/check-tone-docs.yml. Its single-file patch leaves both checker commands intact. Coordinate on that file in a separate behavior change."
+    },
+    {
+      "disposition": "create",
+      "title": "Use the unrounded peak for render-check’s full-scale verdict",
+      "rationale": "The real CLI must accept a unit-amplitude impulse and reject the same impulse increased by 1/4096. Retain the November 26 inter-sample overload control for the same checker, plus independent silence and clear-overload behavior.",
+      "overlap": "The only open PR, #2, updates three GitHub Action references. Its verified file list contains no render code or fixtures."
+    }
+  ],
+  "limitations": [
+    "Local runs used Node 24.22.3, Chromium 156.0.8078.79 and cached Playwright 1.65.1. package-lock.json:42 pins Playwright 1.63.0. The Tone archive matched the integrity entry at package-lock.json:86.",
+    "The documentation control uses a reduced TypeDoc fixture. The full upstream docs/source check and Tone 15.5.73 were observed only in saved exact-SHA hosted logs. No seeded fault ran on Actions or through issue creation or promotion.",
+    "The impulse isolates the pass/fail boundary. It supplies no general accuracy measurement for the oversampling algorithm."
+  ],
+  "tool_feedback": "Two cases that display the same 0.00 dBFS can require opposite exit codes. Checker calibration should pair an allowed value at a threshold with a representable disallowed neighbor that rounds to the same text, then inspect the public process exit.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 59,
+    "task": "r59_tonejs_skill",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": ".github/workflows/check-tone-docs.yml",
+      "blob_sha": "c641048d58e43774b3ab8049ff49e7abbdd4c0e4",
+      "lines": 96,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/check-tone-docs.yml"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "187df3a97f00cec07f96202e6c9ceb30f3ef8018",
+      "lines": 18,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/CONTRIBUTING.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "d64aaec6b596d5f9e0c3e1dfa20346f343b4d75a",
+      "lines": 40,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/README.md"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "88ad0c6e757539f5e31cc0c18d15aca7bef6fae5",
+      "lines": 102,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/package-lock.json"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "2f68e1462e51e030bc489e36833d0b0db1ecbc01",
+      "lines": 26,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/package.json"
+    },
+    {
+      "path": "skills/tonejs/SKILL.md",
+      "blob_sha": "d0aedb3d7a81423a80f729e3b1cba4a9596888b5",
+      "lines": 64,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/SKILL.md"
+    },
+    {
+      "path": "skills/tonejs/references/sources.md",
+      "blob_sha": "decde11710f36aaa663ddf3f9ff294f02284aec5",
+      "lines": 67,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/sources.md"
+    },
+    {
+      "path": "skills/tonejs/references/testing.md",
+      "blob_sha": "07d668b5104ce65140effb080be9e4833e479777",
+      "lines": 74,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/testing.md"
+    },
+    {
+      "path": "skills/tonejs/references/timing.md",
+      "blob_sha": "e8b362614db77c31382d055704aaa21549049782",
+      "lines": 58,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/timing.md"
+    },
+    {
+      "path": "skills/tonejs/scripts/browser.mjs",
+      "blob_sha": "9f5b976cca50e4304c810c4d2d515c3aa28b0822",
+      "lines": 38,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/browser.mjs"
+    },
+    {
+      "path": "skills/tonejs/scripts/probes.html",
+      "blob_sha": "94d1b35052edb8be1fd9a4467463fa1d7fb53cc4",
+      "lines": 49,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/probes.html"
+    },
+    {
+      "path": "skills/tonejs/scripts/probes.js",
+      "blob_sha": "1d4371af6ccc4cadcb5def10c39962f227b0ec5f",
+      "lines": 183,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/probes.js"
+    },
+    {
+      "path": "skills/tonejs/scripts/render-check.mjs",
+      "blob_sha": "ebc83307e5a80e927730022f3b289509e2be40b1",
+      "lines": 78,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/render-check.mjs"
+    },
+    {
+      "path": "skills/tonejs/scripts/run-probes.mjs",
+      "blob_sha": "ec1ffda66c3bbd2061e4c54a1de87a320e4366d6",
+      "lines": 46,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/run-probes.mjs"
+    },
+    {
+      "path": "tools/check-skill.mjs",
+      "blob_sha": "948e5a6916e5b3e9bdcae8b6ac68339af47860a1",
+      "lines": 230,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/tools/check-skill.mjs"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "skills/tonejs/scripts/render-check.mjs",
+      "line": 32,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/render-check.mjs#L32"
+    },
+    {
+      "path": "skills/tonejs/scripts/render-check.mjs",
+      "line": 48,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/render-check.mjs#L48"
+    },
+    {
+      "path": "skills/tonejs/scripts/render-check.mjs",
+      "line": 64,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/render-check.mjs#L64"
+    },
+    {
+      "path": "skills/tonejs/scripts/render-check.mjs",
+      "line": 69,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/render-check.mjs#L69"
+    },
+    {
+      "path": ".github/workflows/check-tone-docs.yml",
+      "line": 8,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/check-tone-docs.yml#L8"
+    },
+    {
+      "path": ".github/workflows/check-tone-docs.yml",
+      "line": 44,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/check-tone-docs.yml#L44"
+    },
+    {
+      "path": ".github/workflows/check-tone-docs.yml",
+      "line": 55,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/check-tone-docs.yml#L55"
+    },
+    {
+      "path": ".github/workflows/check-tone-docs.yml",
+      "line": 47,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/check-tone-docs.yml#L47"
+    },
+    {
+      "path": ".github/workflows/check-tone-docs.yml",
+      "line": 53,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/.github/workflows/check-tone-docs.yml#L53"
+    },
+    {
+      "path": "skills/tonejs/scripts/run-probes.mjs",
+      "line": 44,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/run-probes.mjs#L44"
+    },
+    {
+      "path": "skills/tonejs/references/sources.md",
+      "line": 60,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/sources.md#L60"
+    },
+    {
+      "path": "skills/tonejs/references/testing.md",
+      "line": 33,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/testing.md#L33"
+    },
+    {
+      "path": "skills/tonejs/references/testing.md",
+      "line": 39,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/testing.md#L39"
+    },
+    {
+      "path": "skills/tonejs/references/testing.md",
+      "line": 61,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/testing.md#L61"
+    },
+    {
+      "path": "skills/tonejs/references/timing.md",
+      "line": 40,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/references/timing.md#L40"
+    },
+    {
+      "path": "skills/tonejs/scripts/probes.js",
+      "line": 31,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/probes.js#L31"
+    },
+    {
+      "path": "skills/tonejs/scripts/probes.js",
+      "line": 35,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/skills/tonejs/scripts/probes.js#L35"
+    },
+    {
+      "path": "package.json",
+      "line": 15,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/package.json#L15"
+    },
+    {
+      "path": "README.md",
+      "line": 36,
+      "url": "https://github.com/adewale/tonejs-skill/blob/8948e799bd661eae787c0dc9c5b23e34f160081e/README.md#L36"
+    }
+  ],
+  "evidence_files": {
+    "docs-gate.json": {
+      "bytes": 2418,
+      "sha256": "a9d9d21908223729d34a071f2d5f6d1e8cbc3c01bac8ea903f384e886d30a90a"
+    },
+    "docs-gate.py": {
+      "bytes": 2902,
+      "sha256": "371c3552a0436427dde496082ef5268a160c231152e90a2e235996f84b0b8d8c"
+    },
+    "hosted.json": {
+      "bytes": 2637,
+      "sha256": "e9c290b18d7729637cfce524865c59022a2cf62e088cdf7917a9f5ff6386af0a"
+    },
+    "probes.json": {
+      "bytes": 9407,
+      "sha256": "d962c0b8b649e61f50ec2b331a7d9f3ab474f8b6441851da7315e372309f2114"
+    },
+    "render.json": {
+      "bytes": 7614,
+      "sha256": "acf57599e8ab1ff2c37a38f4c8e657bbf120c437c8f808c91c9ff757890c2e70"
+    },
+    "replay.py": {
+      "bytes": 5452,
+      "sha256": "12f7f770a0e798209865d60197bb6d760a44aa49719ac771a2219b065aa60472"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 2,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/tonejs-skill/pull/2",
+      "head": "4e5f0545897084979b3a1042111b621821fa3ef3",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/check-tone-docs.yml"
+      ],
+      "paths_sha256": "eb4ebec83a4cd3e070a4db7ee6c927fbfff7977a1fc0d5489eab0c1ce69963ca",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/tonejs-skill",
+    "revision": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:24.123370+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-26T10:44:19Z",
+        "completed_at": "2026-11-26T10:44:58Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804086887/job/139854620708",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-26T10:44:16Z",
+        "completed_at": "2026-11-26T10:44:43Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804079600/job/139854598307",
+        "app": "github-actions"
+      },
+      {
+        "name": "check (next)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-23T18:18:33Z",
+        "completed_at": "2026-11-23T18:19:04Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45236978711/job/137911181112",
+        "app": "github-actions"
+      },
+      {
+        "name": "check (latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-23T18:18:33Z",
+        "completed_at": "2026-11-23T18:19:03Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45236978711/job/137911180840",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-19T10:44:26Z",
+        "completed_at": "2026-11-19T10:45:05Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/44508432661/job/135506036300",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-19T10:44:25Z",
+        "completed_at": "2026-11-19T10:44:51Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/44508429135/job/135506027263",
+        "app": "github-actions"
+      },
+      {
+        "name": "check (next)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-16T15:54:40Z",
+        "completed_at": "2026-11-16T15:55:09Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43901566952/job/133419254578",
+        "app": "github-actions"
+      },
+      {
+        "name": "check (latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-16T15:54:40Z",
+        "completed_at": "2026-11-16T15:55:10Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43901566952/job/133419254245",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-12T10:44:15Z",
+        "completed_at": "2026-11-12T10:44:52Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43202978368/job/131130873374",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-12T10:44:14Z",
+        "completed_at": "2026-11-12T10:44:45Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43202973290/job/131130860566",
+        "app": "github-actions"
+      },
+      {
+        "name": "check (next)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-09T16:29:13Z",
+        "completed_at": "2026-11-09T16:29:46Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42655244879/job/129291891288",
+        "app": "github-actions"
+      },
+      {
+        "name": "check (latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-09T16:29:13Z",
+        "completed_at": "2026-11-09T16:29:45Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42655244879/job/129291890912",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-05T13:46:21Z",
+        "completed_at": "2026-11-05T13:46:47Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038055716/job/127281270119",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-05T13:44:43Z",
+        "completed_at": "2026-11-05T13:45:14Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038045966/job/127281236179",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-05T13:41:46Z",
+        "completed_at": "2026-11-05T13:41:47Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/runs/127281206800",
+        "app": "dependabot"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "started_at": "2026-11-05T13:45:39Z",
+        "completed_at": "2026-11-05T13:45:46Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038034719/job/127281191564",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45804086887,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1732407114",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T10:44:14Z",
+        "updated_at": "2026-11-26T10:44:58Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804086887"
+      },
+      {
+        "id": 45804079600,
+        "name": "github_actions in /. - Update #1732406987",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T10:44:12Z",
+        "updated_at": "2026-11-26T10:44:43Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804079600"
+      },
+      {
+        "id": 45236978711,
+        "name": "Check skill against Tone.js",
+        "event": "schedule",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T18:18:29Z",
+        "updated_at": "2026-11-23T18:19:04Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45236978711"
+      },
+      {
+        "id": 44508432661,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1716305298",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T10:44:23Z",
+        "updated_at": "2026-11-19T10:45:06Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/44508432661"
+      },
+      {
+        "id": 44508429135,
+        "name": "github_actions in /. - Update #1716305153",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T10:44:21Z",
+        "updated_at": "2026-11-19T10:44:51Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/44508429135"
+      },
+      {
+        "id": 43901566952,
+        "name": "Check skill against Tone.js",
+        "event": "schedule",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T15:54:38Z",
+        "updated_at": "2026-11-16T15:55:11Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43901566952"
+      },
+      {
+        "id": 43202978368,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1698148036",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T10:44:12Z",
+        "updated_at": "2026-11-12T10:44:52Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43202978368"
+      },
+      {
+        "id": 43202973290,
+        "name": "github_actions in /. - Update #1698147895",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T10:44:10Z",
+        "updated_at": "2026-11-12T10:44:45Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43202973290"
+      },
+      {
+        "id": 42655244879,
+        "name": "Check skill against Tone.js",
+        "event": "schedule",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T16:29:10Z",
+        "updated_at": "2026-11-09T16:29:46Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42655244879"
+      },
+      {
+        "id": 42038055716,
+        "name": "github_actions in /. - Update #1683224430",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:52Z",
+        "updated_at": "2026-11-05T13:46:47Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038055716"
+      },
+      {
+        "id": 42038045966,
+        "name": "github_actions in /. - Update #1683224211",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:48Z",
+        "updated_at": "2026-11-05T13:45:15Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038045966"
+      },
+      {
+        "id": 42038034719,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:44Z",
+        "updated_at": "2026-11-05T13:45:47Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038034719"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45804086887,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1732407114",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T10:44:14Z",
+        "updated_at": "2026-11-26T10:44:58Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804086887"
+      },
+      {
+        "id": 45804079600,
+        "name": "github_actions in /. - Update #1732406987",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T10:44:12Z",
+        "updated_at": "2026-11-26T10:44:43Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804079600"
+      },
+      {
+        "id": 45236978711,
+        "name": "Check skill against Tone.js",
+        "event": "schedule",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T18:18:29Z",
+        "updated_at": "2026-11-23T18:19:04Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45236978711"
+      },
+      {
+        "id": 44508432661,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1716305298",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T10:44:23Z",
+        "updated_at": "2026-11-19T10:45:06Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/44508432661"
+      },
+      {
+        "id": 44508429135,
+        "name": "github_actions in /. - Update #1716305153",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T10:44:21Z",
+        "updated_at": "2026-11-19T10:44:51Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/44508429135"
+      },
+      {
+        "id": 43901566952,
+        "name": "Check skill against Tone.js",
+        "event": "schedule",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T15:54:38Z",
+        "updated_at": "2026-11-16T15:55:11Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43901566952"
+      },
+      {
+        "id": 43202978368,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1698148036",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T10:44:12Z",
+        "updated_at": "2026-11-12T10:44:52Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43202978368"
+      },
+      {
+        "id": 43202973290,
+        "name": "github_actions in /. - Update #1698147895",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T10:44:10Z",
+        "updated_at": "2026-11-12T10:44:45Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/43202973290"
+      },
+      {
+        "id": 42655244879,
+        "name": "Check skill against Tone.js",
+        "event": "schedule",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T16:29:10Z",
+        "updated_at": "2026-11-09T16:29:46Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42655244879"
+      },
+      {
+        "id": 42038055716,
+        "name": "github_actions in /. - Update #1683224430",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:52Z",
+        "updated_at": "2026-11-05T13:46:47Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038055716"
+      },
+      {
+        "id": 42038045966,
+        "name": "github_actions in /. - Update #1683224211",
+        "event": "dynamic",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:48Z",
+        "updated_at": "2026-11-05T13:45:15Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038045966"
+      },
+      {
+        "id": 42038034719,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:44Z",
+        "updated_at": "2026-11-05T13:45:47Z",
+        "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/42038034719"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45804086887,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, peter-evans/create-pull-request - Update #1732407114",
+        "sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T10:44:19Z",
+            "completed_at": "2026-11-26T10:44:58Z",
+            "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804086887/job/139854620708"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45804079600,
+        "workflow": "github_actions in /. - Update #1732406987",
+        "sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T10:44:16Z",
+            "completed_at": "2026-11-26T10:44:43Z",
+            "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45804079600/job/139854598307"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45236978711,
+        "workflow": "Check skill against Tone.js",
+        "sha": "8948e799bd661eae787c0dc9c5b23e34f160081e",
+        "jobs": [
+          {
+            "name": "check (latest)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-23T18:18:33Z",
+            "completed_at": "2026-11-23T18:19:03Z",
+            "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45236978711/job/137911180840"
+          },
+          {
+            "name": "check (next)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-23T18:18:33Z",
+            "completed_at": "2026-11-23T18:19:04Z",
+            "html_url": "https://github.com/adewale/tonejs-skill/actions/runs/45236978711/job/137911181112"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

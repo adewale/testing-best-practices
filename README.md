@@ -66,6 +66,8 @@ A [frozen comparison on newly authored test gaps](research/unseen-comparison-202
 
 The subsequent [0.3.6 tooling repairs](research/tool-repairs-2026-11-30/README.md) make the persistence grader execute submitted tests and accept equivalent codecs, decode JSON/YAML recordings before inspecting their shape, and narrow the static API screen's claim. The entry now routes to detailed principles rather than loading them all. The frozen study evaluated 0.3.5; native calibration of these repairs does not establish model uplift for 0.3.6.
 
+The [November 30 project audit](research/test-quality-audit-2026-11-30/README.md) reviews bounded owners in every one of the 61 eligible public projects, with per-project findings, native evidence and a [PR queue](research/test-quality-audit-2026-11-30/QUEUE.md). It separates current product behavior, missed faults, rejected permitted changes and useful existing checks, and reconciles earlier findings and open PRs. Owner-only reports remain outside this repository.
+
 The [state and ownership follow-up](research/state-machine-audit/VERIFICATION.md) adds an explicit transition audit and optional finite state-map checker. Paired process controls verify the repaired runner's treatment of complete, rejected and unavailable evidence. The [two-year portfolio review](research/state-portfolio-audit-2026-11-29/reports/public/PORTFOLIO.md) applies this approach to bounded paths in each enrolled public repository; private reports remain outside this repository. It separates witnessed behavior, candidates and prior-audit overlaps. The [Mermaid repair packet](research/mermaid-structural-repair-2026-11-29/README.md) includes the seven-finding patch, native controls and performance limitations.
 
 ## How it works

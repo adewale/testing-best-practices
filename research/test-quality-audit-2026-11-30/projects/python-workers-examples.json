@@ -1,0 +1,1061 @@
+{
+  "repository": "adewale/python-workers-examples",
+  "revision": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The shipped FastAPI app greeted both Dominik and Ada correctly. Its pytest case stayed green when the handler always greeted Dominik and failed when valid JSON gained one space. The fork maintains this integration harness and has an exact-revision green CI job. One test-only change can address both results.",
+  "scope": "The complete tree contains 116 tracked files and 15 numbered examples. Native pytest collection selected ten cases in tests/test_examples.py. I read that module and its fixture, traced the FastAPI Worker and calibrated one case, test_03_fastapi. README.md:7 identifies Cloudflare's upstream project. The fork is active in this owner’s history: LESSONS_LEARNED.md:11 identifies its merged runtime and harness repair, and LESSONS_LEARNED.md:23 documents its request-time FastAPI import. The fork had four historical PRs and no open PRs at the freeze.",
+  "read": [
+    "README.md",
+    "LESSONS_LEARNED.md",
+    "docs/engineering-guidance.md",
+    ".github/workflows/ci.yml",
+    "pyproject.toml",
+    "tests/conftest.py",
+    "tests/test_examples.py",
+    "03-fastapi/README.md",
+    "03-fastapi/pyproject.toml",
+    "03-fastapi/wrangler.jsonc",
+    "03-fastapi/src/app.py",
+    "03-fastapi/src/worker.py"
+  ],
+  "tiers": [
+    {
+      "name": "Workers runtime integration",
+      "entry": ".github/workflows/ci.yml:5 selects main pushes and PRs to main. The test job uses Python 3.13, prepares pywrangler, runs uv run pytest -vv, then Ruff. tests/conftest.py:36 launches a local Worker with per-test storage.",
+      "receipt": "The exact-SHA test job succeeded on November 5, run 42037744291, job 127280198748. The latest cached main run was scheduled Semgrep on November 30, run 46369622450, on the same SHA. Local collection found ten cases. An unchanged offline attempt at the selected Workers case stopped at fixture setup because pywrangler was unavailable. https://github.com/adewale/python-workers-examples/actions/runs/42037744291/job/127280198748"
+    },
+    {
+      "name": "FastAPI HTTP behavior on loopback",
+      "entry": "The original pytest function and fixture ran with the pywrangler launcher replaced by Uvicorn serving the actual FastAPI/Jinja2 app. The host supplied the MESSAGE value from 03-fastapi/wrangler.jsonc:11.",
+      "receipt": "The pinned source passed the repository case and a separate two-name HTTP control. The local run exercises Python route handling, HTTP requests and JSON serialization. The Workers ASGI bridge and request-time initialization are covered separately by the repository's runtime entry point."
+    }
+  ],
+  "findings": [
+    {
+      "id": "python-workers-examples-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "A handler that always greets Dominik passes the FastAPI case",
+      "contract": "GET /hi/{name} returns a successful application/json response whose greeting contains the supplied path name.",
+      "provenance": "The root message advertises /hi/<name> at 03-fastapi/src/app.py:12. tests/test_examples.py:36 specifies the greeting format for Dominik and 03-fastapi/src/app.py:5 defines the named Jinja template. The independent control used written literals for both Dominik and Ada.",
+      "evidence": "tests/test_examples.py:34 sends one greeting request. In a scratch copy of 03-fastapi/src/app.py:18, fixing the template argument to Dominik left the unmodified pytest case green. A second ordinary request to /hi/Ada returned HTTP 200 and Hello, Dominik! with the correct media type. The two-name control failed on Ada. Both names passed against the shipped handler.",
+      "decision": "Exercise a second distinct name in the existing integration case and check the decoded message for each. Retain the status and media-type checks at tests/test_examples.py:35 and tests/test_examples.py:37 and the runtime startup path at 03-fastapi/src/worker.py:5.",
+      "history": "related mechanism. November 26 python-workers-examples-05 used a wrong greeting that the single Dominik assertion rejected. A handler that returns exactly that fixture’s greeting for every input exposes a different outcome. The November 23 catalogue’s merged #2 repaired request-time startup, workflow completion and fixture isolation. Merged #3 documented other examples’ coverage. November 29’s two WebSocket findings concern different owners."
+    },
+    {
+      "id": "python-workers-examples-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "rejected-allowed-change"
+      ],
+      "title": "One space in valid greeting JSON fails the text assertion",
+      "contract": "A successful application/json greeting retains its meaning when a JSON serializer includes whitespace after the member separator.",
+      "provenance": "03-fastapi/src/app.py:19 returns a mapping. tests/test_examples.py:37 requires application/json. JSON grammar permits whitespace around structural characters (RFC 8259 §2).",
+      "evidence": "With only the greeting route returning JSON encoded with one space after the colon, tests/test_examples.py:36 failed on its exact response.text comparison. Both names still decoded to their expected messages with HTTP 200 and application/json. The compact baseline passed both checks.",
+      "decision": "Compare the decoded greeting while retaining the expected message, HTTP status, content type and existing Worker startup coverage.",
+      "history": "known replay. November 26 python-workers-examples-05 recorded the same raw-text comparison rejecting equivalent JSON at the first route and separately tested /env status. This replay changed only the greeting serializer and witnessed the assertion at line 36. Merged #2 and #3 in the November 23 catalogue did not repair JSON comparison."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py baseline collect",
+      "result": "Native pytest discovery collected all 10 cases in the pinned test module, exit 0.",
+      "evidence": "baseline-collect.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py baseline workerd",
+      "result": "The unmodified dev_server fixture attempted the example offline with dependency installation disabled. uv reported ‘Failed to spawn: pywrangler’. Pytest stopped during setup, exit 1. No HTTP assertion ran.",
+      "evidence": "baseline-workerd.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py baseline repository",
+      "result": "The shipped app passed the unmodified test_03_fastapi assertions across its three routes through the reduced loopback launcher, 1 passed, exit 0.",
+      "evidence": "baseline-repository.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py baseline semantic",
+      "result": "/hi/Dominik and /hi/Ada returned HTTP 200, application/json and the two expected greetings, exit 0.",
+      "evidence": "baseline-semantic.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py fixed-name repository",
+      "result": "The handler used the sample name for every greeting. The unmodified pytest case still reported 1 passed, exit 0.",
+      "evidence": "fixed-name-repository.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py fixed-name semantic",
+      "result": "The separate HTTP check rejected Hello, Dominik! for /hi/Ada. HTTP status and media type still matched, exit 1.",
+      "evidence": "fixed-name-semantic.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py json-space repository",
+      "result": "The existing case failed at tests/test_examples.py:36 on a single added JSON space, 1 failed, exit 1.",
+      "evidence": "json-space-repository.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/python-workers-examples/fastapi_control.py json-space semantic",
+      "result": "The parsed two-name check accepted the same formatted responses, exit 0.",
+      "evidence": "json-space-semantic.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "FastAPI supplies the string path parameter and say_hi at 03-fastapi/src/app.py:17 owns template rendering. A string type permits both the incoming name and a hard-coded name. The HTTP check supplies independent evidence that the path value reached the response. The repository's Workers launcher separately exercises the bridge and initialization on a request.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Check FastAPI greetings as decoded JSON for two names",
+      "rationale": "Keep the fork’s existing test_03_fastapi, runtime fixture, root route, environment-binding check, status checks and media types. Add a second distinct greeting and assert the expected message in parsed JSON. A fixed sample name should fail and both compact and spaced JSON should pass. The fork previously maintained this example’s runtime entry and shared integration harness in merged #2.",
+      "overlap": "Zero open PRs in the frozen inventory. Merged #2 repaired the Worker startup and integration harness, #3 recorded their limitations and #4 pinned Actions. The proposed change belongs in the existing pytest case."
+    }
+  ],
+  "limitations": [
+    "The offline Workers execution stopped before startup. Loopback controls used CPython 3.12.14, pytest 9.1.1, Requests 2.32.3, FastAPI 0.141.1 and Jinja2 3.1.6 with Uvicorn 0.52.1. CI selects Python 3.13. Runtime import timing and Cloudflare ASGI or deployment behavior were outside the local controls.",
+    "The other nine collected cases and examples 11–15 received no local behavioral execution. The October 8 passed, 1 xfailed and 1 xpassed counts in LESSONS_LEARNED.md:63 belong to historical PR #2. The November 5 receipt establishes job success."
+  ],
+  "tool_feedback": "The same greeting check produced opposite mistakes for a fixed name and an equivalent encoding. Recording the repository assertion and the separate two-name check side by side makes both decisions reproducible while keeping the replaced runtime launcher visible.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 53,
+    "task": "r53_python_workers_examples",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "fc73d82827ff37561ff4398edb9f5ad508d2b9f1",
+      "lines": 53,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/README.md"
+    },
+    {
+      "path": "LESSONS_LEARNED.md",
+      "blob_sha": "aae80f05d6f342891d14f410b9672a76e8bbc725",
+      "lines": 85,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/LESSONS_LEARNED.md"
+    },
+    {
+      "path": "docs/engineering-guidance.md",
+      "blob_sha": "0cb64d3cc3bd664156ce1064ddc54137de95b73e",
+      "lines": 68,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/docs/engineering-guidance.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "80bf83b8e889d06a75ba2fa5f650cb1cf15e7ab1",
+      "lines": 37,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/.github/workflows/ci.yml"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "334ca207c0d9b621364ccaf0e67c3b2883a73e7f",
+      "lines": 19,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/pyproject.toml"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "07c5a33f4dd0ba94bf98464a315bf6bc8c7331bb",
+      "lines": 97,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/conftest.py"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "blob_sha": "912729c999556193dc2aea1af6cb8bf697f842be",
+      "lines": 164,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/test_examples.py"
+    },
+    {
+      "path": "03-fastapi/README.md",
+      "blob_sha": "c510610f6162c61c810011cb13450bfb27979b1b",
+      "lines": 11,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/README.md"
+    },
+    {
+      "path": "03-fastapi/pyproject.toml",
+      "blob_sha": "4672661da34e1d9aff995f0427fc0b3c62ba20ff",
+      "lines": 17,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/pyproject.toml"
+    },
+    {
+      "path": "03-fastapi/wrangler.jsonc",
+      "blob_sha": "540d6afa647b3af45efe7bf95f2489061a0a5117",
+      "lines": 16,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/wrangler.jsonc"
+    },
+    {
+      "path": "03-fastapi/src/app.py",
+      "blob_sha": "3fb3a67f9e104e45aec0eb5b1eb8dd22fe808dd9",
+      "lines": 26,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/app.py"
+    },
+    {
+      "path": "03-fastapi/src/worker.py",
+      "blob_sha": "e0ddd1dbe710c6e4389dac0a3f8f7d14d7c35e1c",
+      "lines": 10,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/worker.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "03-fastapi/wrangler.jsonc",
+      "line": 11,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/wrangler.jsonc#L11"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 5,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/.github/workflows/ci.yml#L5"
+    },
+    {
+      "path": "03-fastapi/src/worker.py",
+      "line": 5,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/worker.py#L5"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 36,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/test_examples.py#L36"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 34,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/test_examples.py#L34"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 35,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/test_examples.py#L35"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 37,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/test_examples.py#L37"
+    },
+    {
+      "path": "03-fastapi/src/app.py",
+      "line": 12,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/app.py#L12"
+    },
+    {
+      "path": "03-fastapi/src/app.py",
+      "line": 5,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/app.py#L5"
+    },
+    {
+      "path": "03-fastapi/src/app.py",
+      "line": 18,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/app.py#L18"
+    },
+    {
+      "path": "03-fastapi/src/app.py",
+      "line": 19,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/app.py#L19"
+    },
+    {
+      "path": "03-fastapi/src/app.py",
+      "line": 17,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/03-fastapi/src/app.py#L17"
+    },
+    {
+      "path": "LESSONS_LEARNED.md",
+      "line": 11,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/LESSONS_LEARNED.md#L11"
+    },
+    {
+      "path": "LESSONS_LEARNED.md",
+      "line": 23,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/LESSONS_LEARNED.md#L23"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 36,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/tests/conftest.py#L36"
+    },
+    {
+      "path": "README.md",
+      "line": 7,
+      "url": "https://github.com/adewale/python-workers-examples/blob/462a5913e17bcfaa2614d7022a8e4766462652ee/README.md#L7"
+    }
+  ],
+  "evidence_files": {
+    "baseline-collect.txt": {
+      "bytes": 625,
+      "sha256": "642b98bbb0d12b9a43814987de36d4344c6b0f3fa126dc44dd440d486c8d7937"
+    },
+    "baseline-repository.txt": {
+      "bytes": 209,
+      "sha256": "21b5641e6948ae11e8110b9af1565aef0b406af295e2633171c9cb41741b09fb"
+    },
+    "baseline-semantic.txt": {
+      "bytes": 309,
+      "sha256": "6812b6cfe0a671f7df3269705d348a179565636373f8268cc511d79af201de18"
+    },
+    "baseline-workerd.txt": {
+      "bytes": 1286,
+      "sha256": "2896e96d8fdc642c7ac7456c3074077844c564b16680b0b150b0b77a14da8a50"
+    },
+    "fastapi_control.py": {
+      "bytes": 5525,
+      "sha256": "1e5157ebfed0f333166b71234e5c9e842fa29f4a93e92f06092d9616edbff57f"
+    },
+    "fixed-name-repository.txt": {
+      "bytes": 211,
+      "sha256": "24b53d3702c404de638de7b3fdb51cf658c17c8d0fa9ecff7264f6d5c0eb7fb3"
+    },
+    "fixed-name-semantic.txt": {
+      "bytes": 1033,
+      "sha256": "00dd36686e9a4a5efadb0a2c2b3a998886706583ab2ff64d77ab2ce1f73496f8"
+    },
+    "json-space-repository.txt": {
+      "bytes": 839,
+      "sha256": "8fff2e8dba09a15bd256b75a92d16eb1d3249816c4e834745e81d3cd5e9cde89"
+    },
+    "json-space-semantic.txt": {
+      "bytes": 313,
+      "sha256": "bd9ac2210aaf193767bbe0fc32d11255dafac8e1ec2bdf9dbf9117b7222d7fcd"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/python-workers-examples",
+    "revision": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:14.995547+00:00",
+    "exact_check_runs": [
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-30T06:53:42Z",
+        "completed_at": "2026-11-30T06:54:08Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46369622450/job/141683189676",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-29T06:12:43Z",
+        "completed_at": "2026-11-29T06:13:10Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46232457517/job/141251067230",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-28T06:50:57Z",
+        "completed_at": "2026-11-28T06:51:20Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46118495009/job/140897539847",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-27T07:18:00Z",
+        "completed_at": "2026-11-27T07:18:21Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45957496324/job/140367257384",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-26T07:21:36Z",
+        "completed_at": "2026-11-26T07:21:59Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45774712240/job/139755472411",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-25T07:32:40Z",
+        "completed_at": "2026-11-25T07:33:04Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45568957091/job/139050584453",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-24T08:56:16Z",
+        "completed_at": "2026-11-24T08:56:36Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45360466272/job/138328925175",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-23T06:23:42Z",
+        "completed_at": "2026-11-23T06:24:04Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45123795689/job/137523387344",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-22T05:39:48Z",
+        "completed_at": "2026-11-22T05:40:09Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44990366071/job/137109874408",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-21T06:04:33Z",
+        "completed_at": "2026-11-21T06:05:00Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44873809121/job/136753958138",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-20T06:14:21Z",
+        "completed_at": "2026-11-20T06:14:56Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44686382383/job/136121588638",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-19T06:28:30Z",
+        "completed_at": "2026-11-19T06:28:56Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44472412250/job/135384832735",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-18T06:26:45Z",
+        "completed_at": "2026-11-18T06:27:08Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44251371839/job/134622606090",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-17T07:02:00Z",
+        "completed_at": "2026-11-17T07:02:23Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44035575520/job/133877520491",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-16T05:23:53Z",
+        "completed_at": "2026-11-16T05:24:11Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43809952982/job/133109182227",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-15T05:26:04Z",
+        "completed_at": "2026-11-15T05:26:25Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43681060157/job/132711569259",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-14T05:27:55Z",
+        "completed_at": "2026-11-14T05:28:16Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43561646436/job/132346455233",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-13T05:38:06Z",
+        "completed_at": "2026-11-13T05:38:28Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43373297252/job/131713861883",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-12T06:17:00Z",
+        "completed_at": "2026-11-12T06:17:21Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43167039574/job/131011199933",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-11T05:12:28Z",
+        "completed_at": "2026-11-11T05:12:44Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42964210718/job/130337539502",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-10T06:26:21Z",
+        "completed_at": "2026-11-10T06:26:41Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42768503245/job/129670540892",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-09T05:11:46Z",
+        "completed_at": "2026-11-09T05:12:09Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42565871185/job/128992135099",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-08T05:00:30Z",
+        "completed_at": "2026-11-08T05:00:54Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42449029910/job/128634068757",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-07T05:07:17Z",
+        "completed_at": "2026-11-07T05:07:37Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42341355042/job/128309516207",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-06T05:38:11Z",
+        "completed_at": "2026-11-06T05:38:33Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42169582980/job/127733993242",
+        "app": "github-actions"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-05T13:43:46Z",
+        "completed_at": "2026-11-05T13:45:31Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42037744291/job/127280198748",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-05T13:41:16Z",
+        "completed_at": "2026-11-05T13:41:40Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42037744174/job/127280198340",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "started_at": "2026-11-05T13:48:00Z",
+        "completed_at": "2026-11-05T13:48:13Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42037744146/job/127280197723",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 46369622450,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T06:53:40Z",
+        "updated_at": "2026-11-30T06:54:08Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46369622450"
+      },
+      {
+        "id": 46232457517,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-29T06:12:41Z",
+        "updated_at": "2026-11-29T06:13:11Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46232457517"
+      },
+      {
+        "id": 46118495009,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T06:50:54Z",
+        "updated_at": "2026-11-28T06:51:21Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46118495009"
+      },
+      {
+        "id": 45957496324,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T07:17:57Z",
+        "updated_at": "2026-11-27T07:18:21Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45957496324"
+      },
+      {
+        "id": 45774712240,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:21:32Z",
+        "updated_at": "2026-11-26T07:22:00Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45774712240"
+      },
+      {
+        "id": 45568957091,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-25T07:32:37Z",
+        "updated_at": "2026-11-25T07:33:05Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45568957091"
+      },
+      {
+        "id": 45360466272,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T08:56:13Z",
+        "updated_at": "2026-11-24T08:56:37Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45360466272"
+      },
+      {
+        "id": 45123795689,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T06:23:39Z",
+        "updated_at": "2026-11-23T06:24:05Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45123795689"
+      },
+      {
+        "id": 44990366071,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-22T05:39:45Z",
+        "updated_at": "2026-11-22T05:40:10Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44990366071"
+      },
+      {
+        "id": 44873809121,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-21T06:04:31Z",
+        "updated_at": "2026-11-21T06:05:01Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44873809121"
+      },
+      {
+        "id": 44686382383,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-20T06:14:19Z",
+        "updated_at": "2026-11-20T06:14:57Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44686382383"
+      },
+      {
+        "id": 44472412250,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:28:27Z",
+        "updated_at": "2026-11-19T06:28:56Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44472412250"
+      },
+      {
+        "id": 44251371839,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-18T06:26:42Z",
+        "updated_at": "2026-11-18T06:27:09Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44251371839"
+      },
+      {
+        "id": 44035575520,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-17T07:01:58Z",
+        "updated_at": "2026-11-17T07:02:24Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44035575520"
+      },
+      {
+        "id": 43809952982,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T05:23:51Z",
+        "updated_at": "2026-11-16T05:24:12Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43809952982"
+      },
+      {
+        "id": 43681060157,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T05:26:02Z",
+        "updated_at": "2026-11-15T05:26:26Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43681060157"
+      },
+      {
+        "id": 43561646436,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T05:27:53Z",
+        "updated_at": "2026-11-14T05:28:22Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43561646436"
+      },
+      {
+        "id": 43373297252,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-13T05:38:03Z",
+        "updated_at": "2026-11-13T05:38:29Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43373297252"
+      },
+      {
+        "id": 43167039574,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:57Z",
+        "updated_at": "2026-11-12T06:17:22Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/43167039574"
+      },
+      {
+        "id": 42964210718,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-11T05:12:26Z",
+        "updated_at": "2026-11-11T05:12:44Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/42964210718"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 46369622450,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T06:53:40Z",
+        "updated_at": "2026-11-30T06:54:08Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46369622450"
+      },
+      {
+        "id": 46232457517,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-29T06:12:41Z",
+        "updated_at": "2026-11-29T06:13:11Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46232457517"
+      },
+      {
+        "id": 46118495009,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T06:50:54Z",
+        "updated_at": "2026-11-28T06:51:21Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46118495009"
+      },
+      {
+        "id": 45957496324,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T07:17:57Z",
+        "updated_at": "2026-11-27T07:18:21Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45957496324"
+      },
+      {
+        "id": 45774712240,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:21:32Z",
+        "updated_at": "2026-11-26T07:22:00Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45774712240"
+      },
+      {
+        "id": 45568957091,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-25T07:32:37Z",
+        "updated_at": "2026-11-25T07:33:05Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45568957091"
+      },
+      {
+        "id": 45360466272,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T08:56:13Z",
+        "updated_at": "2026-11-24T08:56:37Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45360466272"
+      },
+      {
+        "id": 45123795689,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T06:23:39Z",
+        "updated_at": "2026-11-23T06:24:05Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/45123795689"
+      },
+      {
+        "id": 44990366071,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-22T05:39:45Z",
+        "updated_at": "2026-11-22T05:40:10Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44990366071"
+      },
+      {
+        "id": 44873809121,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-21T06:04:31Z",
+        "updated_at": "2026-11-21T06:05:01Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44873809121"
+      },
+      {
+        "id": 44686382383,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-20T06:14:19Z",
+        "updated_at": "2026-11-20T06:14:57Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44686382383"
+      },
+      {
+        "id": 44472412250,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:28:27Z",
+        "updated_at": "2026-11-19T06:28:56Z",
+        "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/44472412250"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 46369622450,
+        "workflow": "Semgrep config",
+        "sha": "462a5913e17bcfaa2614d7022a8e4766462652ee",
+        "jobs": [
+          {
+            "name": "semgrep/ci",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-30T06:53:42Z",
+            "completed_at": "2026-11-30T06:54:08Z",
+            "html_url": "https://github.com/adewale/python-workers-examples/actions/runs/46369622450/job/141683189676"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Upgrade Ruff to 0.16.0 and restore Workers CI",
+        "url": "https://github.com/adewale/python-workers-examples/pull/2",
+        "shared_paths": [
+          "tests/test_examples.py"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Document Ruff rollout lessons and shared engineering guidance",
+        "url": "https://github.com/adewale/python-workers-examples/pull/3",
+        "shared_paths": [
+          "tests/test_examples.py"
+        ]
+      }
+    ]
+  }
+}

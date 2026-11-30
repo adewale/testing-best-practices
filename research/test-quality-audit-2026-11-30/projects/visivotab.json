@@ -1,0 +1,461 @@
+{
+  "repository": "adewale/visivotab",
+  "revision": "55ec3af17b29f440d7a5f60a6b5c642095042fd3",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Extend the fork’s open Manifest V3 migration (#1). Its 59 unit tests passed, but Chromium rejected both browser entry scripts and displayed no photo from a populated cache. A scratch copy declaring both scripts as ES modules rendered the expected photo and registered the refresh alarm. Frozen master is the 2011 GPlusTab extension and contains no test suite.",
+  "scope": "Inspected the complete eight-blob master tree, including the README, manifest and both HTML entry points. GitHub names termie/visivotab as the upstream. README:4 credits the original and README:6 names the GPlusTab contributors, the fork’s account and its chosen photoset. Master ended with Ade Oshineye’s 2011-10-29 README update. The 2026 migration and its two Vitest files live on the fork’s unmerged PR #1. Verified all 17 changed paths and 13 selected PR-head source blobs (pr-blobs.txt). Sampled legacy cache publication, the migration’s package entry points and its photo-width boundary. The three JPEG assets and license text were outside these contracts.",
+  "read": [
+    "README",
+    "manifest.json",
+    "background.html",
+    "flickrset.html"
+  ],
+  "tiers": [
+    {
+      "name": "Frozen master extension",
+      "entry": "manifest.json:5 selects the tab and manifest.json:8 selects the background page. The eight-blob tree contains no test command or workflow.",
+      "receipt": "The frozen collection returned zero exact-SHA check runs, exact-SHA workflow runs and recent master workflow runs. Replayed the two HTML entry points in offline Chromium 156.0.8078.79 with controlled responses."
+    },
+    {
+      "name": "PR #1 unit suites",
+      "entry": "PR #1 package.json:7 invokes vitest run. Its vitest.config.js:6 selects Node and line 7 selects test/**/*.test.js. Both suites import the production helper modules.",
+      "receipt": "Local npm test passed both files, 59/59. Cached Vitest 4.1.11 and fast-check 4.9.0 satisfy the package ranges. The PR lockfile pins 4.1.7 and 4.8.0. PR-head check runs, workflow runs and individual commit statuses were empty."
+    },
+    {
+      "name": "PR #1 browser entry points",
+      "entry": "Audit-only Chromium loopback harness loads the PR's tab HTML and registers background.js as a real web service worker using the mode declared in its manifest. Both trials use the same extension API doubles.",
+      "receipt": "As shipped, both JavaScript entry points raised the classic-script import syntax error. The two-declaration control rendered the cached photo and registered an alarm. The browser administrator disabled unpacked extension installation."
+    }
+  ],
+  "findings": [
+    {
+      "id": "visivotab-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "A tab on frozen master stays blank if it opens before the first photo arrives",
+      "contract": "A tab presents a photo from the fork’s selected photoset. The check compares an already-open tab and a newly opened tab after the same valid photo is available.",
+      "provenance": "README:6 names the photoset and manifest.json:4 describes showing its photos on New Tab. Master specifies no timeout or loading treatment.",
+      "evidence": "background.html:43 delivers the photos asynchronously and background.html:63 initializes the cache in that callback. flickrset.html:156 reads it once on DOMContentLoaded and flickrset.html:178 attaches the selection. Before delivery, Chromium recorded a SyntaxError and zero images. After delivery, the first tab still had zero. A second tab displayed the fixture and linked to the correct photo.",
+      "decision": "Record this legacy behavior under the 2011 revision. Preserve the populated-cache case. The migration owns the current package work.",
+      "history": "known replay — November 26 product observation “Opening a new tab before the first photo response throws on a fresh cache” and November 29 “A new tab opened during initial loading stays blank.” The shared historical harness was rerun against the verified frozen master blobs."
+    },
+    {
+      "id": "visivotab-02",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ],
+      "title": "PR #1’s browser cannot load the migrated tab or its background worker",
+      "target_revision": "52b668c470a1addcab913057bd2dd5daa0335b8a",
+      "target_pr": 1,
+      "source_links": [
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/manifest.json#L5",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/manifest.json#L9",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/background.js#L4",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/background.js#L23",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/flickrset.html#L75",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/flickrset.js#L4",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/newtab.test.js#L9",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/photo-cache.test.js#L9",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/vitest.config.js#L6"
+      ],
+      "contract": "The migration must load its manifest-declared new tab and service worker. With a ready photo, the tab should render it, credit its owner and link to that photo. The worker’s install handler schedules its refresh alarm.",
+      "provenance": "At the PR head, manifest.json:5 promises a photo on the new tab, manifest.json:7 selects flickrset.html and manifest.json:10 selects background.js. flickrset.js:51 wires the photo and flickrset.js:58 wires the byline. background.js:27 registers installation behavior and background.js:45 names its alarm.",
+      "evidence": "At the PR head, flickrset.html:75 loads flickrset.js as a classic script and manifest.json:9 omits the worker module type. Both entry scripts import modules at line 4. Chromium reported “Cannot use import statement outside a module” for the HTML and worker loaders. The page showed zero images, its link stayed #, and worker registration failed. All 59 Node tests passed on these inputs. Changing only the two loader declarations in the harness rendered the fixture, its credit and matching photo/canonical links, and the worker scheduled refreshPhotoCache.",
+      "decision": "Repair the two browser entry declarations in PR #1 and exercise both shipped entry points with a cached fixture. Retain the helper suites for image layout, photo selection and cache rules.",
+      "history": "unmatched in reviewed history — November 23 PR #1 recorded the helper-suite strengthening and a TODO-only Playwright example. November 26’s cold-cache observation and November 29’s readiness and DOM-retention findings concerned master. Those sections do not identify this PR’s module-loading failure."
+    },
+    {
+      "id": "visivotab-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "PR #1’s 1280-pixel boundary test detects an off-by-one regression",
+      "target_revision": "52b668c470a1addcab913057bd2dd5daa0335b8a",
+      "target_pr": 1,
+      "source_links": [
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/photo-cache.test.js#L132",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/photo-cache.test.js#L138",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/src/photo-cache.js#L14"
+      ],
+      "contract": "With smaller images enabled and an original URL supplied, 1280 pixels keeps the original. The next whole pixel selects the smaller rendition.",
+      "provenance": "Frozen master background.html:73 establishes the strict cutoff. The migration parses the width as an integer before the comparison at PR src/photo-cache.js:14. The fixture supplies the expected original image URL.",
+      "evidence": "At PR test/photo-cache.test.js:132 the test compares the returned image source against the fixture’s original URL. Its existing focused selection passed on the pinned implementation, failed on >= 1280 with the smaller Flickr rendition, and passed with the equivalent integer comparison >= 1281.",
+      "decision": "Keep this exact boundary check and its adjacent 1281-pixel example. The entry-point smoke covers a different failure.",
+      "history": "known replay — November 23 PR #1, matching_prs[0].diff_evidence, explicitly records these two threshold tests in 52b668c. The current three-run control measures their behavior at the 1280 row."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "node evidence/public/visivotab/default-cache.cjs sources/visivotab",
+      "result": "Exit 0. The original tab recorded a missing-cache SyntaxError and remained blank. A new tab displayed the known photo. The historical harness also reproduced 33 attached background images for 30 stored records and an empty refresh clearing the cache.",
+      "evidence": "default-replay.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "In /tmp/visivotab-pr1-a7Nac5/native, env npm_config_offline=true npm_config_update_notifier=false npm test. Source inputs: python3 evidence/public/visivotab/get-pr.py /tmp/visivotab-pr1-a7Nac5/pinned. The private checkout used a copied, preexisting dependency tree.",
+      "result": "Exit 0. Both PR test files passed, 59 tests total, on Node 24.22.3. The source ledger records the verified PR blob IDs.",
+      "evidence": "native-vitest.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "timeout 20s node evidence/public/visivotab/package-launch.cjs /tmp/visivotab-pr1-a7Nac5/pinned as-shipped",
+      "result": "Exit 1 on the actual PR declarations. Chromium rejected the static imports for the page and worker. Zero images or credits appeared, the byline stayed #, and no worker registered.",
+      "evidence": "browser-as-shipped.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "timeout 20s node evidence/public/visivotab/package-launch.cjs /tmp/visivotab-pr1-a7Nac5/pinned module",
+      "result": "Exit 0. The same fixture and source bodies produced one image, credit “Garden path by Adewale Oshineye”, matching byline and canonical photo URLs ending /47, and a registered worker that requested refreshPhotoCache.",
+      "evidence": "browser-module.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/visivotab/threshold.py /tmp/visivotab-pr1-a7Nac5/native baseline",
+      "result": "Exit 0. The one selected 1280-pixel example retained the fixture’s original URL.",
+      "evidence": "threshold-baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/visivotab/threshold.py /tmp/visivotab-pr1-a7Nac5/native fault",
+      "result": "Exit 1. The >= 1280 fault selected the smaller Flickr rendition at the exact cutoff, failing the named source-URL assertion.",
+      "evidence": "threshold-fault.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/visivotab/threshold.py /tmp/visivotab-pr1-a7Nac5/native allowed",
+      "result": "Exit 0. The equivalent >= 1281 integer comparison preserved the selected behavior.",
+      "evidence": "threshold-allowed.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "PR #1’s manifest and HTML separately choose the browser’s script type. The Node package’s module setting does not configure either browser loader. Declare each entry’s module type with the entry itself. A page and worker launch check can still detect an omitted script or broken import, while the width examples protect image choice independently.",
+  "proposals": [
+    {
+      "disposition": "extend",
+      "target_pr": 1,
+      "target_revision": "52b668c470a1addcab913057bd2dd5daa0335b8a",
+      "title": "Load both Manifest V3 entry points as modules and smoke-test extension startup",
+      "rationale": "Extend the fork’s migration. Declare modules for the tab script and background worker, then open the declared tab with a known cached photo and observe the worker register its refresh alarm. Accept either equivalent module wiring or bundled classic scripts when both entries execute and the photo and credit match.",
+      "overlap": "Open PR #1 at verified head 52b668c470a1addcab913057bd2dd5daa0335b8a owns the manifest, both entry scripts, both helper modules, the HTML and both Vitest files. Its saved file list contains all 17 changes. No second PR is needed.",
+      "source_links": [
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/manifest.json#L9",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/background.js#L4",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/background.js#L23",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/flickrset.html#L75",
+        "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/flickrset.js#L4"
+      ]
+    }
+  ],
+  "limitations": [
+    "Unpacked installation was unavailable because Chromium’s administrator policy disables it (unpacked-install.txt). The PR harness used real Chromium script parsing, DOM, service-worker registration and loopback HTTP. Its worker prelude supplied Chrome event, alarm and storage APIs and a synthetic empty Flickr response. The tab received an independent populated storage fixture. End-to-end service-worker-to-tab handoff and Chrome Web Store behavior were unverified.",
+    "The unit suites ran on cached semver-compatible dependency versions. Live Flickr, the historical +1 integration and browser installation were outside the executed controls."
+  ],
+  "tool_feedback": "A fork’s frozen default and its only open migration can have different runtime and test owners. Pin findings, source links and receipts to each revision so a passing PR helper suite and a failing PR artifact cannot be assigned to the legacy branch.",
+  "open_pr_finding_source_ledger": {
+    "repository": "adewale/visivotab",
+    "target_revision": "52b668c470a1addcab913057bd2dd5daa0335b8a",
+    "target_pr": 1,
+    "tree": "9bc88d336b90f8459ee9032c9a946a0c8d062659",
+    "verified_files": [
+      {
+        "path": "manifest.json",
+        "blob": "35c46f789f7c4c917dd75a35806b6a70e7c383f7",
+        "lines": 18,
+        "bytes": 390,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/manifest.json"
+      },
+      {
+        "path": "README",
+        "blob": "7c9c0329ee9803c2d65eb4b44db9ef7bea3e51d1",
+        "lines": 8,
+        "bytes": 511,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/README"
+      },
+      {
+        "path": "background.js",
+        "blob": "92193dd58db6dba2567162dfe0f7e93c009ffd6e",
+        "lines": 76,
+        "bytes": 2218,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/background.js"
+      },
+      {
+        "path": "flickrset.html",
+        "blob": "d5ba0466ee9dab194876d58e1a7d9c20ca17f69d",
+        "lines": 86,
+        "bytes": 1564,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/flickrset.html"
+      },
+      {
+        "path": "flickrset.js",
+        "blob": "f46b28a20580354f36d8b2a9ca2a4a837ac4310e",
+        "lines": 97,
+        "bytes": 2709,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/flickrset.js"
+      },
+      {
+        "path": "src/newtab.js",
+        "blob": "e36a3472577e188513bcae7f558ab607c4d66556",
+        "lines": 36,
+        "bytes": 1127,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/src/newtab.js"
+      },
+      {
+        "path": "src/photo-cache.js",
+        "blob": "88da187b5d0405ea31dc77ce2b7ffb668b3d6b05",
+        "lines": 92,
+        "bytes": 2680,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/src/photo-cache.js"
+      },
+      {
+        "path": "package.json",
+        "blob": "93da60d6f1e407b77a3b4cac7f9a5bc049ae79a7",
+        "lines": 15,
+        "bytes": 303,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/package.json"
+      },
+      {
+        "path": "vitest.config.js",
+        "blob": "57c40dd1398eb7b9fb5fa933a103e39e8f4ca6ce",
+        "lines": 13,
+        "bytes": 250,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/vitest.config.js"
+      },
+      {
+        "path": "test/builders.js",
+        "blob": "de9b25528ee67d7ec5f94697157d247a2084c326",
+        "lines": 82,
+        "bytes": 1771,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/builders.js"
+      },
+      {
+        "path": "test/fixtures/flickr-api.js",
+        "blob": "0019b4c9c1af7d2f6c6c60786acd1806d251ad6a",
+        "lines": 71,
+        "bytes": 1656,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/fixtures/flickr-api.js"
+      },
+      {
+        "path": "test/newtab.test.js",
+        "blob": "0f4c4cbd9695fd186cc7ef1ca5864c4d8b32c6f2",
+        "lines": 382,
+        "bytes": 11296,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/newtab.test.js"
+      },
+      {
+        "path": "test/photo-cache.test.js",
+        "blob": "0b23a082ce4340e7133ea950dac686c1214897ee",
+        "lines": 419,
+        "bytes": 14056,
+        "url": "https://github.com/adewale/visivotab/blob/52b668c470a1addcab913057bd2dd5daa0335b8a/test/photo-cache.test.js"
+      }
+    ]
+  },
+  "dedicated_reviewer": {
+    "assignment_id": 64,
+    "task": "r64_visivotab",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README",
+      "blob_sha": "3d3f5a108f6e1405b9b3d92b46ad54c2d4e17c19",
+      "lines": 8,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/README"
+    },
+    {
+      "path": "manifest.json",
+      "blob_sha": "8487b9831efd523b01173c20bdfff1b0086cfd4b",
+      "lines": 16,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/manifest.json"
+    },
+    {
+      "path": "background.html",
+      "blob_sha": "b918ad9c60143dbdb472088052fa4f2d161bf284",
+      "lines": 111,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/background.html"
+    },
+    {
+      "path": "flickrset.html",
+      "blob_sha": "528be83e753b0926e63366783f806302662e8223",
+      "lines": 254,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/flickrset.html"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "background.html",
+      "line": 43,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/background.html#L43"
+    },
+    {
+      "path": "background.html",
+      "line": 63,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/background.html#L63"
+    },
+    {
+      "path": "flickrset.html",
+      "line": 156,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/flickrset.html#L156"
+    },
+    {
+      "path": "flickrset.html",
+      "line": 178,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/flickrset.html#L178"
+    },
+    {
+      "path": "manifest.json",
+      "line": 5,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/manifest.json#L5"
+    },
+    {
+      "path": "manifest.json",
+      "line": 8,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/manifest.json#L8"
+    },
+    {
+      "path": "manifest.json",
+      "line": 4,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/manifest.json#L4"
+    },
+    {
+      "path": "README",
+      "line": 4,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/README#L4"
+    },
+    {
+      "path": "README",
+      "line": 6,
+      "url": "https://github.com/adewale/visivotab/blob/55ec3af17b29f440d7a5f60a6b5c642095042fd3/README#L6"
+    }
+  ],
+  "evidence_files": {
+    "browser-as-shipped.txt": {
+      "bytes": 842,
+      "sha256": "776c3c280c7c71d5fb27a5b9e95e3c80df1045b5a3c311146eb290b71546fdd9"
+    },
+    "browser-module.txt": {
+      "bytes": 457,
+      "sha256": "6004c091bf9327646c90eaa2346ea4adafd3ad54c3923ef63b705705f4dd117e"
+    },
+    "default-cache.cjs": {
+      "bytes": 6866,
+      "sha256": "d5545b9a8f6442f6a01bc807f5a9b53120a4d2980982ae7ea18bf84be395ee0a"
+    },
+    "default-replay.txt": {
+      "bytes": 812,
+      "sha256": "369dffa31f8408b728e04e7058fdded2b368d6e766efdc11aecb708d6f88bd8b"
+    },
+    "get-pr.py": {
+      "bytes": 1388,
+      "sha256": "898fb6c574ce791b3c97ff1d04e93f02dde681061cfd23ea9fecf6772fa107c5"
+    },
+    "native-vitest.txt": {
+      "bytes": 256,
+      "sha256": "786953c1d9b24c0e134817183c4853ea00c5d35c57743f2b16266268220f568d"
+    },
+    "package-launch.cjs": {
+      "bytes": 5508,
+      "sha256": "51727f540c37559c9c9d4b5be7c7e55b37e2f48062ba9a56a9fe0e0e5a3a8486"
+    },
+    "pr-blobs.txt": {
+      "bytes": 749,
+      "sha256": "9921110332aaea342d4cdde5281b14e9062947e9ca83be38f20d4c655e7ee5bc"
+    },
+    "pr-source-lines.json": {
+      "bytes": 3572,
+      "sha256": "3b52f86a2a99ee38d36b0f235c30f66dc8f270b3f5f795a48ebb418f15a28acc"
+    },
+    "threshold-allowed.txt": {
+      "bytes": 355,
+      "sha256": "523230c6b0f6c76e017f07af3b89a7093780868688ec7223241318fb868cd33e"
+    },
+    "threshold-baseline.txt": {
+      "bytes": 356,
+      "sha256": "84bc1b74735bc50d1045d0025e08a9bf7c8661cb5f8e3186724824fdd0713643"
+    },
+    "threshold-fault.txt": {
+      "bytes": 1308,
+      "sha256": "7bbb2b012d06336eefa8236b3821cf9d9da7ec9a965067b3b9d4b54435342a56"
+    },
+    "threshold.py": {
+      "bytes": 944,
+      "sha256": "d52dd4da5a5a239a5eed2df7aad24906868c2d82b928914e037cb8c7fe50d47a"
+    },
+    "unpacked-install.txt": {
+      "bytes": 124,
+      "sha256": "a2675f525a4edba7a4c3657ea6a37d7d9404dee8fc7c3b0e988046a791b4b91f"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 1,
+      "title": "Migrate extension to Chrome Manifest V3",
+      "url": "https://github.com/adewale/visivotab/pull/1",
+      "head": "52b668c470a1addcab913057bd2dd5daa0335b8a",
+      "head_verified": true,
+      "changed_files": 17,
+      "recorded_paths": 17,
+      "paths": [
+        ".gitignore",
+        "README",
+        "TODO.md",
+        "background.html",
+        "background.js",
+        "flickrset.html",
+        "flickrset.js",
+        "manifest.json",
+        "package-lock.json",
+        "package.json",
+        "src/newtab.js",
+        "src/photo-cache.js",
+        "test/builders.js",
+        "test/fixtures/flickr-api.js",
+        "test/newtab.test.js",
+        "test/photo-cache.test.js",
+        "vitest.config.js"
+      ],
+      "paths_sha256": "164fa69dcd89dc054b357880f2733ef118bf8721fb5ef0d1dad378a78bed8d57",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/visivotab",
+    "revision": "55ec3af17b29f440d7a5f60a6b5c642095042fd3",
+    "branch": "master",
+    "fetched_at": "2026-11-30T10:25:24.929793+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 1,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

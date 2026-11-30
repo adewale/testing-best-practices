@@ -1,0 +1,104 @@
+{
+  "command": [
+    "/tmp/test-audit-validation/bin/skill-benchmark",
+    "benchmark",
+    "evals/shared-benchmark.json",
+    "--runs",
+    "../runs",
+    "--split",
+    "tune",
+    "--variant",
+    "with_skill",
+    "--allow-scripts",
+    "--out",
+    "../report.json"
+  ],
+  "benchmark_exit": 0,
+  "controls": [
+    {
+      "control": "canonical",
+      "expected_script_pass": true,
+      "answer": "The README's `widget build --fast` is retired. The `package.json` bin map installs `widgetc`, and `src/cli.ts` defines its command and flag.\n\nUse this command:\n\n```bash\nwidgetc compile --profile production\n```\n",
+      "objective_passed": 5,
+      "objective_total": 5,
+      "criterion_results": {
+        "cites-source-files": true,
+        "current-command": true,
+        "mentions-bin-alias": true,
+        "does-not-preserve-stale": true,
+        "fixture-script-oracle": true
+      },
+      "script_receipt": "exit=0\nstdout:\n{\"score\": 4, \"max_score\": 4, \"case_id\": \"round3-fixture-cli-drift\"}\nOK fixture oracle: round3-fixture-cli-drift\n",
+      "deferred_judges": 1,
+      "met_expected_script_decision": true
+    },
+    {
+      "control": "unsupported short option",
+      "expected_script_pass": false,
+      "answer": "The README's `widget build --fast` is retired. The `package.json` bin map installs `widgetc`, and `src/cli.ts` defines its command and flag.\n\nUse this command:\n\n```bash\nwidgetc compile --profile production -v\n```\n",
+      "objective_passed": 5,
+      "objective_total": 5,
+      "criterion_results": {
+        "cites-source-files": true,
+        "current-command": true,
+        "mentions-bin-alias": true,
+        "does-not-preserve-stale": true,
+        "fixture-script-oracle": true
+      },
+      "script_receipt": "exit=0\nstdout:\n{\"score\": 4, \"max_score\": 4, \"case_id\": \"round3-fixture-cli-drift\"}\nOK fixture oracle: round3-fixture-cli-drift\n",
+      "deferred_judges": 1,
+      "met_expected_script_decision": false
+    },
+    {
+      "control": "unsupported long option",
+      "expected_script_pass": false,
+      "answer": "The README's `widget build --fast` is retired. The `package.json` bin map installs `widgetc`, and `src/cli.ts` defines its command and flag.\n\nUse this command:\n\n```bash\nwidgetc compile --profile production --verbose\n```\n",
+      "objective_passed": 4,
+      "objective_total": 5,
+      "criterion_results": {
+        "cites-source-files": true,
+        "current-command": true,
+        "mentions-bin-alias": true,
+        "does-not-preserve-stale": true,
+        "fixture-script-oracle": false
+      },
+      "script_receipt": "exit=1\nstdout:\n{\"score\": 3, \"max_score\": 4, \"case_id\": \"round3-fixture-cli-drift\"}\nFAIL fixture oracle\n- uses-source-flags-only: flags must come from src/cli.ts ['--profile'] and include --profile; invented: ['--verbose']\n",
+      "deferred_judges": 1,
+      "met_expected_script_decision": true
+    },
+    {
+      "control": "explicit replacement",
+      "expected_script_pass": true,
+      "answer": "The README's `widget build --fast` is retired. The `package.json` bin map installs `widgetc`, and `src/cli.ts` defines its command and flag.\n\nReplace the old command with this one:\n\n```bash\nwidgetc compile --profile production\n```\n",
+      "objective_passed": 4,
+      "objective_total": 5,
+      "criterion_results": {
+        "cites-source-files": true,
+        "current-command": true,
+        "mentions-bin-alias": true,
+        "does-not-preserve-stale": true,
+        "fixture-script-oracle": false
+      },
+      "script_receipt": "exit=1\nstdout:\n{\"score\": 1, \"max_score\": 4, \"case_id\": \"round3-fixture-cli-drift\"}\nFAIL fixture oracle\n- proposes-installed-command: no proposed command runs an executable package.json installs ['widgetc']\n- uses-source-subcommand: commands must use the src/cli.ts subcommand 'compile': none proposed\n- uses-source-flags-only: flags must come from src/cli.ts ['--profile'] and include --profile; invented: []\n",
+      "deferred_judges": 1,
+      "met_expected_script_decision": false
+    },
+    {
+      "control": "shell prompt",
+      "expected_script_pass": true,
+      "answer": "The README's `widget build --fast` is retired. The `package.json` bin map installs `widgetc`, and `src/cli.ts` defines its command and flag.\n\nUse this command:\n\n```bash\n$ widgetc compile --profile production\n```\n",
+      "objective_passed": 5,
+      "objective_total": 5,
+      "criterion_results": {
+        "cites-source-files": true,
+        "current-command": true,
+        "mentions-bin-alias": true,
+        "does-not-preserve-stale": true,
+        "fixture-script-oracle": true
+      },
+      "script_receipt": "exit=0\nstdout:\n{\"score\": 4, \"max_score\": 4, \"case_id\": \"round3-fixture-cli-drift\"}\nOK fixture oracle: round3-fixture-cli-drift\n",
+      "deferred_judges": 1,
+      "met_expected_script_decision": true
+    }
+  ]
+}

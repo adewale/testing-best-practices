@@ -1,0 +1,24 @@
+selection: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -m pytest -q -o addopts= -p no:cacheprovider --tb=short -s tests/unit/test_audit_cutoff.py
+{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.503401Z", "entries_deleted": 1}
+ingested: [('day-before', '2026-02-14T12:00:00'), ('second-before', '2026-02-15T11:59:59'), ('at-cutoff', '2026-02-15T12:00:00'), ('second-after', '2026-02-15T12:00:01')]
+surviving: ['second-before', 'at-cutoff', 'second-after']
+vector delete requests: ['day-before'] entries_deleted: 1
+F{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.525710Z", "entries_deleted": 2}
+ingested: [('day-before', '2026-02-14 12:00:00'), ('second-before', '2026-02-15 11:59:59'), ('at-cutoff', '2026-02-15 12:00:00'), ('second-after', '2026-02-15 12:00:01')]
+surviving: ['at-cutoff', 'second-after']
+vector delete requests: ['second-before', 'day-before'] entries_deleted: 2
+.
+=================================== FAILURES ===================================
+_________ test_strict_30_day_cutoff_for_ingested_rss_dates[rss-writer] _________
+tests/unit/test_audit_cutoff.py:64: in test_strict_30_day_cutoff_for_ingested_rss_dates
+    assert set(surviving) == {"at-cutoff", "second-after"}
+E   AssertionError: assert {'at-cutoff',...econd-before'} == {'at-cutoff', 'second-after'}
+E     
+E     Extra items in the left set:
+E     'second-before'
+E     Use -v to get more diff
+------------------------------ Captured log call -------------------------------
+INFO     src.main:utils.py:75 {"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.503401Z", "entries_deleted": 1}
+=========================== short test summary info ============================
+FAILED tests/unit/test_audit_cutoff.py::test_strict_30_day_cutoff_for_ingested_rss_dates[rss-writer]
+1 failed, 1 passed in 0.73s

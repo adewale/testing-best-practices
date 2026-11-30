@@ -1,0 +1,19 @@
+workerd 2026-10-06
+0.25.4
+case=boundary, configured compatibility date=2025-12-02
+workerd test local.capnp check for visits 1..76
+workerd/server/server.c++:8201: debug: [ TEST ] check
+visit=1 counter=2 JSON type=number previous=null
+visit=2 counter=3 JSON type=number previous=2
+visit=3 counter=5 JSON type=number previous=3
+visit=76 counter=8944394323791464 JSON type=number previous=5527939700884757
+workerd/server/server.c++:8215: debug: [ PASS ] check (95.980098ms)
+workerd test local.capnp check for visits 77..80
+workerd/server/server.c++:8201: debug: [ TEST ] check
+workerd/io/worker.c++:2632: info: uncaught exception; source = Uncaught (in promise); stack = Error: visit 77 exact JSON digits: expected "14472334024676221", got "14472334024676220"
+    at same (visits.mjs:3:11)
+    at Object.test (visits.mjs:33:7)
+workerd/io/io-context.c++:493: info: uncaught exception; exception = workerd/jsg/_virtual_includes/iterator/workerd/jsg/value.h:1494: failed: jsg.Error: visit 77 exact JSON digits: expected "14472334024676221", got "14472334024676220"
+workerd/server/server.c++:8215: debug: [ FAIL ] check (2.670112ms)
+Tests failed!
+exit=1

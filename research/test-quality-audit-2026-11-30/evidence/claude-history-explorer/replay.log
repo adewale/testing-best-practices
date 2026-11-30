@@ -1,0 +1,111 @@
+
+pinned / sessions in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short tests/test_cli_integration.py::TestSessionsCommand tests/test_cli_integration.py::TestCriticalErrorPaths::test_sessions_position_display_head tests/test_cli_integration.py::TestCriticalErrorPaths::test_sessions_position_display_tail
+.........                                                                                                                            [100%]
+9 passed in 0.35s
+exit=0
+
+pinned / show in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short tests/test_cli_integration.py::TestShowCommand
+...........                                                                                                                          [100%]
+11 passed in 0.32s
+exit=0
+
+pinned / positive in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe positive
+{"args": ["sessions", "orchard", "-n", "1"], "cli_exit": 0, "expected": ["idnew"], "actual": ["idnew"], "matches": true, "footer": "Showing most recent 1 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "1", "--tail"], "cli_exit": 0, "expected": ["idold"], "actual": ["idold"], "matches": true, "footer": "Showing oldest 1 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "1"], "cli_exit": 0, "expected": ["alpha"], "actual": ["alpha"], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "1", "--tail"], "cli_exit": 0, "expected": ["charlie"], "actual": ["charlie"], "matches": true, "footer": ""}
+exit=0
+
+pinned / allowed in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe allowed
+{"args": ["sessions", "orchard", "-n", "1", "--head"], "cli_exit": 0, "expected": ["idnew"], "actual": ["idnew"], "matches": true, "footer": "Showing most recent 1 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "1", "-t"], "cli_exit": 0, "expected": ["idold"], "actual": ["idold"], "matches": true, "footer": "Showing oldest 1 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "1", "--head"], "cli_exit": 0, "expected": ["alpha"], "actual": ["alpha"], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "1", "-t"], "cli_exit": 0, "expected": ["charlie"], "actual": ["charlie"], "matches": true, "footer": ""}
+exit=0
+
+pinned / zero in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe zero
+{"args": ["sessions", "orchard", "-n", "0", "--head"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": "Showing most recent 0 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "0", "--tail"], "cli_exit": 0, "expected": [], "actual": ["idnew", "idmid", "idold"], "matches": false, "footer": "Showing oldest 0 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "0", "--head"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "0", "--tail"], "cli_exit": 0, "expected": [], "actual": ["alpha", "bravo", "charlie"], "matches": false, "footer": ""}
+exit=1
+
+always-head / sessions in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short tests/test_cli_integration.py::TestSessionsCommand tests/test_cli_integration.py::TestCriticalErrorPaths::test_sessions_position_display_head tests/test_cli_integration.py::TestCriticalErrorPaths::test_sessions_position_display_tail
+.........                                                                                                                            [100%]
+9 passed in 0.36s
+exit=0
+
+always-head / show in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short tests/test_cli_integration.py::TestShowCommand
+.....F.F...                                                                                                                          [100%]
+================================================================= FAILURES =================================================================
+_________________________________________________ TestShowCommand.test_show_with_tail_flag _________________________________________________
+tests/test_cli_integration.py:372: in test_show_with_tail_flag
+    assert 'fix this bug' in result.output or 'fixed the bug' in result.output
+E   AssertionError: assert ('fix this bug' in '╭────────────────────────────────────────────────────────────── Session Info ────────────────────────────────────────...                                                          \n\nShowing last 2 of 4 messages. Use --limit to see more.\n' or 'fixed the bug' in '╭────────────────────────────────────────────────────────────── Session Info ────────────────────────────────────────...                                                          \n\nShowing last 2 of 4 messages. Use --limit to see more.\n')
+E    +  where '╭────────────────────────────────────────────────────────────── Session Info ────────────────────────────────────────...                                                          \n\nShowing last 2 of 4 messages. Use --limit to see more.\n' = <Result okay>.output
+E    +  and   '╭────────────────────────────────────────────────────────────── Session Info ────────────────────────────────────────...                                                          \n\nShowing last 2 of 4 messages. Use --limit to see more.\n' = <Result okay>.output
+_________________________________________________ TestShowCommand.test_show_tail_with_raw __________________________________________________
+tests/test_cli_integration.py:390: in test_show_tail_with_raw
+    assert 'fix' in result.output.lower()
+E   assert 'fix' in '{\n  "role": "user",\n  "content": "hello, help me with python",\n  "timestamp": "2025-12-15t10:00:00",\n  "tool_uses...n  "tool_uses": [\n    {\n      "name": "read",\n      "input": {\n        "file": "test.py"\n      }\n    }\n  ]\n}\n'
+E    +  where '{\n  "role": "user",\n  "content": "hello, help me with python",\n  "timestamp": "2025-12-15t10:00:00",\n  "tool_uses...n  "tool_uses": [\n    {\n      "name": "read",\n      "input": {\n        "file": "test.py"\n      }\n    }\n  ]\n}\n' = <built-in method lower of str object at 0x7f1316ba7330>()
+E    +    where <built-in method lower of str object at 0x7f1316ba7330> = '{\n  "role": "user",\n  "content": "Hello, help me with Python",\n  "timestamp": "2025-12-15T10:00:00",\n  "tool_uses...n  "tool_uses": [\n    {\n      "name": "Read",\n      "input": {\n        "file": "test.py"\n      }\n    }\n  ]\n}\n'.lower
+E    +      where '{\n  "role": "user",\n  "content": "Hello, help me with Python",\n  "timestamp": "2025-12-15T10:00:00",\n  "tool_uses...n  "tool_uses": [\n    {\n      "name": "Read",\n      "input": {\n        "file": "test.py"\n      }\n    }\n  ]\n}\n' = <Result okay>.output
+========================================================= short test summary info ==========================================================
+FAILED tests/test_cli_integration.py::TestShowCommand::test_show_with_tail_flag - AssertionError: assert ('fix this bug' in '╭───────────...
+FAILED tests/test_cli_integration.py::TestShowCommand::test_show_tail_with_raw - assert 'fix' in '{\n  "role": "user",\n  "content": "hel...
+2 failed, 9 passed in 0.36s
+exit=1
+
+always-head / positive in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe positive
+{"args": ["sessions", "orchard", "-n", "1"], "cli_exit": 0, "expected": ["idnew"], "actual": ["idnew"], "matches": true, "footer": "Showing most recent 1 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "1", "--tail"], "cli_exit": 0, "expected": ["idold"], "actual": ["idnew"], "matches": false, "footer": "Showing oldest 1 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "1"], "cli_exit": 0, "expected": ["alpha"], "actual": ["alpha"], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "1", "--tail"], "cli_exit": 0, "expected": ["charlie"], "actual": ["alpha"], "matches": false, "footer": ""}
+exit=1
+
+always-head / zero in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe zero
+{"args": ["sessions", "orchard", "-n", "0", "--head"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": "Showing most recent 0 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "0", "--tail"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": "Showing oldest 0 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "0", "--head"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "0", "--tail"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": ""}
+exit=0
+
+zero-repair / sessions in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short tests/test_cli_integration.py::TestSessionsCommand tests/test_cli_integration.py::TestCriticalErrorPaths::test_sessions_position_display_head tests/test_cli_integration.py::TestCriticalErrorPaths::test_sessions_position_display_tail
+.........                                                                                                                            [100%]
+9 passed in 0.31s
+exit=0
+
+zero-repair / show in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short tests/test_cli_integration.py::TestShowCommand
+...........                                                                                                                          [100%]
+11 passed in 0.34s
+exit=0
+
+zero-repair / positive in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe positive
+{"args": ["sessions", "orchard", "-n", "1"], "cli_exit": 0, "expected": ["idnew"], "actual": ["idnew"], "matches": true, "footer": "Showing most recent 1 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "1", "--tail"], "cli_exit": 0, "expected": ["idold"], "actual": ["idold"], "matches": true, "footer": "Showing oldest 1 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "1"], "cli_exit": 0, "expected": ["alpha"], "actual": ["alpha"], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "1", "--tail"], "cli_exit": 0, "expected": ["charlie"], "actual": ["charlie"], "matches": true, "footer": ""}
+exit=0
+
+zero-repair / zero in scratch trial
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -B /workspace/test-quality-audit-2026-11-30/evidence/public/claude-history-explorer/replay.py --probe zero
+{"args": ["sessions", "orchard", "-n", "0", "--head"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": "Showing most recent 0 of 3 sessions. Use --limit to see more."}
+{"args": ["sessions", "orchard", "-n", "0", "--tail"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": "Showing oldest 0 of 3 sessions. Use --limit to see more."}
+{"args": ["show", "idnew", "--raw", "-n", "0", "--head"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": ""}
+{"args": ["show", "idnew", "--raw", "-n", "0", "--tail"], "cli_exit": 0, "expected": [], "actual": [], "matches": true, "footer": ""}
+exit=0
+
+Observed process outcomes [["pinned", "sessions", 0], ["pinned", "show", 0], ["pinned", "positive", 0], ["pinned", "allowed", 0], ["pinned", "zero", 1], ["always-head", "sessions", 0], ["always-head", "show", 1], ["always-head", "positive", 1], ["always-head", "zero", 0], ["zero-repair", "sessions", 0], ["zero-repair", "show", 0], ["zero-repair", "positive", 0], ["zero-repair", "zero", 0]]

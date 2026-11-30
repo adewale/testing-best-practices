@@ -1,0 +1,105 @@
+scenario=fault; source=d3d62fff0b2157886d6e96d4042b3c4ee72e7b90; private working directory=/tmp/cfboundary-fault-sv868lse
+$ /tmp/cfboundary-audit-op244mkb/venv/bin/python -c 'import cfboundary,sys,pytest,hypothesis,coverage; from pathlib import Path; assert Path(cfboundary.__file__).resolve().is_relative_to(Path.cwd()); print(sys.version,pytest.__version__,hypothesis.__version__,coverage.__version__)'
+3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ] 9.0.3 6.152.2 7.13.5
+observed exit=0; expected exit=0
+$ node --version
+v24.22.3
+observed exit=0; expected exit=0
+$ /tmp/cfboundary-audit-op244mkb/venv/bin/python -m pytest -q --cov=cfboundary --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/test_conversion_edges.py tests/test_core.py tests/test_fake_fidelity.py tests/test_ffi_matrix.py tests/test_optional_imports.py tests/test_runtime_config.py tests/test_surface_polish.py
+...........................                                              [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.14-final-0 _______________
+
+Name                             Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------
+cfboundary/__init__.py               1      0      0      0   100%
+cfboundary/ffi/__init__.py           2      0      0      0   100%
+cfboundary/ffi/core.py             117      0     58      0   100%
+cfboundary/testing/__init__.py       2      0      0      0   100%
+----------------------------------------------------------------------------
+TOTAL                              122      0     58      0   100%
+Required test coverage of 100% reached. Total coverage: 100.00%
+27 passed in 4.70s
+observed exit=0; expected exit=0
+$ npm test --prefix tests/pyodide
+
+> test
+> node --test run_real_pyodide.test.mjs
+
+✔ discovers the real-Pyodide checks (2.428945ms)
+✔ check_bytes_round_trip_through_uint8array (11.186097ms)
+✔ check_consume_readable_stream_reads_real_streams (28.126371ms)
+✔ check_get_r2_size_treats_js_null_and_undefined_as_missing (1.562986ms)
+✔ check_js_null_and_d1_null_return_real_jsnull (1.078118ms)
+✔ check_js_null_and_undefined_arrive_differently (1.127152ms)
+✔ check_jsnull_is_falsy_and_named_jsnull (0.928954ms)
+✔ check_runtime_is_real_pyodide (0.811377ms)
+✔ check_stream_r2_body_yields_real_chunks (1.87196ms)
+✔ check_to_js_none_dict_value_becomes_undefined_and_leaves_json (1.915094ms)
+✔ check_to_js_rejects_unconvertible_values_with_conversion_error (0.993331ms)
+✔ check_to_js_turns_dicts_into_plain_objects (1.33241ms)
+✔ check_to_py_normalises_nested_js_values (1.386311ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2312.71967
+observed exit=0; expected exit=0
+$ node --test --test-name-pattern=check_stream_r2_body_releases_after_explicit_close tests/pyodide/run_real_pyodide.test.mjs
+first=b'A' locked_before_close=True locked_after_close=True
+✖ check_stream_r2_body_releases_after_explicit_close (20.945265ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1968.298605
+
+✖ failing tests:
+
+test at tests/pyodide/run_real_pyodide.test.mjs:34:3
+✖ check_stream_r2_body_releases_after_explicit_close (20.945265ms)
+  Error [PythonError]: Traceback (most recent call last):
+    File "/lib/python313.zip/_pyodide/_base.py", line 597, in eval_code_async
+      await CodeRunner(
+      ...<9 lines>...
+      .run_async(globals, locals)
+    File "/lib/python313.zip/_pyodide/_base.py", line 413, in run_async
+      await coroutine
+    File "<exec>", line 5, in <module>
+    File "/repo/tests/pyodide/real_runtime_checks.py", line 174, in check_stream_r2_body_releases_after_explicit_close
+      assert not body.locked, "explicit aclose left the ReadableStream locked"
+             ^^^^^^^^^^^^^^^
+  AssertionError: explicit aclose left the ReadableStream locked
+  
+      at new_error (/tmp/cfboundary-fault-sv868lse/tests/pyodide/node_modules/pyodide/pyodide.asm.js:8:578922)
+      at wasm://wasm/020fb53e:wasm-function[261]:0x10f02c
+      at wasm://wasm/020fb53e:wasm-function[463]:0x119651
+      at wasm://wasm/020fb53e:wasm-function[4804]:0x2f1da4
+      at wasm://wasm/020fb53e:wasm-function[1122]:0x16812d
+      at wasm://wasm/020fb53e:wasm-function[3731]:0x28eb6f
+      at wasm://wasm/020fb53e:wasm-function[2189]:0x1b390a
+      at wasm://wasm/020fb53e:wasm-function[1130]:0x168819
+      at wasm://wasm/020fb53e:wasm-function[1132]:0x168a25
+      at wasm://wasm/020fb53e:wasm-function[1133]:0x168aab
+      at wasm://wasm/020fb53e:wasm-function[3530]:0x262dbc
+      at wasm://wasm/020fb53e:wasm-function[3531]:0x26e30a
+      at wasm://wasm/020fb53e:wasm-function[1135]:0x168bea
+      at wasm://wasm/020fb53e:wasm-function[1131]:0x16894f
+      at wasm://wasm/020fb53e:wasm-function[450]:0x118c01
+      at wasm://wasm/020fb53e:wasm-function[451]:0x118d61
+      at wrapper (/tmp/cfboundary-fault-sv868lse/tests/pyodide/node_modules/pyodide/pyodide.asm.js:8:687908)
+      at Object.promisingApply (/tmp/cfboundary-fault-sv868lse/tests/pyodide/node_modules/pyodide/pyodide.asm.js:8:687495)
+      at callPyObjectKwargsPromising (/tmp/cfboundary-fault-sv868lse/tests/pyodide/node_modules/pyodide/pyodide.asm.js:8:633301)
+      at Module.callPyObjectMaybePromising (/tmp/cfboundary-fault-sv868lse/tests/pyodide/node_modules/pyodide/pyodide.asm.js:8:633816)
+      at Immediate.wrapper (/tmp/cfboundary-fault-sv868lse/tests/pyodide/node_modules/pyodide/pyodide.asm.js:8:596545)
+      at process.processImmediate (node:internal/timers:574:21) {
+    type: 'AssertionError',
+    __error_address: 10623328
+  }
+observed exit=1; expected exit=1

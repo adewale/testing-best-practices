@@ -1,0 +1,1279 @@
+{
+  "repository": "adewale/MaintainerBot",
+  "revision": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The rejection command's own usage example saves the literal fingerprint `--` and leaves the intended recommendation eligible. The working invocation saves the intended rejection and suppresses the recommendation, but then one of five focused Vitest tests fails because it expects the working ledger to be empty. One repair can cover the command and permit normal ledger updates.",
+  "scope": "The frozen main tree has 60 files, including nine Vitest files and three workflows. Selected the path from the maintainer's local reject command through the JSON ledger to the deterministic recommendation list. Ran the entire five-case rejection test file and used repository facts from the pipeline golden as input to the real report builder. Inspected the no-model golden's hand-written ledger and selection. The other eight Vitest files and remote execution tiers were outside this run.",
+  "read": [
+    "AGENTS.md",
+    "README.md",
+    "SPEC.md",
+    ".gitignore",
+    ".github/workflows/ci.yml",
+    ".github/workflows/daily-maintenance.yml",
+    "docs/OPERATIONS.md",
+    "package.json",
+    "pnpm-lock.yaml",
+    "vite.config.ts",
+    "scripts/reject.mjs",
+    "data/rejections.json",
+    "src/maintenance/daily.ts",
+    "src/maintenance/schemas.ts",
+    "src/agents/report-analyst.ts",
+    "src/providers.ts",
+    "tests/rejections.test.ts",
+    "tests/daily-pipeline.golden.test.ts",
+    "tests/fixtures/golden-run-context.json"
+  ],
+  "tiers": [
+    {
+      "name": "Maintainer rejection command and deterministic reader",
+      "entry": "package.json:22 selects node scripts/reject.mjs. Ran both pnpm 9.12.3 argument forms and passed the resulting file into rejectedFingerprints and buildDeterministicReport.",
+      "receipt": "Local Node 24.22.3, an independent copy of the lockfile-matching dependency tree, temporary ledger and offline repository facts. The targeted CI tests read fixtures. The saved CI receipt does not identify a command-line ledger exercise."
+    },
+    {
+      "name": "Rejection unit tests and pipeline golden",
+      "entry": "On a pull request or main push, .github/workflows/ci.yml:25 runs pnpm test, mapped to vitest run at package.json:18. Local selection was vitest run tests/rejections.test.ts with the repository's test-mode Vite configuration.",
+      "receipt": "Pinned CI check job 127277980216 in run 42037104007 succeeded on November 5. On the unmodified snapshot all five local rejection tests passed. The latest captured main workflow, the daily scheduled invoke in run 46289827144, failed on November 29 at the same SHA. It is an operational job and supplies no Vitest result."
+    }
+  ],
+  "findings": [
+    {
+      "id": "MaintainerBot-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ],
+      "title": "The advertised reject command records the separator as the fingerprint",
+      "contract": "A maintainer following the CLI usage should persist the supplied fingerprint, reason and repository. The deterministic report should then suppress that fingerprint.",
+      "provenance": "scripts/reject.mjs:5 prints the argument order and separator. package.json:5 pins pnpm 9.12.3. AGENTS.md:6 promises suppression of rejected work. The named missing-CI action is independently specified at tests/rejections.test.ts:38, and tests/fixtures/golden-run-context.json:48 supplies a repository without CI.",
+      "evidence": "With the pristine ledger, the printed pnpm command exited 0 and stored [`--`, the target fingerprint, `Tracked elsewhere`] as [fingerprint, reason, repo]. scripts/reject.mjs:3 consumes pnpm's forwarded separator as the first value. src/maintenance/daily.ts:615 read only `--`; the target remained in recommendations after filtering at src/maintenance/daily.ts:1526. The same arguments without the separator saved all three fields correctly and removed the target. The unaltered five-test file passed on the clean checkout. tests/rejections.test.ts:42 and tests/daily-pipeline.golden.test.ts:210 construct their own ledger rows.",
+      "decision": "Accept the documented separator and preserve the working bare-argument form. Test the package command against a temporary ledger, inspect the stored fields, and pass the bytes to the production reader. The diagnostic parser change suppressed the intended recommendation and a repeated rejection left one row.",
+      "history": "unmatched in reviewed history. Merged PR #2 replaced an imitation filter with tests of the real reader and report builder. November 26 MaintainerBot-03 started with a correct ledger row and found that rendered Markdown repeated an action. This failure happens when the maintainer writes the row. The November 29 failed-scan and historical-reference findings concern different owners."
+    },
+    {
+      "id": "MaintainerBot-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "rejected-allowed-change"
+      ],
+      "title": "The example-ledger test fails after a valid maintainer update",
+      "contract": "A ledger can contain documentation examples and active rejections together. Only active fingerprints should suppress recommendations.",
+      "provenance": "The tracked data/rejections.json:3 has distinct rejected and examples arrays. scripts/reject.mjs:13 adds active rows to that same file. docs/OPERATIONS.md:97 identifies it as the file a maintainer uploads. The existing assertion at tests/rejections.test.ts:49 supplies the independent expected active fingerprints.",
+      "evidence": "After the working command recorded one genuine decision in a scratch copy, the original Vitest file exited 1 with four passes. Only tests/rejections.test.ts:60 failed, expecting an empty Set and receiving the intended missing-CI fingerprint. Both the committed examples and the product's suppression behavior remained intact. A diagnostic test with distinct active and example rows passed all five cases on that updated ledger. With the reader changed to select examples, both the original and diagnostic suites failed the two intended reader assertions.",
+      "decision": "Keep the example-presence check and use a mixed fixture to assert the exact active set. Retain the independent malformed-input and surviving recommendation/draft tests at tests/rejections.test.ts:63 and tests/rejections.test.ts:94.",
+      "history": "related mechanism. Merged PR #2 introduced this exact committed-ledger assertion as proof that examples are inert. Its reviewed cases used the empty seed. November 26 MaintainerBot-03 addressed human-facing output after a correct rejection. The new witness exercises the same file after an operator's allowed update."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root: python3 evidence/public/MaintainerBot/ledger-probe.py --installed /tmp/maintainerbot-current-audit-c5exkb2l/source --pnpm /tmp/maintainerbot-current-audit-c5exkb2l/runner/node_modules/pnpm/bin/pnpm.cjs. In a private scratch copy it runs node node_modules/vitest/vitest.mjs run tests/rejections.test.ts.",
+      "result": "Vitest 4.1.11 passed all five tests, exit 0. pnpm run reject with no arguments exited 1, left the ledger empty and printed the separator-bearing usage.",
+      "evidence": "ledger-probe.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "The probe runs pnpm run reject -- adewale/bravo:missing-ci:add-basic-ci-checks 'Tracked elsewhere' adewale/bravo against the pristine file, then invokes the real parser and deterministic report builder.",
+      "result": "Command exit 0 and reported 'Recorded rejection: --'. The intended CI recommendation was present with the empty ledger and still present after the command.",
+      "evidence": "ledger-probe.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "Reset the seed, run pnpm run reject adewale/bravo:missing-ci:add-basic-ci-checks 'Tracked elsewhere' adewale/bravo, then run the same parser, report and five Vitest cases.",
+      "result": "CLI exit 0, the reason and repository matched and the real reader suppressed the action. Vitest exited 1 with the single empty-set assertion failing.",
+      "evidence": "ledger-probe.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "In the scratch writer, consume a leading separator before assigning positions. Run both pnpm forms for the same fingerprint. Replace the empty-set oracle with explicit active and example rows; rerun the five native cases.",
+      "result": "Both invocations exited 0 and together produced one active record. The report suppressed the target and Vitest accepted the populated ledger, five passed, exit 0.",
+      "evidence": "ledger-probe.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "In separate probe phases, change the reader from .rejected to .examples and run the same Vitest file against the original and mixed-fixture assertions.",
+      "result": "Both runs exited 1 with two intended failures and three passes. The reader lost the specified active rows and promoted documentation examples. This preserves the original test's sensitivity to that error.",
+      "evidence": "ledger-probe.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The CLI is the creation authority for locally recorded decisions. Consume the optional separator once before constructing a row, then use that same row for identity and persistence. Keep parsing of externally stored JSON at src/maintenance/daily.ts:612 and the report's actual fingerprint filter at src/maintenance/daily.ts:1526. Each protects a different boundary.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Honor the rejection CLI usage and test a populated ledger",
+      "rationale": "One owner covers both observed failures. Run both advertised and existing invocation forms with one fingerprint against a temporary copy of the ledger, verify exact fields and idempotence, and exercise the real reader. Accept a valid populated file while continuing to fail when example rows become active.",
+      "overlap": "All four frozen PR heads and complete path lists were verified. #7 changes only the obsolete README pre-push test command. #8 changes analyst guidance and prompt-cache reuse. #10 updates CI actions and #1 is a Flue runtime migration. None changes scripts/reject.mjs or tests/rejections.test.ts."
+    }
+  ],
+  "limitations": [
+    "The witness covers the local ledger and structured deterministic recommendations. It does not measure deployed R2 contents, rendered Markdown or a live model's recommendations.",
+    "The pipeline golden was inspected and its repository facts supplied to the pure report builder. The full pipeline, worker bindings, full Vitest suite and Cloudflare build were not run locally."
+  ],
+  "tool_feedback": "The old and diagnostic tests both rejected the same reader error. Exercising the package manager's argument forwarding and then rerunning the tests on its real output distinguished a broken public command from an overstrict assertion on valid data.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 38,
+    "task": "r38_maintainerbot",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "403862b6d6943fd6236884a85db847a1060dc311",
+      "lines": 8,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/AGENTS.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "731a5559e20a5c00fc92a82253de553d35426648",
+      "lines": 205,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/README.md"
+    },
+    {
+      "path": "SPEC.md",
+      "blob_sha": "2026b0b22b1a97f4a0d7eab75f211aad50d5fb16",
+      "lines": 182,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/SPEC.md"
+    },
+    {
+      "path": ".gitignore",
+      "blob_sha": "5122c21ac1f1a934dd848abb824196d7eabca1bf",
+      "lines": 22,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/.gitignore"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "84caeb41053ff7edf802b0456a478e0f20f75937",
+      "lines": 29,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/daily-maintenance.yml",
+      "blob_sha": "2eb1fe13dd95479153ce86da8ab0db3767040f2f",
+      "lines": 40,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/.github/workflows/daily-maintenance.yml"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "blob_sha": "50dd1921a1f4cfc49f4c9a7bab8014617ce8615c",
+      "lines": 163,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/docs/OPERATIONS.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "444acae705803155fae6b2fd064ef5eb3e870e7e",
+      "lines": 68,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/package.json"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "blob_sha": "74f4780f0af0593d17bec4f1fb42a037b6c9ccee",
+      "lines": 5107,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/pnpm-lock.yaml"
+    },
+    {
+      "path": "vite.config.ts",
+      "blob_sha": "110d21f54004176cf3ad8714a3f640deacde85d0",
+      "lines": 14,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/vite.config.ts"
+    },
+    {
+      "path": "scripts/reject.mjs",
+      "blob_sha": "11f5d9870bb5373c3930ef1ee8b9e375e5ba02bb",
+      "lines": 18,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/scripts/reject.mjs"
+    },
+    {
+      "path": "data/rejections.json",
+      "blob_sha": "dae1f76c0aecabd22a3be75467c6fda4c1f80d99",
+      "lines": 12,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/data/rejections.json"
+    },
+    {
+      "path": "src/maintenance/daily.ts",
+      "blob_sha": "24f6b2ca17d258fd625a5c6d8776ef89d19b9b61",
+      "lines": 1738,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/maintenance/daily.ts"
+    },
+    {
+      "path": "src/maintenance/schemas.ts",
+      "blob_sha": "aa712ce0e6983027432274a5d6a5c0db6c24ee84",
+      "lines": 74,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/maintenance/schemas.ts"
+    },
+    {
+      "path": "src/agents/report-analyst.ts",
+      "blob_sha": "9833e481a7290c766d23ab7fb03ccacfcb5b3b26",
+      "lines": 62,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/agents/report-analyst.ts"
+    },
+    {
+      "path": "src/providers.ts",
+      "blob_sha": "2d3ab266344165561aff9aff57f31e371754843f",
+      "lines": 41,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/providers.ts"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "blob_sha": "4452c62dea83fbc5299e66014dc0c6112841bb11",
+      "lines": 111,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts"
+    },
+    {
+      "path": "tests/daily-pipeline.golden.test.ts",
+      "blob_sha": "ad97b51fba4aa9e711c8382b54bc5aa76ac27fb2",
+      "lines": 351,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/daily-pipeline.golden.test.ts"
+    },
+    {
+      "path": "tests/fixtures/golden-run-context.json",
+      "blob_sha": "001498e76eb320d2071a64e78dec0b0dfbce194f",
+      "lines": 188,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/fixtures/golden-run-context.json"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "tests/fixtures/golden-run-context.json",
+      "line": 48,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/fixtures/golden-run-context.json#L48"
+    },
+    {
+      "path": "tests/daily-pipeline.golden.test.ts",
+      "line": 210,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/daily-pipeline.golden.test.ts#L210"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 25,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/.github/workflows/ci.yml#L25"
+    },
+    {
+      "path": "src/maintenance/daily.ts",
+      "line": 615,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/maintenance/daily.ts#L615"
+    },
+    {
+      "path": "src/maintenance/daily.ts",
+      "line": 1526,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/maintenance/daily.ts#L1526"
+    },
+    {
+      "path": "src/maintenance/daily.ts",
+      "line": 612,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/src/maintenance/daily.ts#L612"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "line": 38,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts#L38"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "line": 42,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts#L42"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "line": 49,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts#L49"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "line": 60,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts#L60"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "line": 63,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts#L63"
+    },
+    {
+      "path": "tests/rejections.test.ts",
+      "line": 94,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/tests/rejections.test.ts#L94"
+    },
+    {
+      "path": "data/rejections.json",
+      "line": 3,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/data/rejections.json#L3"
+    },
+    {
+      "path": "docs/OPERATIONS.md",
+      "line": 97,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/docs/OPERATIONS.md#L97"
+    },
+    {
+      "path": "scripts/reject.mjs",
+      "line": 5,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/scripts/reject.mjs#L5"
+    },
+    {
+      "path": "scripts/reject.mjs",
+      "line": 3,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/scripts/reject.mjs#L3"
+    },
+    {
+      "path": "scripts/reject.mjs",
+      "line": 13,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/scripts/reject.mjs#L13"
+    },
+    {
+      "path": "package.json",
+      "line": 22,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/package.json#L22"
+    },
+    {
+      "path": "package.json",
+      "line": 18,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/package.json#L18"
+    },
+    {
+      "path": "package.json",
+      "line": 5,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/package.json#L5"
+    },
+    {
+      "path": "AGENTS.md",
+      "line": 6,
+      "url": "https://github.com/adewale/MaintainerBot/blob/8d6b87a7213391c2de68181b33edc3aeda5e6aa3/AGENTS.md#L6"
+    }
+  ],
+  "evidence_files": {
+    "ledger-probe.py": {
+      "bytes": 6843,
+      "sha256": "f7e9ff3a01e8b756dc41306c1f543e01eae16d7f17665765d2aef62c8f4216e9"
+    },
+    "ledger-probe.txt": {
+      "bytes": 8993,
+      "sha256": "dd56a8f5d552d3da7ef722a2b4db2293377f5be39c8153353f3dddced0abea25"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 10,
+      "title": "Bump the github-actions group with 4 updates",
+      "url": "https://github.com/adewale/MaintainerBot/pull/10",
+      "head": "9b1b6252e7f3f05483c0dd1a374c6f43384f6717",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 8,
+      "title": "Ground maintenance recommendations in existing work and coverage",
+      "url": "https://github.com/adewale/MaintainerBot/pull/8",
+      "head": "d34495778b66361fc9cadd9fbb01462d597750b0",
+      "head_verified": true,
+      "changed_files": 6,
+      "recorded_paths": 6,
+      "paths": [
+        "AGENTS.md",
+        "docs/maintenance-recommendations.md",
+        "src/agents/report-analyst.ts",
+        "src/maintenance/daily.ts",
+        "tests/audit-prompt-version.test.ts",
+        "tests/fixtures/golden-run-context.json"
+      ],
+      "paths_sha256": "bd070650d051cc4263f7592ceac88128b2836d77889bf7d55e4009658f130259",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 7,
+      "title": "Replace the removed rejection-test command in contributor instructions",
+      "url": "https://github.com/adewale/MaintainerBot/pull/7",
+      "head": "4ba3bb98cec54896ed8a15103836a8ac2d4afadd",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        "README.md"
+      ],
+      "paths_sha256": "d0919d5bb7576d4b1a495856f1e561985d1063a8e22c74dfb90a5267c165331d",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 1,
+      "title": "Upgrade Flue 0.3.11 → 0.9.1",
+      "url": "https://github.com/adewale/MaintainerBot/pull/1",
+      "head": "cbcb94302f0754a24e5e07fe46b244bdd8e5bc07",
+      "head_verified": true,
+      "changed_files": 13,
+      "recorded_paths": 13,
+      "paths": [
+        ".agents/skills/deep-verify-plan/SKILL.md",
+        ".agents/skills/deep-verify-summarize/SKILL.md",
+        ".flue/roles/maintainer.md",
+        ".flue/workflows/daily-maintenance.ts",
+        ".flue/workflows/deep-verify.ts",
+        ".gitignore",
+        "README.md",
+        "SPEC.md",
+        "docs/ARCHITECTURE.md",
+        "package.json",
+        "pnpm-lock.yaml",
+        "scripts/run-daily.mjs",
+        "wrangler.jsonc"
+      ],
+      "paths_sha256": "59526dd9dcd89323dd699fdf1861bc2fc21d2921ba7eaec935bfb35395968a1d",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/MaintainerBot",
+    "revision": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:10.838167+00:00",
+    "exact_check_runs": [
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-29T17:29:03Z",
+        "completed_at": "2026-11-29T17:29:06Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46289827144/job/141430675977",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-28T17:24:57Z",
+        "completed_at": "2026-11-28T17:25:02Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46170347468/job/141057107859",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-27T18:44:40Z",
+        "completed_at": "2026-11-27T18:44:44Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46051712840/job/140684392804",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-26T18:52:35Z",
+        "completed_at": "2026-11-26T18:52:38Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45879347847/job/140114420884",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-26T04:34:29Z",
+        "completed_at": "2026-11-26T04:35:11Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756069585/job/139694860032",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-26T04:34:28Z",
+        "completed_at": "2026-11-26T04:34:53Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756066489/job/139694851755",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-25T19:00:40Z",
+        "completed_at": "2026-11-25T19:00:44Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45680878046/job/139440765482",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-24T20:00:43Z",
+        "completed_at": "2026-11-24T20:00:46Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45476212771/job/138737022969",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-23T20:58:09Z",
+        "completed_at": "2026-11-23T20:58:13Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45264781736/job/138008699810",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-22T16:57:15Z",
+        "completed_at": "2026-11-22T16:57:19Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45046669813/job/137282681783",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-21T16:39:22Z",
+        "completed_at": "2026-11-21T16:39:26Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44925752579/job/136911339799",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-20T17:37:57Z",
+        "completed_at": "2026-11-20T17:38:00Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44785132606/job/136457860873",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-19T18:02:55Z",
+        "completed_at": "2026-11-19T18:02:59Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44583617660/job/135770545149",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-19T04:34:29Z",
+        "completed_at": "2026-11-19T04:35:08Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44459250360/job/135341740041",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-19T04:34:27Z",
+        "completed_at": "2026-11-19T04:34:54Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44459246941/job/135341728508",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-18T17:52:27Z",
+        "completed_at": "2026-11-18T17:52:30Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44363453364/job/135010762758",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-17T18:17:04Z",
+        "completed_at": "2026-11-17T18:17:08Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44146152877/job/134261701852",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-16T19:23:25Z",
+        "completed_at": "2026-11-16T19:23:29Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43938822433/job/133550507959",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-15T16:08:38Z",
+        "completed_at": "2026-11-15T16:08:41Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43733792518/job/132871819055",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-14T15:38:44Z",
+        "completed_at": "2026-11-14T15:38:48Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43611280794/job/132496657738",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-13T17:00:13Z",
+        "completed_at": "2026-11-13T17:00:17Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43468357140/job/132033424571",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-12T17:25:50Z",
+        "completed_at": "2026-11-12T17:25:53Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43269333721/job/131361329371",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-12T04:34:37Z",
+        "completed_at": "2026-11-12T04:35:15Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43155696854/job/130974995256",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-12T04:34:36Z",
+        "completed_at": "2026-11-12T04:35:01Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43155694706/job/130974989429",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-11T16:57:18Z",
+        "completed_at": "2026-11-11T16:57:22Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43063366187/job/130671631713",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-10T16:51:48Z",
+        "completed_at": "2026-11-10T16:51:54Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42858888996/job/129979326081",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-09T19:36:44Z",
+        "completed_at": "2026-11-09T19:36:48Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42685001705/job/129389293326",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-08T15:51:01Z",
+        "completed_at": "2026-11-08T15:51:05Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42496873460/job/128780994402",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-07T15:30:51Z",
+        "completed_at": "2026-11-07T15:30:55Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42386732978/job/128445597961",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-06T16:38:21Z",
+        "completed_at": "2026-11-06T16:38:25Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42254250185/job/128017092707",
+        "app": "github-actions"
+      },
+      {
+        "name": "invoke",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-05T17:10:54Z",
+        "completed_at": "2026-11-05T17:10:59Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42072047817/job/127402295268",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-05T13:35:37Z",
+        "completed_at": "2026-11-05T13:36:22Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42037123598/job/127278056763",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-05T13:35:35Z",
+        "completed_at": "2026-11-05T13:36:20Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42037118826/job/127278037172",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-05T13:35:29Z",
+        "completed_at": "2026-11-05T13:35:30Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/runs/127278000109",
+        "app": "dependabot"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-05T13:35:28Z",
+        "completed_at": "2026-11-05T13:36:10Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42037104007/job/127277980216",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "started_at": "2026-11-05T13:35:28Z",
+        "completed_at": "2026-11-05T13:35:35Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/42037104023/job/127277980109",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 46289827144,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-29T17:29:01Z",
+        "updated_at": "2026-11-29T17:29:07Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46289827144"
+      },
+      {
+        "id": 46170347468,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-28T17:24:54Z",
+        "updated_at": "2026-11-28T17:25:03Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46170347468"
+      },
+      {
+        "id": 46051712840,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-27T18:44:38Z",
+        "updated_at": "2026-11-27T18:44:44Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46051712840"
+      },
+      {
+        "id": 45879347847,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-26T18:52:32Z",
+        "updated_at": "2026-11-26T18:52:39Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45879347847"
+      },
+      {
+        "id": 45756069585,
+        "name": "github_actions in / for actions/checkout, pnpm/action-setup, actions/setup-node, gitleaks/gitleaks-action - Update #1731780467",
+        "event": "dynamic",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:34:26Z",
+        "updated_at": "2026-11-26T04:35:12Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756069585"
+      },
+      {
+        "id": 45756066489,
+        "name": "github_actions in /. - Update #1731780398",
+        "event": "dynamic",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:34:24Z",
+        "updated_at": "2026-11-26T04:34:54Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756066489"
+      },
+      {
+        "id": 45680878046,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-25T19:00:37Z",
+        "updated_at": "2026-11-25T19:00:44Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45680878046"
+      },
+      {
+        "id": 45476212771,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-24T20:00:40Z",
+        "updated_at": "2026-11-24T20:00:47Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45476212771"
+      },
+      {
+        "id": 45264781736,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-23T20:58:07Z",
+        "updated_at": "2026-11-23T20:58:13Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45264781736"
+      },
+      {
+        "id": 45046669813,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-22T16:57:12Z",
+        "updated_at": "2026-11-22T16:57:20Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45046669813"
+      },
+      {
+        "id": 44925752579,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-21T16:39:20Z",
+        "updated_at": "2026-11-21T16:39:27Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44925752579"
+      },
+      {
+        "id": 44785132606,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-20T17:37:53Z",
+        "updated_at": "2026-11-20T17:38:00Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44785132606"
+      },
+      {
+        "id": 44583617660,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-19T18:02:51Z",
+        "updated_at": "2026-11-19T18:02:59Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44583617660"
+      },
+      {
+        "id": 44459250360,
+        "name": "github_actions in / for actions/checkout, pnpm/action-setup, actions/setup-node, gitleaks/gitleaks-action - Update #1715764091",
+        "event": "dynamic",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:34:25Z",
+        "updated_at": "2026-11-19T04:35:08Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44459250360"
+      },
+      {
+        "id": 44459246941,
+        "name": "github_actions in /. - Update #1715763963",
+        "event": "dynamic",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:34:23Z",
+        "updated_at": "2026-11-19T04:34:55Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44459246941"
+      },
+      {
+        "id": 44363453364,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-18T17:52:24Z",
+        "updated_at": "2026-11-18T17:52:31Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44363453364"
+      },
+      {
+        "id": 44146152877,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-17T18:17:01Z",
+        "updated_at": "2026-11-17T18:17:09Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44146152877"
+      },
+      {
+        "id": 43938822433,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-16T19:23:23Z",
+        "updated_at": "2026-11-16T19:23:30Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43938822433"
+      },
+      {
+        "id": 43733792518,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-15T16:08:36Z",
+        "updated_at": "2026-11-15T16:08:42Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43733792518"
+      },
+      {
+        "id": 43611280794,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-14T15:38:41Z",
+        "updated_at": "2026-11-14T15:38:49Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/43611280794"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 46289827144,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-29T17:29:01Z",
+        "updated_at": "2026-11-29T17:29:07Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46289827144"
+      },
+      {
+        "id": 46170347468,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-28T17:24:54Z",
+        "updated_at": "2026-11-28T17:25:03Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46170347468"
+      },
+      {
+        "id": 46051712840,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-27T18:44:38Z",
+        "updated_at": "2026-11-27T18:44:44Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46051712840"
+      },
+      {
+        "id": 45879347847,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-26T18:52:32Z",
+        "updated_at": "2026-11-26T18:52:39Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45879347847"
+      },
+      {
+        "id": 45756069585,
+        "name": "github_actions in / for actions/checkout, pnpm/action-setup, actions/setup-node, gitleaks/gitleaks-action - Update #1731780467",
+        "event": "dynamic",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:34:26Z",
+        "updated_at": "2026-11-26T04:35:12Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756069585"
+      },
+      {
+        "id": 45756066489,
+        "name": "github_actions in /. - Update #1731780398",
+        "event": "dynamic",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:34:24Z",
+        "updated_at": "2026-11-26T04:34:54Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756066489"
+      },
+      {
+        "id": 45680878046,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-25T19:00:37Z",
+        "updated_at": "2026-11-25T19:00:44Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45680878046"
+      },
+      {
+        "id": 45476212771,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-24T20:00:40Z",
+        "updated_at": "2026-11-24T20:00:47Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45476212771"
+      },
+      {
+        "id": 45264781736,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-23T20:58:07Z",
+        "updated_at": "2026-11-23T20:58:13Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45264781736"
+      },
+      {
+        "id": 45046669813,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-22T16:57:12Z",
+        "updated_at": "2026-11-22T16:57:20Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45046669813"
+      },
+      {
+        "id": 44925752579,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-21T16:39:20Z",
+        "updated_at": "2026-11-21T16:39:27Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44925752579"
+      },
+      {
+        "id": 44785132606,
+        "name": "Daily MaintainerBot Run",
+        "event": "schedule",
+        "head_sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-20T17:37:53Z",
+        "updated_at": "2026-11-20T17:38:00Z",
+        "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/44785132606"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 46289827144,
+        "workflow": "Daily MaintainerBot Run",
+        "sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "jobs": [
+          {
+            "name": "invoke",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-11-29T17:29:03Z",
+            "completed_at": "2026-11-29T17:29:06Z",
+            "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/46289827144/job/141430675977"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45756069585,
+        "workflow": "github_actions in / for actions/checkout, pnpm/action-setup, actions/setup-node, gitleaks/gitleaks-action - Update #1731780467",
+        "sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T04:34:29Z",
+            "completed_at": "2026-11-26T04:35:11Z",
+            "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756069585/job/139694860032"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45756066489,
+        "workflow": "github_actions in /. - Update #1731780398",
+        "sha": "8d6b87a7213391c2de68181b33edc3aeda5e6aa3",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T04:34:28Z",
+            "completed_at": "2026-11-26T04:34:53Z",
+            "html_url": "https://github.com/adewale/MaintainerBot/actions/runs/45756066489/job/139694851755"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 5,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Test the real rejection filter and deterministic no-model handoff",
+        "url": "https://github.com/adewale/MaintainerBot/pull/2",
+        "shared_paths": [
+          "src/maintenance/daily.ts",
+          "tests/rejections.test.ts",
+          "tests/daily-pipeline.golden.test.ts"
+        ]
+      },
+      {
+        "number": 7,
+        "title": "Replace the removed rejection-test command in contributor instructions",
+        "url": "https://github.com/adewale/MaintainerBot/pull/7",
+        "shared_paths": [
+          "tests/rejections.test.ts"
+        ]
+      }
+    ]
+  }
+}

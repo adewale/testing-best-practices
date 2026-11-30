@@ -1,0 +1,893 @@
+{
+  "repository": "adewale/cf-workers-design-system",
+  "revision": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The published calculator bundle includes the three resources named on the homepage. In a scratch rebuild, replacing its prompting guide with another working document passed all nine Worker tests and both published-schema checks. The existing alias test caught a different fault that served the wrong document at the right URL.",
+  "scope": "The complete tree has 35 files, one Node test file with nine cases, a verifier for two published JSON Schemas and two workflows. Read the full Worker suite and ran all nine cases plus both schema checks. Examined one of five task bundles and the canonical UTF-8 body for its prompting-guide alias. The other bundles, CSS rendering and the workflow action-pin policy received no fault trials.",
+  "read": [
+    "README.md",
+    "index.html",
+    "site.md",
+    "llms.txt",
+    "manifest.json",
+    "docs/COMPONENTS.md",
+    "docs/PROMPTING.md",
+    "docs/TEMPLATES.md",
+    "scripts/build-site.mjs",
+    "src/worker.js",
+    "wrangler.json",
+    "_headers",
+    "_redirects",
+    "test/worker.test.mjs",
+    "scripts/validate-schemas.mjs",
+    "schema/manifest.schema.json",
+    "schema/agent-index.schema.json",
+    "site.config.json",
+    "package.json",
+    "package-lock.json",
+    ".github/workflows/deploy.yml"
+  ],
+  "tiers": [
+    {
+      "name": "Built-site HTTP contracts in workerd",
+      "entry": "npm run build, then npm test. The deploy job runs both on pushes to main and manual dispatches at .github/workflows/deploy.yml:32 and .github/workflows/deploy.yml:37. The manual contributor commands appear at README.md:330.",
+      "receipt": "The 2026-11-05 main push at the frozen SHA passed the build and Worker test steps (run 42037232411, job 127278421389). The archived job log counts nine passed and zero skipped. The later Wrangler deployment step failed. The November 26 main-branch runs at this SHA were dependency maintenance. The fresh local clean run passed 9/9 with zero skips."
+    },
+    {
+      "name": "Published manifest and agent-index schemas",
+      "entry": "npm run validate:schemas selects both generated documents at scripts/validate-schemas.mjs:16. The deploy job runs it before deployment at .github/workflows/deploy.yml:42. The local npm run deploy script also invokes this check at package.json:11.",
+      "receipt": "Both schema checks passed in the November 5 exact-SHA deploy job and in the clean local run. examples.json falls outside their declared targets."
+    }
+  ],
+  "findings": [
+    {
+      "id": "cf-workers-design-system-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "A calculator bundle can drop its documented prompting guide while every URL passes",
+      "contract": "An agent selecting the pricing-calculator task from /examples.json should discover the tokens, components and prompting guide that the site recommends for that task. Additional relevant guides may accompany them.",
+      "provenance": "index.html:414 describes /examples.json as task-oriented fetch bundles. index.html:434 lists all three calculator resources. README.md:124 names the component and prompting guides for calculator work, and README.md:127 points readers to the bundles. docs/PROMPTING.md:40 contains the calculator prompt.",
+      "evidence": "scripts/build-site.mjs:145 supplies this task's fetch list and scripts/build-site.mjs:236 emits it. test/worker.test.mjs:56 combines all task URLs in one set and test/worker.test.mjs:64 checks each response status. Substituting /templates.md for /prompting.md in this one bundle kept all four listed URLs at HTTP 200. npm test passed 9/9 and both schemas passed. A separate workerd reader found /prompting.md missing from the served bundle, although the URL itself still returned its correct canonical document. Adding /templates.md alongside the required guide also passed and preserved all three advertised choices. The pinned clean bundle was correct.",
+      "decision": "Add a small membership assertion on the served pricing-calculator example for the three independently documented paths. Keep the existing HTTP status check for every advertised URL and the canonical document comparison. Leave room for additional relevant files and editorial changes.",
+      "history": "related mechanism. PR #2 introduced the advertised-route test and PR #1 incorporated it and the independent schema gate. November 26 cf-workers-design-system-02 found unvisited manifest installation and nested Markdown URLs returning 404. The present fault keeps every selected URL reachable and loses the association between a task and one document. The November 29 state review concerned Accept negotiation and the installation origin."
+    },
+    {
+      "id": "cf-workers-design-system-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The canonical-body comparison catches a wrong guide served with status 200",
+      "contract": "The /prompting.md alias serves the maintained UTF-8 document declared in the public resource manifest.",
+      "provenance": "manifest.json:127 names /prompting.md and manifest.json:128 identifies /docs/PROMPTING.md as its canonical file. _redirects:14 implements that mapping. README.md:240 describes raw files at stable URLs.",
+      "evidence": "test/worker.test.mjs:76 reads the independent canonical source while test/worker.test.mjs:79 compares the HTTP body. Redirecting /prompting.md to the existing /docs/TEMPLATES.md in a scratch copy preserved HTTP 200 and passed the advertised-route case. The canonical-body test alone failed with '/prompting.md does not serve /docs/PROMPTING.md'. Eight siblings passed. The separate reader confirmed the body mismatch.",
+      "decision": "Retain this comparison through the real Worker and Static Assets layer, including the per-route HTTP checks and the manual redirect setting at test/worker.test.mjs:31.",
+      "history": "no finding. PR #2 supplied the canonical-file test carried into merged PR #1. November 26 retained_good_tests already identified test/worker.test.mjs:71 as an independent delivery contract. This control reproduced the intended failure at the prompting-guide alias."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/cf-workers-design-system run python3 replay.py /tmp/cfds-audit-ejdqquw6/site/node_modules clean. In a fresh copy the script runs npm run build, npm test, npm run validate:schemas and node observe.mjs.",
+      "result": "All four commands exited 0. Worker tests passed 9/9 with zero skipped. Both schemas passed. The served calculator example listed four HTTP 200 resources, including all three documented paths, and /prompting.md matched its canonical source.",
+      "evidence": "clean.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From evidence/public/cf-workers-design-system run python3 replay.py /tmp/cfds-audit-ejdqquw6/site/node_modules wrong-guide. Replace only the calculator row's /prompting.md with /templates.md and rebuild.",
+      "result": "Build, all nine Worker cases and both schema checks exited 0. The independent observer exited 1, reporting missing [\"/prompting.md\"]. All four listed URLs returned 200 and the omitted guide remained available at its own URL.",
+      "evidence": "wrong-guide.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From evidence/public/cf-workers-design-system run python3 replay.py /tmp/cfds-audit-ejdqquw6/site/node_modules extra-guide. Append /templates.md to the calculator fetch list. docs/TEMPLATES.md:24 contains a pricing calculator template.",
+      "result": "All four commands exited 0. The calculator bundle published five HTTP 200 paths, including the existing three documented resources and the supplementary template. Nine Worker cases and both schema checks passed.",
+      "evidence": "extra-guide.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/cf-workers-design-system run python3 replay.py /tmp/cfds-audit-ejdqquw6/site/node_modules wrong-alias. Change only the destination of the /prompting.md static rewrite to /docs/TEMPLATES.md and rebuild.",
+      "result": "Build and schemas exited 0. npm test exited 1 with eight passed and one failed, naming the wrong canonical body. The independent observer exited 1 with promptingStatus 200 and matchesSource false.",
+      "evidence": "wrong-alias.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "gh api repos/adewale/cf-workers-design-system/actions/jobs/127278421389, selecting head_sha and step conclusions",
+      "result": "Exit 0. Verified the frozen commit, passing build, Worker and schema steps, and failure at the subsequent Deploy with Wrangler step.",
+      "evidence": "hosted-steps.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The static builder owns the task-to-file association in scripts/build-site.mjs:132 and serializes it into examples.json at scripts/build-site.mjs:236. A single reviewed calculator resource list could drive both the homepage and machine-readable recommendations if the publisher chooses to generate them together. A route registry alone would still accept /templates.md as a valid substitution. Keep an independently expected calculator example and the real HTTP and source-body checks for deployment wiring.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Check the calculator bundle against the published task guide",
+      "rationale": "Extend the existing built-site Worker test file with a focused check on the served pricing-calculator row. It should reject losing /prompting.md even when every listed file answers 200, and accept adding the calculator template. Keep the existing canonical-body assertion for alias rewrites.",
+      "overlap": "Open PR #4 at verified head 90bed12f3d335a3dad5a0b3d68eb590f5b0db734 updates checkout and setup-node pins. Its complete one-file scope is .github/workflows/deploy.yml. The proposed Worker assertion has a separate owner."
+    }
+  ],
+  "limitations": [
+    "Local runs used Node 24.22.3 while the hosted workflow selected Node 22. Each trial copied the cached dependency tree and checked the installed Wrangler 4.83.0, workerd 1.20260415.1, Miniflare 4.20260415.0 and Ajv 8.20.0 versions against the pinned lockfile.",
+    "The semantic membership check covers one of the five published task bundles. Release deployment, visual design and remote consumers were outside this sample."
+  ],
+  "tool_feedback": "A served URL can be correct in isolation and wrong for its enclosing example. Preserving each task ID through an audit probe distinguishes lost task membership from broken routing even when every fetched status is 200.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 57,
+    "task": "r57_cf_workers_design_system",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "ab442444114e244d27aa7e1434f90bc606a86535",
+      "lines": 354,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/README.md"
+    },
+    {
+      "path": "index.html",
+      "blob_sha": "468dd47c72739233f81bfb99eb1eebff23cbb3c1",
+      "lines": 604,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/index.html"
+    },
+    {
+      "path": "site.md",
+      "blob_sha": "6fe9e47de9c493a193aea997f9d26c9a72314ac1",
+      "lines": 91,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/site.md"
+    },
+    {
+      "path": "llms.txt",
+      "blob_sha": "54b337c4e17343180e23100ddaa3437f5405815a",
+      "lines": 51,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/llms.txt"
+    },
+    {
+      "path": "manifest.json",
+      "blob_sha": "3afa9a956cfc3140fa8f3cb127998f51d3138d38",
+      "lines": 169,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/manifest.json"
+    },
+    {
+      "path": "docs/COMPONENTS.md",
+      "blob_sha": "994ea3297dbff1a7e7523b7137b893faff7adc1a",
+      "lines": 163,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/docs/COMPONENTS.md"
+    },
+    {
+      "path": "docs/PROMPTING.md",
+      "blob_sha": "9268369ec55c1727b4a28ac23df18decef3f9a36",
+      "lines": 122,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/docs/PROMPTING.md"
+    },
+    {
+      "path": "docs/TEMPLATES.md",
+      "blob_sha": "869f29a7e4d6b12348b9fc40975425f82da76e42",
+      "lines": 89,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/docs/TEMPLATES.md"
+    },
+    {
+      "path": "scripts/build-site.mjs",
+      "blob_sha": "ff781027656ed899c8c2cd7acbcbde5d4f96dc63",
+      "lines": 343,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/scripts/build-site.mjs"
+    },
+    {
+      "path": "src/worker.js",
+      "blob_sha": "e7df78271e02fd5570e86a49a825ae79fdfec1ea",
+      "lines": 83,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/src/worker.js"
+    },
+    {
+      "path": "wrangler.json",
+      "blob_sha": "003103abde9d49a5bb490cf6327233e1bbb0bf55",
+      "lines": 12,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/wrangler.json"
+    },
+    {
+      "path": "_headers",
+      "blob_sha": "ab760346de69fbdc39142be8e5b1ea631da638d6",
+      "lines": 39,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/_headers"
+    },
+    {
+      "path": "_redirects",
+      "blob_sha": "c3f38460ce2e42af136791133524c25e9c775c0a",
+      "lines": 16,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/_redirects"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "blob_sha": "0a70304d806d1efb25257d71c26f4b71866a4002",
+      "lines": 182,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs"
+    },
+    {
+      "path": "scripts/validate-schemas.mjs",
+      "blob_sha": "449f7688e7405e1b39a56568f7b9cdeaaff36210",
+      "lines": 50,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/scripts/validate-schemas.mjs"
+    },
+    {
+      "path": "schema/manifest.schema.json",
+      "blob_sha": "b92d52f6d27de975ae01b55735c53a4b44d81f84",
+      "lines": 126,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/schema/manifest.schema.json"
+    },
+    {
+      "path": "schema/agent-index.schema.json",
+      "blob_sha": "27bd75a69e6f720f72a579eb19ac88fec2e36ec0",
+      "lines": 39,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/schema/agent-index.schema.json"
+    },
+    {
+      "path": "site.config.json",
+      "blob_sha": "ab4a98d5423904b387bba0c3dfe480ea7f31befe",
+      "lines": 7,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/site.config.json"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "e236286ba2bccdb595baf587c1b2cf06abd588e9",
+      "lines": 17,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "8054dbb49ad0d3089bddaedb0f0e0ca0089670ba",
+      "lines": 1611,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/package-lock.json"
+    },
+    {
+      "path": ".github/workflows/deploy.yml",
+      "blob_sha": "8ff2ab8c245926a07c7e0276f1b0a1c3a17577fa",
+      "lines": 50,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/.github/workflows/deploy.yml"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "scripts/validate-schemas.mjs",
+      "line": 16,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/scripts/validate-schemas.mjs#L16"
+    },
+    {
+      "path": ".github/workflows/deploy.yml",
+      "line": 32,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/.github/workflows/deploy.yml#L32"
+    },
+    {
+      "path": ".github/workflows/deploy.yml",
+      "line": 37,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/.github/workflows/deploy.yml#L37"
+    },
+    {
+      "path": ".github/workflows/deploy.yml",
+      "line": 42,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/.github/workflows/deploy.yml#L42"
+    },
+    {
+      "path": "scripts/build-site.mjs",
+      "line": 145,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/scripts/build-site.mjs#L145"
+    },
+    {
+      "path": "scripts/build-site.mjs",
+      "line": 236,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/scripts/build-site.mjs#L236"
+    },
+    {
+      "path": "scripts/build-site.mjs",
+      "line": 132,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/scripts/build-site.mjs#L132"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "line": 56,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs#L56"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "line": 64,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs#L64"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "line": 76,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs#L76"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "line": 79,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs#L79"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "line": 31,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs#L31"
+    },
+    {
+      "path": "test/worker.test.mjs",
+      "line": 71,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/test/worker.test.mjs#L71"
+    },
+    {
+      "path": "docs/PROMPTING.md",
+      "line": 40,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/docs/PROMPTING.md#L40"
+    },
+    {
+      "path": "manifest.json",
+      "line": 127,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/manifest.json#L127"
+    },
+    {
+      "path": "manifest.json",
+      "line": 128,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/manifest.json#L128"
+    },
+    {
+      "path": "package.json",
+      "line": 11,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/package.json#L11"
+    },
+    {
+      "path": "index.html",
+      "line": 414,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/index.html#L414"
+    },
+    {
+      "path": "index.html",
+      "line": 434,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/index.html#L434"
+    },
+    {
+      "path": "_redirects",
+      "line": 14,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/_redirects#L14"
+    },
+    {
+      "path": "README.md",
+      "line": 330,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/README.md#L330"
+    },
+    {
+      "path": "README.md",
+      "line": 124,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/README.md#L124"
+    },
+    {
+      "path": "README.md",
+      "line": 127,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/README.md#L127"
+    },
+    {
+      "path": "README.md",
+      "line": 240,
+      "url": "https://github.com/adewale/cf-workers-design-system/blob/f20d163e518be3b291c265fba5b13ab7bfc50c27/README.md#L240"
+    }
+  ],
+  "evidence_files": {
+    "clean.log": {
+      "bytes": 1736,
+      "sha256": "a9959d1043c9ed5ffa6b4938e399fd362d5dc462eb010dd1150774cb0d2cfe36"
+    },
+    "extra-guide.log": {
+      "bytes": 1903,
+      "sha256": "02ec9e1e15057fee0561f9d182594265f4d1d2196bff63cde834e6144ccd3789"
+    },
+    "hosted-steps.json": {
+      "bytes": 830,
+      "sha256": "9d2a751a91d53319655388fce60525729ea31489dc1e1a9015ceab9b438fe6c4"
+    },
+    "observe.mjs": {
+      "bytes": 1537,
+      "sha256": "1e629b931708fca097743763c3ae66f50f1452a332df49a8c61512ae7b626dbc"
+    },
+    "replay.py": {
+      "bytes": 3639,
+      "sha256": "8f458067deefc1625e95c02cc35359faa1002a61090f245d8fa1c9fac61daf6a"
+    },
+    "wrong-alias.log": {
+      "bytes": 1922,
+      "sha256": "a02b12fe7bc7712a91c7f107b8017ee12236802f3f9af0015c6d0c951978ed56"
+    },
+    "wrong-guide.log": {
+      "bytes": 1759,
+      "sha256": "e33d8435acb7d7d27b34f405f896ffd55046c5df018c54a09f0f4ab790d9155b"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 4,
+      "title": "Bump the github-actions group with 2 updates",
+      "url": "https://github.com/adewale/cf-workers-design-system/pull/4",
+      "head": "90bed12f3d335a3dad5a0b3d68eb590f5b0db734",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/deploy.yml"
+      ],
+      "paths_sha256": "1f545d20d90ae24590784401873bbe8f863a1c42e97561fe58a8947a3900e64e",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/cf-workers-design-system",
+    "revision": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:01.888448+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-26T04:24:28Z",
+        "completed_at": "2026-11-26T04:25:02Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754996972/job/139691436646",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-26T04:24:26Z",
+        "completed_at": "2026-11-26T04:24:47Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754994778/job/139691430927",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-19T04:24:21Z",
+        "completed_at": "2026-11-19T04:24:55Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458085718/job/135337922704",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-19T04:24:19Z",
+        "completed_at": "2026-11-19T04:24:44Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458083483/job/135337917460",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-12T04:24:20Z",
+        "completed_at": "2026-11-12T04:24:56Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/43154573488/job/130971401690",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-12T04:24:18Z",
+        "completed_at": "2026-11-12T04:24:49Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/43154569485/job/130971391864",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-05T13:36:51Z",
+        "completed_at": "2026-11-05T13:37:22Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037244241/job/127278467262",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-05T13:36:47Z",
+        "completed_at": "2026-11-05T13:37:32Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037243214/job/127278465587",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-05T13:36:18Z",
+        "completed_at": "2026-11-05T13:36:20Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/runs/127278431814",
+        "app": "dependabot"
+      },
+      {
+        "name": "deploy",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-05T13:36:24Z",
+        "completed_at": "2026-11-05T13:36:46Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037232411/job/127278421389",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "started_at": "2026-11-05T13:36:22Z",
+        "completed_at": "2026-11-05T13:36:27Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037232473/job/127278421103",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45754996972,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1731766565",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:24:24Z",
+        "updated_at": "2026-11-26T04:25:02Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754996972"
+      },
+      {
+        "id": 45754994778,
+        "name": "github_actions in /. - Update #1731766496",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:24:23Z",
+        "updated_at": "2026-11-26T04:24:48Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754994778"
+      },
+      {
+        "id": 44458085718,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1715751487",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:24:17Z",
+        "updated_at": "2026-11-19T04:24:56Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458085718"
+      },
+      {
+        "id": 44458083483,
+        "name": "github_actions in /. - Update #1715751394",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:24:16Z",
+        "updated_at": "2026-11-19T04:24:45Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458083483"
+      },
+      {
+        "id": 43154573488,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1697478924",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:24:17Z",
+        "updated_at": "2026-11-12T04:24:57Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/43154573488"
+      },
+      {
+        "id": 43154569485,
+        "name": "github_actions in /. - Update #1697478823",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:24:14Z",
+        "updated_at": "2026-11-12T04:24:50Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/43154569485"
+      },
+      {
+        "id": 42037243214,
+        "name": "github_actions in /. - Update #1683218551",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:21Z",
+        "updated_at": "2026-11-05T13:37:32Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037243214"
+      },
+      {
+        "id": 42037244241,
+        "name": "github_actions in /. - Update #1683218566",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:21Z",
+        "updated_at": "2026-11-05T13:37:22Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037244241"
+      },
+      {
+        "id": 42037232411,
+        "name": "Deploy Site",
+        "event": "push",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-05T13:36:17Z",
+        "updated_at": "2026-11-05T13:36:46Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037232411"
+      },
+      {
+        "id": 42037232473,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:17Z",
+        "updated_at": "2026-11-05T13:36:28Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037232473"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45754996972,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1731766565",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:24:24Z",
+        "updated_at": "2026-11-26T04:25:02Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754996972"
+      },
+      {
+        "id": 45754994778,
+        "name": "github_actions in /. - Update #1731766496",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:24:23Z",
+        "updated_at": "2026-11-26T04:24:48Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754994778"
+      },
+      {
+        "id": 44458085718,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1715751487",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:24:17Z",
+        "updated_at": "2026-11-19T04:24:56Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458085718"
+      },
+      {
+        "id": 44458083483,
+        "name": "github_actions in /. - Update #1715751394",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:24:16Z",
+        "updated_at": "2026-11-19T04:24:45Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458083483"
+      },
+      {
+        "id": 43154573488,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1697478924",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:24:17Z",
+        "updated_at": "2026-11-12T04:24:57Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/43154573488"
+      },
+      {
+        "id": 43154569485,
+        "name": "github_actions in /. - Update #1697478823",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:24:14Z",
+        "updated_at": "2026-11-12T04:24:50Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/43154569485"
+      },
+      {
+        "id": 42037243214,
+        "name": "github_actions in /. - Update #1683218551",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:21Z",
+        "updated_at": "2026-11-05T13:37:32Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037243214"
+      },
+      {
+        "id": 42037244241,
+        "name": "github_actions in /. - Update #1683218566",
+        "event": "dynamic",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:21Z",
+        "updated_at": "2026-11-05T13:37:22Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037244241"
+      },
+      {
+        "id": 42037232411,
+        "name": "Deploy Site",
+        "event": "push",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-05T13:36:17Z",
+        "updated_at": "2026-11-05T13:36:46Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037232411"
+      },
+      {
+        "id": 42037232473,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:17Z",
+        "updated_at": "2026-11-05T13:36:28Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/42037232473"
+      },
+      {
+        "id": 38185401096,
+        "name": "Deploy Site",
+        "event": "push",
+        "head_sha": "f07e875e6a38d9b7f397ca95a33a2ca910898f7a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-10-11T23:44:16Z",
+        "updated_at": "2026-10-11T23:44:34Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/38185401096"
+      },
+      {
+        "id": 25528155209,
+        "name": "Deploy Site",
+        "event": "push",
+        "head_sha": "1cf1d059166e7a81be4cd62d70f1a9e1b81d2866",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-05-07T23:42:13Z",
+        "updated_at": "2026-05-07T23:42:34Z",
+        "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/25528155209"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45754996972,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node - Update #1731766565",
+        "sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T04:24:28Z",
+            "completed_at": "2026-11-26T04:25:02Z",
+            "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754996972/job/139691436646"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45754994778,
+        "workflow": "github_actions in /. - Update #1731766496",
+        "sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T04:24:26Z",
+            "completed_at": "2026-11-26T04:24:47Z",
+            "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/45754994778/job/139691430927"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44458085718,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node - Update #1715751487",
+        "sha": "f20d163e518be3b291c265fba5b13ab7bfc50c27",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T04:24:21Z",
+            "completed_at": "2026-11-19T04:24:55Z",
+            "html_url": "https://github.com/adewale/cf-workers-design-system/actions/runs/44458085718/job/135337922704"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Validate built documents against their schemas and test the built site in workerd, gating deploy on both",
+        "url": "https://github.com/adewale/cf-workers-design-system/pull/1",
+        "shared_paths": [
+          "test/worker.test.mjs"
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Test audit: test the built site through the real Worker in workerd",
+        "url": "https://github.com/adewale/cf-workers-design-system/pull/2",
+        "shared_paths": [
+          "test/worker.test.mjs"
+        ]
+      }
+    ]
+  }
+}

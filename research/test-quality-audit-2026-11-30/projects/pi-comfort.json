@@ -1,0 +1,300 @@
+{
+  "repository": "adewale/pi-comfort",
+  "revision": "93849e887dd299467a7e40da1aeade0e31581147",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The latest-response command correctly writes and opens a quoted, extensionless filename with .html appended. Removing suffix handling from that command in scratch left nine selected repository tests green. A command-to-file check caught the wrong filename. The existing argument test caught a separate regression that truncated quoted paths.",
+  "scope": "The complete tree has 11 blobs, one runtime extension and three test files. All three test files were read. The sample follows the README’s output-path promise through the registered latest-response command, with the session command as a sibling control. Nine of 13 checked-in cases ran, including the real Chromium session-page interaction. The packaged editorial skill and reference material are outside this executable contract.",
+  "read": [
+    "README.md",
+    "package.json",
+    "extensions/export-to-browser.ts",
+    "test/export-to-browser.test.mjs",
+    "test/markdown.test.mjs",
+    "test/browser.test.mjs",
+    "docs/comfort-options.md",
+    "skills/opus-attractor/SKILL.md"
+  ],
+  "tiers": [
+    {
+      "name": "Checked-in Node and browser tests",
+      "entry": "package.json:26 runs node --test test/*.test.mjs. The local name filter selected all four export tests, four Markdown cases and one session-page browser case.",
+      "receipt": "Nine passed locally on Node 24.22.3, Playwright 1.56.1 and system Chromium 156.0.8078.79. The frozen query returned zero exact-SHA check runs, exact-SHA workflow runs and recent main workflow runs. The tree contains no Actions workflow."
+    },
+    {
+      "name": "Registered command to local file",
+      "entry": "Audit probe node --test path-probe.mjs invokes the two registered handlers. Each receives one quoted path without a suffix and one with .htm.",
+      "receipt": "Four passed on the frozen source. The probe reads the real temporary file at the moment the recorded opener receives its path. It supplies synthetic Pi branch entries and a successful opener return."
+    },
+    {
+      "name": "Pi extension load smoke",
+      "entry": "npm run check:extension at package.json:27 invokes Pi with --help.",
+      "receipt": "The live Pi CLI was outside this offline sample. This script has no captured exact-revision receipt."
+    }
+  ],
+  "findings": [
+    {
+      "id": "pi-comfort-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The output-path tests miss a dropped .html suffix at the registered command",
+      "contract": "When /export-to-browser receives a quoted output path with no extension, the exported page is written and handed to the opener at that path with .html appended.",
+      "provenance": "README.md:14 through README.md:17 promises quoted paths and automatic .html. The expected filename comes directly from the supplied name and documented suffix. The retained .htm spelling in the comparison case follows the existing-extension branch at extensions/export-to-browser.ts:36.",
+      "evidence": "test/export-to-browser.test.mjs:6 checks the parsed path. The registered latest-response handler chooses the final path at extensions/export-to-browser.ts:431 and passes it to the writer and opener at extensions/export-to-browser.ts:433. Bypassing ensureHtmlPath only at line 431 left all nine selected tests green. The probe found the reply in review.v1/notes draft at handoff and expected review.v1/notes draft.html. The explicit .htm case and both sibling-command cases passed.",
+      "decision": "Add a registered-command regression with a temporary directory and a recording opener. Check the final published name and that the file already contains the chosen reply. Preserve the existing-extension example.",
+      "history": "unmatched in reviewed history. Merged PR #1 covered portable loading and browser interaction. PR #2 covered Markdown rendering and Copy serialization. The November 26 findings pi-comfort-01 through pi-comfort-04 concern whitespace loss, answer selection or pairing, and a private identifier. The November 29 fence and image-only prompt sections concern renderer state and turn ownership. None records the filename assertion."
+    },
+    {
+      "id": "pi-comfort-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The quoted-path parser assertion catches truncation at a space",
+      "contract": "Quoting preserves the space in a filename. A plain unquoted argument can end at the first whitespace.",
+      "provenance": "README.md:16 advertises quoted paths. The paired literals in test/export-to-browser.test.mjs:9 and test/export-to-browser.test.mjs:10 define the distinct expected parser results.",
+      "evidence": "Tokenizing the captured quoted value at its first whitespace in extensions/export-to-browser.ts:23 caused the native case to fail at test/export-to-browser.test.mjs:10. It returned ~/Desktop/out and expected ~/Desktop/out file.html. The other eight selected native cases passed.",
+      "decision": "Keep the parser examples. They identify the parsing error directly. The command-level case covers the later filename and file handoff.",
+      "history": "no finding. PR #1 preserved these parser examples while replacing the host-specific test loader. The November 26 pi-comfort-02 recommendation also retained the quoted-argument cases."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/pi-comfort/verify-path.py baseline --browser-modules /tmp/pi-comfort-audit-3ik1lpyh/repo/node_modules",
+      "result": "Exit 0. Nine selected native cases and four independent command cases passed. The extension started from Git blob fbfc7310a654dbed35d7e7c49e42234fe1ac623f.",
+      "evidence": "baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/pi-comfort/verify-path.py fault --browser-modules /tmp/pi-comfort-audit-3ik1lpyh/repo/node_modules",
+      "result": "Exit 1. The native selection passed 9/9. The probe passed 3/4 and failed only for the extensionless latest-response filename. Its recorded file contained the expected reply.",
+      "evidence": "fault.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/pi-comfort/verify-path.py allowed --browser-modules /tmp/pi-comfort-audit-3ik1lpyh/repo/node_modules",
+      "result": "Exit 0. Rewriting the suffix helper with an early return for an existing extension and string concatenation otherwise preserved all nine native and four command cases.",
+      "evidence": "allowed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/pi-comfort/verify-path.py quote-control --browser-modules /tmp/pi-comfort-audit-3ik1lpyh/repo/node_modules",
+      "result": "Exit 1. Splitting the quoted basename at whitespace failed the checked-in parsing assertion, leaving eight native cases green. All four command cases detected a truncated filename.",
+      "evidence": "quote-control.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "ensureHtmlPath at extensions/export-to-browser.ts:36 owns the suffix rule. The two registered handlers separately choose whether to apply it at extensions/export-to-browser.ts:410 and extensions/export-to-browser.ts:431. Each passes one local outputPath to both the writer and the opener. A shared output-path resolver could centralize that decision if the commands change. The on-disk file and the path handed to the opener remain independent observations.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Test the filename written and opened by /export-to-browser",
+      "rationale": "Call the registered handler with a quoted relative path containing a space. Assert that the opener receives the expected .html filename and can read the reply there. Keep the explicit .htm spelling as a permitted input. This catches the demonstrated wiring regression with the existing Node runner and a temporary directory.",
+      "overlap": "The frozen open-PR inventory was empty. Merged PRs #1 and #2 concern other parts of the export pipeline."
+    }
+  ],
+  "limitations": [
+    "Four of 13 checked-in cases were outside the selection, covering the response-page clipboard and Markdown encoding or link behavior. The evidence applies to the nine named cases.",
+    "The browser case ran on system Chromium 156 in place of Playwright’s bundled Chromium. The command probe used synthetic Pi input and recorded the OS opener. Live Pi, native desktop launch and other operating systems were outside the sample."
+  ],
+  "tool_feedback": "A parsed filename and a published filename can differ even when the same example appears in both checks. Observing the existing file at the opener boundary distinguished the command wiring fault from the quoted-token fault.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 54,
+    "task": "r54_pi_comfort",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "90e365ddefe2bb8720cb3fa0d126af4d61567031",
+      "lines": 88,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "7fc71056b5c93daf54c4d86372cf4d6f1f734de2",
+      "lines": 35,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/package.json"
+    },
+    {
+      "path": "extensions/export-to-browser.ts",
+      "blob_sha": "fbfc7310a654dbed35d7e7c49e42234fe1ac623f",
+      "lines": 441,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts"
+    },
+    {
+      "path": "test/export-to-browser.test.mjs",
+      "blob_sha": "e23ead1f2e957949b365cc7ffa9599994f0e65cd",
+      "lines": 52,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/export-to-browser.test.mjs"
+    },
+    {
+      "path": "test/markdown.test.mjs",
+      "blob_sha": "4fbd8fa9edf4ca808185fee14c86190e295cd7a3",
+      "lines": 54,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/markdown.test.mjs"
+    },
+    {
+      "path": "test/browser.test.mjs",
+      "blob_sha": "170988b2316853ceb8e6f045c932f3bced19d469",
+      "lines": 78,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/browser.test.mjs"
+    },
+    {
+      "path": "docs/comfort-options.md",
+      "blob_sha": "86c291b8ea7c502f5ecfe077d9c44bc8fbd09d90",
+      "lines": 400,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/docs/comfort-options.md"
+    },
+    {
+      "path": "skills/opus-attractor/SKILL.md",
+      "blob_sha": "1ee470652a566633e8f180a68d0faf85807e02f0",
+      "lines": 93,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/skills/opus-attractor/SKILL.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "extensions/export-to-browser.ts",
+      "line": 36,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L36"
+    },
+    {
+      "path": "extensions/export-to-browser.ts",
+      "line": 431,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L431"
+    },
+    {
+      "path": "extensions/export-to-browser.ts",
+      "line": 433,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L433"
+    },
+    {
+      "path": "extensions/export-to-browser.ts",
+      "line": 23,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L23"
+    },
+    {
+      "path": "extensions/export-to-browser.ts",
+      "line": 410,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/extensions/export-to-browser.ts#L410"
+    },
+    {
+      "path": "test/export-to-browser.test.mjs",
+      "line": 6,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/export-to-browser.test.mjs#L6"
+    },
+    {
+      "path": "test/export-to-browser.test.mjs",
+      "line": 9,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/export-to-browser.test.mjs#L9"
+    },
+    {
+      "path": "test/export-to-browser.test.mjs",
+      "line": 10,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/test/export-to-browser.test.mjs#L10"
+    },
+    {
+      "path": "package.json",
+      "line": 26,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/package.json#L26"
+    },
+    {
+      "path": "package.json",
+      "line": 27,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/package.json#L27"
+    },
+    {
+      "path": "README.md",
+      "line": 14,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/README.md#L14"
+    },
+    {
+      "path": "README.md",
+      "line": 17,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/README.md#L17"
+    },
+    {
+      "path": "README.md",
+      "line": 16,
+      "url": "https://github.com/adewale/pi-comfort/blob/93849e887dd299467a7e40da1aeade0e31581147/README.md#L16"
+    }
+  ],
+  "evidence_files": {
+    "allowed.txt": {
+      "bytes": 2060,
+      "sha256": "ab0f68e5446cf769adea9b2da5daad8f5c3186d76663d23ada2d1bf23502797c"
+    },
+    "baseline.txt": {
+      "bytes": 1887,
+      "sha256": "a4e1106d2df521b956c3d35370324ec8ad09d07587b3bc1b3838dd7ae26abf98"
+    },
+    "fault.txt": {
+      "bytes": 2955,
+      "sha256": "72515542f37deef5b199848fca9a3a8c1cb0e36285a1077ce6db1003a8953ad9"
+    },
+    "path-probe.mjs": {
+      "bytes": 2007,
+      "sha256": "8a02109c72e04b1233968912c1a7847910155e2443bccd9d3314e456773410fc"
+    },
+    "quote-control.txt": {
+      "bytes": 6499,
+      "sha256": "42e1da282dffb7232bfb1de704ae9d237e85612d17a6aac22e7aa0186a0d4f65"
+    },
+    "verify-path.py": {
+      "bytes": 3908,
+      "sha256": "77e544b06244dd012accb9145d40e0ab0e7088a32460138c992c48c2dddbde4e"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/pi-comfort",
+    "revision": "93849e887dd299467a7e40da1aeade0e31581147",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:11.896669+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Make the tests portable and test the generated pages in real Chromium",
+        "url": "https://github.com/adewale/pi-comfort/pull/1",
+        "shared_paths": [
+          "test/export-to-browser.test.mjs"
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Test audit: test renderer escaping and Copy payload; fix wrapped list lines",
+        "url": "https://github.com/adewale/pi-comfort/pull/2",
+        "shared_paths": [
+          "extensions/export-to-browser.ts",
+          "test/export-to-browser.test.mjs"
+        ]
+      }
+    ]
+  }
+}

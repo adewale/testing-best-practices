@@ -1,0 +1,240 @@
+
+node  exit=0
+v24.22.3
+
+pnpm  exit=0
+9.12.3
+
+pinned native baseline  exit=0
+RUN  v4.1.11 <trial>
+
+ ✓ tests/rejections.test.ts (5 tests) 9ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  11:58:47
+   Duration  631ms (transform 92ms, setup 0ms, import 493ms, tests 9ms, environment 0ms)
+
+pinned usage  exit=1
+> maintainer-bot@ reject <trial>
+> node scripts/reject.mjs
+
+ ELIFECYCLE  Command failed with exit code 1.
+Usage: pnpm run reject -- <fingerprint> [reason] [repo]
+
+pinned advertised command  exit=0
+> maintainer-bot@ reject <trial>
+> node scripts/reject.mjs "--" "adewale/bravo:missing-ci:add-basic-ci-checks" "Tracked elsewhere" "adewale/bravo"
+
+Recorded rejection: --
+For Cloudflare/R2, upload this file with:
+pnpm exec wrangler r2 object put maintainerbot-data/data/rejections.json --file data/rejections.json --remote
+advertised command persisted fingerprint, reason, repo = ["--", "adewale/bravo:missing-ci:add-basic-ci-checks", "Tracked elsewhere"]
+
+advertised command reader and report  exit=0
+{"read":["--"],"proposedBeforeLedger":true,"proposedAfterLedger":true}
+
+pinned command without separator  exit=0
+> maintainer-bot@ reject <trial>
+> node scripts/reject.mjs "adewale/bravo:missing-ci:add-basic-ci-checks" "Tracked elsewhere" "adewale/bravo"
+
+Recorded rejection: adewale/bravo:missing-ci:add-basic-ci-checks
+For Cloudflare/R2, upload this file with:
+pnpm exec wrangler r2 object put maintainerbot-data/data/rejections.json --file data/rejections.json --remote
+command without separator persisted fingerprint, reason, repo = ["adewale/bravo:missing-ci:add-basic-ci-checks", "Tracked elsewhere", "adewale/bravo"]
+
+command without separator reader and report  exit=0
+{"read":["adewale/bravo:missing-ci:add-basic-ci-checks"],"proposedBeforeLedger":true,"proposedAfterLedger":false}
+
+allowed maintainer update, unchanged native tests  exit=1
+RUN  v4.1.11 <trial>
+
+ ❯ tests/rejections.test.ts (5 tests | 1 failed) 16ms
+     ✓ reads fingerprints from the rejections ledger format 3ms
+     × treats the committed ledger's examples as documentation, not rejections 7ms
+     ✓ fails open to no rejections on unreadable input 0ms
+     ✓ drops rejected fingerprints from recommendations and draft candidates 3ms
+     ✓ ignores rejections for fingerprints the scan did not produce 1ms
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  11:58:52
+   Duration  565ms (transform 89ms, setup 0ms, import 426ms, tests 16ms, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rejections.test.ts > rejectedFingerprints() > treats the committed ledger's examples as documentation, not rejections
+AssertionError: expected Set{ 'adewale/bravo:missing-ci:add-b…' } to deeply equal Set{}
+
+- Expected
++ Received
+
+- Set {}
++ Set {
++   "adewale/bravo:missing-ci:add-basic-ci-checks",
++ }
+
+ ❯ tests/rejections.test.ts:60:45
+     58|     );
+     59|     expect(JSON.parse(committed).examples.length).toBeGreaterThan(0);
+     60|     expect(rejectedFingerprints(committed)).toEqual(new Set());
+       |                                             ^
+     61|   });
+     62|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+wrong active namespace, unchanged native tests  exit=1
+RUN  v4.1.11 <trial>
+
+ ❯ tests/rejections.test.ts (5 tests | 2 failed) 13ms
+     × reads fingerprints from the rejections ledger format 7ms
+     × treats the committed ledger's examples as documentation, not rejections 1ms
+     ✓ fails open to no rejections on unreadable input 0ms
+     ✓ drops rejected fingerprints from recommendations and draft candidates 2ms
+     ✓ ignores rejections for fingerprints the scan did not produce 1ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  11:58:54
+   Duration  633ms (transform 89ms, setup 0ms, import 502ms, tests 13ms, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rejections.test.ts > rejectedFingerprints() > reads fingerprints from the rejections ledger format
+AssertionError: expected Set{} to deeply equal Set{ …(2) }
+
+- Expected
++ Received
+
+- Set {
+-   "adewale/bravo:missing-ci:add-basic-ci-checks",
+-   "adewale/bravo:missing-readme:add-readme-documentation",
+- }
++ Set {}
+
+ ❯ tests/rejections.test.ts:49:42
+     47|       ],
+     48|     });
+     49|     expect(rejectedFingerprints(ledger)).toEqual(
+       |                                          ^
+     50|       new Set([README_FINGERPRINT, CI_FINGERPRINT]),
+     51|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/rejections.test.ts > rejectedFingerprints() > treats the committed ledger's examples as documentation, not rejections
+AssertionError: expected Set{ 'docs-readme-add-badge' } to deeply equal Set{}
+
+- Expected
++ Received
+
+- Set {}
++ Set {
++   "docs-readme-add-badge",
++ }
+
+ ❯ tests/rejections.test.ts:60:45
+     58|     );
+     59|     expect(JSON.parse(committed).examples.length).toBeGreaterThan(0);
+     60|     expect(rejectedFingerprints(committed)).toEqual(new Set());
+       |                                             ^
+     61|   });
+     62|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+diagnostic writer advertised command  exit=0
+> maintainer-bot@ reject <trial>
+> node scripts/reject.mjs "--" "adewale/bravo:missing-ci:add-basic-ci-checks" "Tracked elsewhere" "adewale/bravo"
+
+Recorded rejection: adewale/bravo:missing-ci:add-basic-ci-checks
+For Cloudflare/R2, upload this file with:
+pnpm exec wrangler r2 object put maintainerbot-data/data/rejections.json --file data/rejections.json --remote
+diagnostic writer persisted fingerprint, reason, repo = ["adewale/bravo:missing-ci:add-basic-ci-checks", "Tracked elsewhere", "adewale/bravo"]
+
+diagnostic writer reader and report  exit=0
+{"read":["adewale/bravo:missing-ci:add-basic-ci-checks"],"proposedBeforeLedger":true,"proposedAfterLedger":false}
+
+diagnostic writer repeat  exit=0
+> maintainer-bot@ reject <trial>
+> node scripts/reject.mjs "adewale/bravo:missing-ci:add-basic-ci-checks" "Tracked elsewhere" "adewale/bravo"
+
+Recorded rejection: adewale/bravo:missing-ci:add-basic-ci-checks
+For Cloudflare/R2, upload this file with:
+pnpm exec wrangler r2 object put maintainerbot-data/data/rejections.json --file data/rejections.json --remote
+diagnostic writer: one active record after both invocations
+
+allowed update, diagnostic mixed-fixture test  exit=0
+RUN  v4.1.11 <trial>
+
+ ✓ tests/rejections.test.ts (5 tests) 7ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  11:58:57
+   Duration  589ms (transform 113ms, setup 0ms, import 439ms, tests 7ms, environment 0ms)
+
+same wrong namespace, diagnostic mixed-fixture test  exit=1
+RUN  v4.1.11 <trial>
+
+ ❯ tests/rejections.test.ts (5 tests | 2 failed) 14ms
+     × reads fingerprints from the rejections ledger format 7ms
+     × treats the committed ledger's examples as documentation, not rejections 2ms
+     ✓ fails open to no rejections on unreadable input 0ms
+     ✓ drops rejected fingerprints from recommendations and draft candidates 2ms
+     ✓ ignores rejections for fingerprints the scan did not produce 1ms
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  11:59:00
+   Duration  579ms (transform 89ms, setup 0ms, import 433ms, tests 14ms, environment 0ms)
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rejections.test.ts > rejectedFingerprints() > reads fingerprints from the rejections ledger format
+AssertionError: expected Set{} to deeply equal Set{ …(2) }
+
+- Expected
++ Received
+
+- Set {
+-   "adewale/bravo:missing-ci:add-basic-ci-checks",
+-   "adewale/bravo:missing-readme:add-readme-documentation",
+- }
++ Set {}
+
+ ❯ tests/rejections.test.ts:49:42
+     47|       ],
+     48|     });
+     49|     expect(rejectedFingerprints(ledger)).toEqual(
+       |                                          ^
+     50|       new Set([README_FINGERPRINT, CI_FINGERPRINT]),
+     51|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/rejections.test.ts > rejectedFingerprints() > treats the committed ledger's examples as documentation, not rejections
+AssertionError: expected Set{ 'docs-readme-add-badge', …(1) } to deeply equal Set{ 'adewale/bravo:missing-readme:a…' }
+
+- Expected
++ Received
+
+  Set {
+-   "adewale/bravo:missing-readme:add-readme-documentation",
++   "adewale/bravo:missing-ci:add-basic-ci-checks",
++   "docs-readme-add-badge",
+  }
+
+ ❯ tests/rejections.test.ts:65:41
+     63|       examples: [...JSON.parse(committed).examples, { fingerprint: CI_…
+     64|     });
+     65|     expect(rejectedFingerprints(mixed)).toEqual(new Set([README_FINGER…
+       |                                         ^
+     66|   });
+     67|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯

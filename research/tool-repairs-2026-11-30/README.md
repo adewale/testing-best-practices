@@ -47,6 +47,9 @@ prove recording provenance, establish all schema/cassette forms, or prove
 provider-drift detection. Those claims require native project evidence or
 calibrated qualitative assessment. Its manifest and eval metadata now state
 that limit instead of presenting shape inspection as runtime proof.
+If only a recording/contract reference is present, the diagnostic also marks
+provider shape unverified. [Reference-only branch and unchanged six calibration
+decisions](E24-reference-only-scope.json)
 
 The installable entry is now 8,435 bytes versus the compared version's 27,091,
 a 68.86% reduction in entry text. Detailed principles and mode workflows were
@@ -80,6 +83,9 @@ materialized against subsections of the moved reference. Their historical
 [definitions and source revisions](retired-section-ablations.json) remain intact;
 they are retired from current enrollment rather than relabelled as completed
 or replaced by instruction-only removal.
+All 48 shared benchmark cases and 59 fixture oracles remain enrolled; these
+retired entries are optional experimental treatment definitions, not deleted
+product-regression cases.
 
 The live manifest now declares two actual conditions: remove the routing matrix,
 or remove the detailed-principles reference while retaining the identical router
@@ -94,3 +100,8 @@ The corrected [full local gate](final-full-gate.log) completed with exit 0 after
 these changes, including all 59 fixture oracles and native task preparation.
 [Final command and source receipt](final-full-gate-receipt.json) ·
 [Prepared case pairs](routing-prepare/tasks.jsonl)
+
+All four hosted check types passed on exact revision
+`5e04320f5a371eea8412be541f7dfb559057dbf1`, including the complete deterministic
+gate, rebuilt container and isolated candidate smoke checks.
+[Five successful check records](ci-5e04320-completed.json)

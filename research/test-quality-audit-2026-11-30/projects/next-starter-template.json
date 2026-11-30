@@ -1,0 +1,308 @@
+{
+  "repository": "adewale/next-starter-template",
+  "revision": "585e55d5c29f9bb977b5883c95ebe9eb5a965cc1",
+  "visibility": "public",
+  "status": "no-test-scope",
+  "summary": "The two commits after the Cloudflare starter import personalized the welcome page. The repository supplies build, lint and preview commands and has no behavior test suite to repair. Its npm check command propagated failures from both the build and typecheck in an offline routing control. No test-quality PR is warranted.",
+  "scope": "Inventoried all 21 blobs, including the absence of test files and GitHub Actions workflows. Read the home route, layout, styles, package scripts and framework configuration, including the generated type header. The retained import-to-head comparison covers two commits and three changed lines in src/app/page.tsx. The sample covers npm command dispatch. Browser output and real framework execution remain unverified.",
+  "read": [
+    "README.md",
+    "package.json",
+    "src/app/page.tsx",
+    "src/app/layout.tsx",
+    "src/app/globals.css",
+    "next.config.ts",
+    "open-next.config.ts",
+    "eslint.config.mjs",
+    "postcss.config.mjs",
+    "tsconfig.json",
+    "env.d.ts",
+    "wrangler.jsonc",
+    "public/_headers"
+  ],
+  "tiers": [
+    {
+      "name": "Repository behavior tests",
+      "entry": "No package test entry point or test files in the frozen tree. npm run listed the available commands.",
+      "receipt": "The frozen GitHub responses had zero check runs and zero workflow runs for the exact SHA, and zero recent main workflow runs. No hosted verdict was available."
+    },
+    {
+      "name": "Build, typecheck and lint",
+      "entry": "npm run check invokes npm run build && tsc. npm run lint selects Next lint with the Next and TypeScript presets (package.json:36, eslint.config.mjs:12).",
+      "receipt": "Real npm 11.19.1 dispatched the pinned check script to controlled child executables. Local routing and exit statuses were observed. Build, typecheck diagnostics and lint were not run against the application."
+    },
+    {
+      "name": "OpenNext package and preview",
+      "entry": "README.md:52 describes a local preview. package.json:40 builds through the Cloudflare adapter before starting preview. wrangler.jsonc:7 names the generated Worker and wrangler.jsonc:12 the assets directory.",
+      "receipt": "Configuration inspected. No real OpenNext packaging, preview, or deployment result was available."
+    }
+  ],
+  "findings": [
+    {
+      "id": "next-starter-template-01",
+      "class": "retain",
+      "title": "Keep the build and typecheck command for this customized starter",
+      "contract": "The check script runs TypeScript after a successful Next build, exits on a failed build, and returns a later typecheck failure to npm. Editing the welcome message is a documented use of the starter.",
+      "provenance": "package.json:34 and package.json:36 declare the commands and their shell ordering. README.md:13 identifies the upstream starter and README.md:43 invites edits to the page. The two post-import edits are accounted for by history.json and import-to-head.json in the retained evidence.",
+      "evidence": "src/app/page.tsx:17 invites editing and src/app/page.tsx:24 and src/app/page.tsx:26 contain the personalized copy. src/app/layout.tsx:30 renders children directly. On package.json:36, two successful children yielded npm exit 0. Build exit 7 ended the command before tsc. Typecheck exit 2 propagated after a successful build. A successful build emitting a warning still dispatched tsc and exited 0.",
+      "decision": "Retain the existing npm command. The welcome-page edits supply no independent business rule or specified greeting that would justify a regression suite or CI proposal. The adapter preview keeps its separate packaging role.",
+      "history": "no finding. The November 23 catalogue contained zero PRs, and the frozen open-PR list is empty. The November 26 retained_verification section identified this build/typecheck command. Its product_observations section separately recorded the README.md:54 log-tail command issue. The November 29 Local check covered build failure in the preview and deploy scripts. This review exercised the check script and its later typecheck failure.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "control",
+      "command": "npm --offline --prefix /workspace/test-quality-audit-2026-11-30/sources/next-starter-template run",
+      "result": "Exit 0. npm listed start, build, cf-typegen, check, deploy, dev, lint and preview. It listed no test command.",
+      "evidence": "",
+      "execution_scope": "inventory-only"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/next-starter-template/check-routing.py sources/next-starter-template",
+      "result": "From the audit root, the harness copied the exact manifest and invoked npm --offline --silent run check in a temporary project. Both recording executables succeeded. npm called next build then tsc and exited 0. The four-case harness exited 0.",
+      "evidence": "check-routing.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/next-starter-template/check-routing.py sources/next-starter-template",
+      "result": "When next build exited 7, npm exited 7 and the tsc recorder received no call. When tsc exited 2 after a successful build, both calls were recorded and npm exited 2.",
+      "evidence": "check-routing.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/next-starter-template/check-routing.py sources/next-starter-template",
+      "result": "The successful build emitted 'warning from successful build' on stderr. npm continued to tsc and exited 0.",
+      "evidence": "check-routing.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Home returns fixed content, and the visitor's color scheme selects CSS variables (src/app/page.tsx:3, src/app/globals.css:15). There is no application-owned visitor state to constrain. The shell already decides whether to start typechecking from the build exit status at package.json:36. The independent OpenNext packaging boundary and static asset cache policy at public/_headers:2 remain appropriate to their respective tools.",
+  "proposals": [],
+  "limitations": [
+    "The checkout had no installed Next dependencies. The subprocess controls used real npm with recording child commands and establish only ordering and failure propagation.",
+    "The actual build, lint, compiler, rendered page, OpenNext output and Cloudflare runtime were outside execution coverage. The upstream demo URL in README.md:19 identifies a separate deployment."
+  ],
+  "tool_feedback": "",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 63,
+    "task": "r63_next_starter_template",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "2b98066b559edf1d245e5e4b6e2074411c237e86",
+      "lines": 63,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "bbeb7acd41c0c83ed3a254db00ef14358c0f58c1",
+      "lines": 43,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/package.json"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "blob_sha": "f546ed5337e718ee8de2b1a2dcec740a27b76476",
+      "lines": 89,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/page.tsx"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "blob_sha": "f7fa87eb875260ed98651bc419c8139b5119e554",
+      "lines": 34,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/layout.tsx"
+    },
+    {
+      "path": "src/app/globals.css",
+      "blob_sha": "a2dc41ecee5ec435200fe7cba2bde4107f823774",
+      "lines": 26,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/globals.css"
+    },
+    {
+      "path": "next.config.ts",
+      "blob_sha": "2f1ebc1b7e310ec3325097f37011ca684cc79864",
+      "lines": 11,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/next.config.ts"
+    },
+    {
+      "path": "open-next.config.ts",
+      "blob_sha": "590880c985b80187aec8606b9464392e0ef81ce4",
+      "lines": 9,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/open-next.config.ts"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "blob_sha": "c85fb67c463f20d1ee449b0ffee725a61dfb9259",
+      "lines": 16,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/eslint.config.mjs"
+    },
+    {
+      "path": "postcss.config.mjs",
+      "blob_sha": "c7bcb4b1ee14cd5e25078c2c934529afdd2a7df9",
+      "lines": 5,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/postcss.config.mjs"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "b1555a5ac9ce9f3ab7c8772dbc2968daa673ed7a",
+      "lines": 28,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/tsconfig.json"
+    },
+    {
+      "path": "env.d.ts",
+      "blob_sha": "9308156aeb06f23658049428abf9fcb7655c9d54",
+      "lines": 7332,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/env.d.ts"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "blob_sha": "d7a17cee46e8583652d5c6ccfa436d087c7d5745",
+      "lines": 18,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/wrangler.jsonc"
+    },
+    {
+      "path": "public/_headers",
+      "blob_sha": "fcf9539e811fd042af27af30d28a680281a381e7",
+      "lines": 3,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/public/_headers"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "src/app/globals.css",
+      "line": 15,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/globals.css#L15"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "line": 30,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/layout.tsx#L30"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "line": 12,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/eslint.config.mjs#L12"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "line": 17,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/page.tsx#L17"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "line": 24,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/page.tsx#L24"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "line": 26,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/page.tsx#L26"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "line": 3,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/src/app/page.tsx#L3"
+    },
+    {
+      "path": "public/_headers",
+      "line": 2,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/public/_headers#L2"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "line": 7,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/wrangler.jsonc#L7"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "line": 12,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/wrangler.jsonc#L12"
+    },
+    {
+      "path": "package.json",
+      "line": 36,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/package.json#L36"
+    },
+    {
+      "path": "package.json",
+      "line": 40,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/package.json#L40"
+    },
+    {
+      "path": "package.json",
+      "line": 34,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/package.json#L34"
+    },
+    {
+      "path": "README.md",
+      "line": 52,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/README.md#L52"
+    },
+    {
+      "path": "README.md",
+      "line": 13,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/README.md#L13"
+    },
+    {
+      "path": "README.md",
+      "line": 43,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/README.md#L43"
+    },
+    {
+      "path": "README.md",
+      "line": 54,
+      "url": "https://github.com/adewale/next-starter-template/blob/585e55d5c29f9bb977b5883c95ebe9eb5a965cc1/README.md#L54"
+    }
+  ],
+  "evidence_files": {
+    "check-routing.py": {
+      "bytes": 2399,
+      "sha256": "d3dfa5d9bd3a002167ae83dcd7ba058d9371c8a90a8a49b2e975680d0bfad9d1"
+    },
+    "check-routing.txt": {
+      "bytes": 283,
+      "sha256": "763b64a042247bcc04440f441461d8db259f3ab34bcd99f4e43136ead7226e86"
+    },
+    "history.json": {
+      "bytes": 332,
+      "sha256": "978b7b6c96590c07c5feb537d9eee85b518dc8e9a78b38ad891cea701edf162d"
+    },
+    "import-to-head.json": {
+      "bytes": 124,
+      "sha256": "24b8d323091f0226eb8d750cfbba67c317bc4191b2c5390575dfdbd12bfab15c"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/next-starter-template",
+    "revision": "585e55d5c29f9bb977b5883c95ebe9eb5a965cc1",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:08.657738+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

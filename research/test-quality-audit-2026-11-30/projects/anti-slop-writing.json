@@ -1,0 +1,691 @@
+{
+  "repository": "adewale/anti-slop-writing",
+  "revision": "262db2d1e387de148a17bff9b39f3144915b0acb",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "All 22 tests for the contributor score-delta tool passed. Its equivalence label changes when the same exact 0.05 gain is expressed from a different starting score. The independent-family minimum has an effective regression test. No historical study outcome was reassessed.",
+  "scope": "The pinned tree contains 890 blobs and 16 tests/test_*.py modules. This review selected the full score_delta unittest module, the holdout CLI, its documented statistical decisions and a contributor caller that uses a 0.05 equivalence margin. Inputs were synthetic paired scores. The other 15 modules, writing doctrine and model evaluations were outside the local run.",
+  "read": [
+    ".github/workflows/validate.yml",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "README.md",
+    "docs/eval-null-result-literature.md",
+    "docs/hillclimb-improvements.md",
+    "evals/shared-harness.md",
+    "runbooks/hillclimb-skill.md",
+    "scripts/candidate_studies.py",
+    "scripts/score_delta.py",
+    "tests/_support.py",
+    "tests/test_score_delta.py"
+  ],
+  "tiers": [
+    {
+      "name": "Scorer unit and CLI tests",
+      "entry": ".github/workflows/validate.yml:3 selects pushes to main and pull requests. Its validate job runs python3 -m unittest discover -s tests -v at line 29. The focused local selection used -p test_score_delta.py.",
+      "receipt": "The exact-SHA validate job 132651795534 in main push run 43661559069 succeeded November 15. The local frozen selection passed 22 tests on Python 3.12.14."
+    },
+    {
+      "name": "Contributor holdout analysis",
+      "entry": "scripts/candidate_studies.py:424 runs scripts/score_delta.py with --holdout-only --cluster-field family --sesoi 0.05 and saves its text. runbooks/hillclimb-skill.md:97 describes family weighting and the inspection override.",
+      "receipt": "Local CLI receipts cover a fixed margin, shifted score origins, neighboring effects and five versus six independent families. The frozen validate receipt covers its selected tests. No end-to-end candidate study ran locally."
+    },
+    {
+      "name": "Shared benchmark and qualitative review",
+      "entry": ".github/workflows/validate.yml:31 runs the pinned model-free harness gate and checked-in assertion examples. evals/shared-harness.md:92 describes private holdout inputs and line 100 describes optional judging.",
+      "receipt": "The enclosing exact-SHA validate job succeeded. Step logs, private prompt contents and new human or model judgments were outside this review."
+    }
+  ],
+  "findings": [
+    {
+      "id": "anti-slop-writing-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ],
+      "title": "An exact 0.05 change can receive the equivalence label at a 0.05 margin",
+      "contract": "The confidence interval used in the two one-sided tests for equivalence must fall strictly inside the declared margin. If every family changes by exactly 0.05, every bootstrap resample has mean 0.05 and the interval touches the 0.05 margin.",
+      "provenance": "CHANGELOG.md:92 explicitly gives the open interval (-S, +S). docs/eval-null-result-literature.md:9 describes the same rule. The replay derives the point interval from the input decimal values. scripts/candidate_studies.py:424 uses the same margin in its published analysis command.",
+      "evidence": "The pinned CLI labeled eight 0.20 → 0.25 families EQUIVALENT, and did the same for the reversed scores at −0.05. Shifting each positive pair to 0.50 → 0.55 preserved the exact gain but produced NOT SHOWN. scripts/score_delta.py:60 reads numeric tokens as binary floats, line 154 subtracts the scores and line 238 compares the interval to the margin. The first positive difference is represented as 0.04999999999999999. tests/test_score_delta.py:155 exercises clearly inside and outside examples. Its 22-test module passed with this defect present.",
+      "decision": "Repair the equivalence comparison and add upper- and lower-margin CLI cases. Retain values just inside and outside the margin, including pairs whose printed intervals round to the same four decimals. The shell exit reports superiority separately.",
+      "history": "related mechanism. The November 23 catalogue records merged PR #13 introducing strict equivalence margins and PR #19 merging the scorer tests originally proposed in #20. The November 26 anti-slop-writing-01 finding and the November 29 report concerned joining two scoring modes. Neither recorded an equivalence label changing under a shift of score origin."
+    },
+    {
+      "id": "anti-slop-writing-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The fact-pair test catches an off-by-one rejection of six independent units",
+      "contract": "Six independent units clear the default minimum and remain eligible for a significance decision. Repeated observations within one pair count together.",
+      "provenance": "runbooks/hillclimb-skill.md:32 sets the minimum at the default alpha. Twelve equally improving rows in six distinct pairs give six positive family means and an exact two-sided sign-flip tail of 2/64.",
+      "evidence": "tests/test_score_delta.py:94 builds twelve rows, groups them as six pairs and checks the real CLI for exit 0 and six clusters. In an isolated copy, changing the guard at scripts/score_delta.py:216 from < 6 to <= 6 made this test fail with child exit 2 where it expected 0. The clean test passed.",
+      "decision": "Retain the CLI return-code and cluster-count assertions. They protect the smallest eligible cohort independently of the decimal equivalence calculation.",
+      "history": "no finding. The November 23 catalogue records family/independent-unit work in PRs #26 and #27. The November 26 retained-good-tests section names tests/test_score_delta.py:94. This review independently exercised its six-unit fault."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/anti-slop-writing/replay.py suite runs python3 -m unittest discover -s tests -p test_score_delta.py -v in a clean copy.",
+      "result": "22 tests passed, exit 0.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/anti-slop-writing/replay.py equivalence generates upper-margin.jsonl and lower-margin.jsonl and runs python3 scripts/score_delta.py FILE --holdout-only --cluster-field family --sesoi 0.05.",
+      "result": "Both exact-margin fixtures printed EQUIVALENT. The separate superiority verdict accepted the positive change (exit 0) and rejected the negative one (exit 1).",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/anti-slop-writing/replay.py equivalence, shifted-upper-margin.jsonl",
+      "result": "0.50 → 0.55 produced the same exact 0.05 gain and displayed interval as 0.20 → 0.25. This time the CLI printed NOT SHOWN. The superiority exit was 0 for both positive fixtures.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/anti-slop-writing/replay.py equivalence, inside-margin.jsonl, outside-margin.jsonl, just-inside.jsonl and just-outside.jsonl",
+      "result": "Effects 0.04 and 0.04999 correctly received EQUIVALENT. Effects 0.06 and 0.05001 correctly received NOT SHOWN. All four superiority exits were 0.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/anti-slop-writing/replay.py power, five- and six-family JSONL with equal 0.25 gains",
+      "result": "Five families without --allow-small exited 2 at alpha 0.05 and 0.10. With --allow-small, five families printed UNDERPOWERED and p=0.0625, then REJECT/1 at 0.05 and ACCEPT/0 at 0.10. Six families at 0.10 without the override printed p=0.0312 and ACCEPT/0.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/anti-slop-writing/replay.py fault mutates only the copied six-unit guard, then runs the native module with -k six_fact_pairs_can_pass_as_six_independent_units.",
+      "result": "One test failed, unittest exit 1. Its child CLI gave UNDERPOWERED and exit 2 for twelve rows in six pairs.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "score_delta.py owns parsing, paired differences and the final equivalence label. Preserve enough numeric precision from the input through that comparison to recognize an exact margin irrespective of the score origin. Keep four-decimal display formatting downstream of the decision. JSON shape, finite numbers and declared family membership remain independent input checks.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Respect the open equivalence margin in score_delta",
+      "rationale": "Fix the numeric decision in scripts/score_delta.py and extend tests/test_score_delta.py. Require the same NOT SHOWN label for both origins of an exact +0.05 change and its −0.05 mirror. Preserve the distinct verdicts at 0.04999 and 0.05001 and the separate superiority exit.",
+      "overlap": "The only frozen open PR, #30, updates astral-sh/setup-uv in .github/workflows/ruff.yml and .github/workflows/validate.yml. Its head was verified and the two-path scope was complete."
+    }
+  ],
+  "limitations": [
+    "The five-family inspection result at alpha 0.10 has two signals. runbooks/hillclimb-skill.md:35 and :99 forbid using an underpowered inspection for promotion. scripts/score_delta.py:14 specifies exit 2 only without the override, and p=0.0625 does clear 0.10. The intended shell status for a statistically positive inspection is ambiguous. The sampled candidate caller does not use --allow-small, and no promotion was observed.",
+    "The changed equivalence label was witnessed on deterministic synthetic inputs. Recorded model judgments, private holdouts and historical study conclusions were not regraded."
+  ],
+  "tool_feedback": "For numerical checkers, test an exact documented boundary from two score origins and inspect the specific label. Here the displayed interval and superiority exit matched across the two positive inputs, while the equivalence conclusion changed.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 26,
+    "task": "r26_anti_slop_writing",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/validate.yml",
+      "blob_sha": "ff9a30406206d55c6a667f6594b43ec849ff28aa",
+      "lines": 36,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/.github/workflows/validate.yml"
+    },
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "6293817d0cc98e81028b0c26e77432090f5adfb8",
+      "lines": 39,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/AGENTS.md"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "blob_sha": "1d564ed7e4bde0254ebd3b8c8e533c4a52ef2e95",
+      "lines": 150,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/CHANGELOG.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "aecc796259163e71b23d8eaec99d23c771d46ed9",
+      "lines": 210,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/README.md"
+    },
+    {
+      "path": "docs/eval-null-result-literature.md",
+      "blob_sha": "4d3814767c96383fb8376b72ee3541d9922589c7",
+      "lines": 49,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/docs/eval-null-result-literature.md"
+    },
+    {
+      "path": "docs/hillclimb-improvements.md",
+      "blob_sha": "60840920775882ea05537cd03bdd784e6e4ea98a",
+      "lines": 102,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/docs/hillclimb-improvements.md"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "blob_sha": "8390a96b5ba2826f0d843ed93e0c521de46c00f0",
+      "lines": 107,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/evals/shared-harness.md"
+    },
+    {
+      "path": "runbooks/hillclimb-skill.md",
+      "blob_sha": "b28e860b2d0990abd13053ac822052867818f530",
+      "lines": 153,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/runbooks/hillclimb-skill.md"
+    },
+    {
+      "path": "scripts/candidate_studies.py",
+      "blob_sha": "8e7b5ecd9548841ccaf18ae0a4a35d23d4c00d83",
+      "lines": 475,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/scripts/candidate_studies.py"
+    },
+    {
+      "path": "scripts/score_delta.py",
+      "blob_sha": "628d7c03f43e8c658d15841b95412d342be81d73",
+      "lines": 266,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/scripts/score_delta.py"
+    },
+    {
+      "path": "tests/_support.py",
+      "blob_sha": "33b5936022d8d0ea1d14e40d53eebf8372cd83ef",
+      "lines": 34,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/tests/_support.py"
+    },
+    {
+      "path": "tests/test_score_delta.py",
+      "blob_sha": "b3bb79da209c7277ba366befd0b4d34ace97ffb4",
+      "lines": 193,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/tests/test_score_delta.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "docs/eval-null-result-literature.md",
+      "line": 9,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/docs/eval-null-result-literature.md#L9"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "line": 3,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/.github/workflows/validate.yml#L3"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "line": 31,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/.github/workflows/validate.yml#L31"
+    },
+    {
+      "path": "scripts/candidate_studies.py",
+      "line": 424,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/scripts/candidate_studies.py#L424"
+    },
+    {
+      "path": "runbooks/hillclimb-skill.md",
+      "line": 97,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/runbooks/hillclimb-skill.md#L97"
+    },
+    {
+      "path": "runbooks/hillclimb-skill.md",
+      "line": 32,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/runbooks/hillclimb-skill.md#L32"
+    },
+    {
+      "path": "tests/test_score_delta.py",
+      "line": 155,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/tests/test_score_delta.py#L155"
+    },
+    {
+      "path": "tests/test_score_delta.py",
+      "line": 94,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/tests/test_score_delta.py#L94"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "line": 92,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/evals/shared-harness.md#L92"
+    },
+    {
+      "path": "scripts/score_delta.py",
+      "line": 60,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/scripts/score_delta.py#L60"
+    },
+    {
+      "path": "scripts/score_delta.py",
+      "line": 216,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/scripts/score_delta.py#L216"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "line": 92,
+      "url": "https://github.com/adewale/anti-slop-writing/blob/262db2d1e387de148a17bff9b39f3144915b0acb/CHANGELOG.md#L92"
+    }
+  ],
+  "evidence_files": {
+    "observed.txt": {
+      "bytes": 11438,
+      "sha256": "e72942971b407599193db676a19ed165c97851d007c9827589acc31cf9381106"
+    },
+    "replay.py": {
+      "bytes": 4501,
+      "sha256": "d5a24954bd4ed1842977b4835441aff7d1e64e149f3651b3758e640dcc928af9"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 30,
+      "title": "Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 in the github-actions group",
+      "url": "https://github.com/adewale/anti-slop-writing/pull/30",
+      "head": "853fde3783e8804bf3ef01c75621c0646477cda0",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/ruff.yml",
+        ".github/workflows/validate.yml"
+      ],
+      "paths_sha256": "bf57cfa8186aa1302e101738f065731deb466e26208c48c14258d67d1c1f380c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/anti-slop-writing",
+    "revision": "262db2d1e387de148a17bff9b39f3144915b0acb",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:24:57.268941+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "started_at": "2026-11-26T19:54:18Z",
+        "completed_at": "2026-11-26T19:54:52Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/45887079949/job/140140347991",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "started_at": "2026-11-19T19:54:37Z",
+        "completed_at": "2026-11-19T19:55:07Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/44603164555/job/135839717834",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "started_at": "2026-11-15T01:07:28Z",
+        "completed_at": "2026-11-15T01:07:39Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559084/job/132651795840",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "started_at": "2026-11-15T01:07:29Z",
+        "completed_at": "2026-11-15T01:07:44Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559083/job/132651795671",
+        "app": "github-actions"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "started_at": "2026-11-15T01:07:28Z",
+        "completed_at": "2026-11-15T01:07:35Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559101/job/132651795631",
+        "app": "github-actions"
+      },
+      {
+        "name": "validate",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "started_at": "2026-11-15T01:07:28Z",
+        "completed_at": "2026-11-15T01:08:19Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559069/job/132651795534",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45887079949,
+        "name": "github_actions in /. - Update #1733284386",
+        "event": "dynamic",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T19:54:15Z",
+        "updated_at": "2026-11-26T19:54:53Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/45887079949"
+      },
+      {
+        "id": 44603164555,
+        "name": "github_actions in /. - Update #1717141495",
+        "event": "dynamic",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T19:54:33Z",
+        "updated_at": "2026-11-19T19:55:07Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/44603164555"
+      },
+      {
+        "id": 43661559069,
+        "name": "Validate",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:08:20Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559069"
+      },
+      {
+        "id": 43661559083,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:07:44Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559083"
+      },
+      {
+        "id": 43661559084,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:07:40Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559084"
+      },
+      {
+        "id": 43661559101,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:07:36Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559101"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45887079949,
+        "name": "github_actions in /. - Update #1733284386",
+        "event": "dynamic",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T19:54:15Z",
+        "updated_at": "2026-11-26T19:54:53Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/45887079949"
+      },
+      {
+        "id": 44603164555,
+        "name": "github_actions in /. - Update #1717141495",
+        "event": "dynamic",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T19:54:33Z",
+        "updated_at": "2026-11-19T19:55:07Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/44603164555"
+      },
+      {
+        "id": 43661559069,
+        "name": "Validate",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:08:20Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559069"
+      },
+      {
+        "id": 43661559083,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:07:44Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559083"
+      },
+      {
+        "id": 43661559084,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:07:40Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559084"
+      },
+      {
+        "id": 43661559101,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T01:07:26Z",
+        "updated_at": "2026-11-15T01:07:36Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559101"
+      },
+      {
+        "id": 43601555500,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "e96aee9360a640fe58fd4b340669d6607ea31567",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T13:47:51Z",
+        "updated_at": "2026-11-14T13:48:04Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43601555500"
+      },
+      {
+        "id": 43601555513,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "e96aee9360a640fe58fd4b340669d6607ea31567",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T13:47:51Z",
+        "updated_at": "2026-11-14T13:48:01Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43601555513"
+      },
+      {
+        "id": 43601555514,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "e96aee9360a640fe58fd4b340669d6607ea31567",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T13:47:51Z",
+        "updated_at": "2026-11-14T13:48:04Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43601555514"
+      },
+      {
+        "id": 43601555527,
+        "name": "Validate",
+        "event": "push",
+        "head_sha": "e96aee9360a640fe58fd4b340669d6607ea31567",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T13:47:51Z",
+        "updated_at": "2026-11-14T13:48:25Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43601555527"
+      },
+      {
+        "id": 43586150121,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "da267d6c5e132d59c1255bbfc856b240da296240",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T10:37:17Z",
+        "updated_at": "2026-11-14T10:37:29Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43586150121"
+      },
+      {
+        "id": 43586150157,
+        "name": "Validate",
+        "event": "push",
+        "head_sha": "da267d6c5e132d59c1255bbfc856b240da296240",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T10:37:17Z",
+        "updated_at": "2026-11-14T10:37:47Z",
+        "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43586150157"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45887079949,
+        "workflow": "github_actions in /. - Update #1733284386",
+        "sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T19:54:18Z",
+            "completed_at": "2026-11-26T19:54:52Z",
+            "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/45887079949/job/140140347991"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44603164555,
+        "workflow": "github_actions in /. - Update #1717141495",
+        "sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T19:54:37Z",
+            "completed_at": "2026-11-19T19:55:07Z",
+            "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/44603164555/job/135839717834"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 43661559069,
+        "workflow": "Validate",
+        "sha": "262db2d1e387de148a17bff9b39f3144915b0acb",
+        "jobs": [
+          {
+            "name": "validate",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-15T01:07:28Z",
+            "completed_at": "2026-11-15T01:08:19Z",
+            "html_url": "https://github.com/adewale/anti-slop-writing/actions/runs/43661559069/job/132651795534"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 18,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Harden the hillclimb loop: held-out gate, statistical CI, runner, and scored baseline",
+        "url": "https://github.com/adewale/anti-slop-writing/pull/2",
+        "shared_paths": [
+          "scripts/score_delta.py"
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Stop-slop ablation: reject two borrowed ideas, add equivalence/saturation tooling and eval coverage",
+        "url": "https://github.com/adewale/anti-slop-writing/pull/13",
+        "shared_paths": [
+          "scripts/score_delta.py"
+        ]
+      },
+      {
+        "number": 19,
+        "title": "Replicate the earned-antithesis finding, enforce skills-ref in CI, and unit-test the eval tooling (fixes three tooling bugs)",
+        "url": "https://github.com/adewale/anti-slop-writing/pull/19",
+        "shared_paths": [
+          "tests/test_score_delta.py"
+        ]
+      },
+      {
+        "number": 20,
+        "title": "Test audit: unit-test the eval gate, grader, oracle and validators; fix three tooling bugs",
+        "url": "https://github.com/adewale/anti-slop-writing/pull/20",
+        "shared_paths": [
+          "scripts/score_delta.py",
+          "tests/test_score_delta.py"
+        ]
+      },
+      {
+        "number": 26,
+        "title": "Repair eval validity and retract the statistical proof claim",
+        "url": "https://github.com/adewale/anti-slop-writing/pull/26",
+        "shared_paths": [
+          "tests/test_score_delta.py"
+        ]
+      }
+    ]
+  }
+}

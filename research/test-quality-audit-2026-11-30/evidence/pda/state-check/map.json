@@ -1,0 +1,65 @@
+{
+  "machine": "PDA candidate trial attribution",
+  "scope": "One fixture candidate, one real npm manifest write and recorded downstream install/typecheck doubles. This checks which manifest was credited. It cannot verify registry resolution or dependency typechecking.",
+  "initial": [
+    "invoked"
+  ],
+  "states": {
+    "invoked": {
+      "phase": "entry"
+    },
+    "claimed_pass": {
+      "phase": "final",
+      "passed": true,
+      "write_ok": true,
+      "requested": [
+        "~1.7.0",
+        "0.35.0"
+      ],
+      "observed": [
+        "~1.7.0",
+        "0.35.0"
+      ]
+    },
+    "no_pass": {
+      "phase": "final",
+      "passed": false
+    }
+  },
+  "transitions": [
+    {
+      "from": "invoked",
+      "action": "publish",
+      "to": "claimed_pass",
+      "source": "scripts/upgrade-dry-run.mjs:82-107"
+    },
+    {
+      "from": "invoked",
+      "action": "publish",
+      "to": "no_pass",
+      "source": "scripts/upgrade-dry-run.mjs:82-107"
+    }
+  ],
+  "invariants": {
+    "PublishedPassNeedsSuccessfulPreparation": {
+      "when": {
+        "phase": "final",
+        "passed": true
+      },
+      "require": {
+        "write_ok": true
+      }
+    },
+    "PublishedPassMustIdentifyActualManifest": {
+      "when": {
+        "phase": "final",
+        "passed": true
+      },
+      "require": {
+        "observed": {
+          "field": "requested"
+        }
+      }
+    }
+  }
+}

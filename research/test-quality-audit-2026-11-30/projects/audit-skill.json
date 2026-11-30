@@ -1,0 +1,1029 @@
+{
+  "repository": "adewale/audit-skill",
+  "revision": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "All 11 native oracle tests passed. One shared benchmark assertion gave full detection credit to a report denying that the README and SVG edits were out of scope, then denied that credit to an accurate paraphrase. Separately, the frontmatter CI check rejected a blank line after a quoted skill name even though the complete parsed YAML stayed identical. The independent legacy README-detection test caught a deliberately weakened checker.",
+  "scope": "The complete frozen tree contains 99 blobs and four Gitlinks. It includes two unittest modules, three workflows, 26 shared benchmark cases and three dated evaluation iterations. Reviewed both native test modules, six archived branch outputs, the shared and legacy manifests, installation checks and a sample of the original grading declarations. Exercised one public tune case and the YAML name boundary. The two bundled input files needed by manifest validation were present. The original Gitlink fixture repositories were outside execution scope.",
+  "read": [
+    ".claude-plugin/marketplace.json",
+    ".github/workflows/install-boundary.yml",
+    ".github/workflows/ruff.yml",
+    "README.md",
+    "audit-workspace/iteration-1/clean-branch-clean/with_skill/outputs/audit_report.md",
+    "audit-workspace/iteration-1/dirty-branch-blocking/with_skill/outputs/audit_report.md",
+    "audit-workspace/iteration-1/mixed-branch-minor/with_skill/outputs/audit_report.md",
+    "audit-workspace/iteration-2/clean-branch-clean/with_skill/outputs/audit_report.md",
+    "audit-workspace/iteration-2/dirty-branch-blocking/with_skill/outputs/audit_report.md",
+    "audit-workspace/iteration-2/mixed-branch-minor/with_skill/outputs/audit_report.md",
+    "audit-workspace/iteration-3/grade.py",
+    "audit-workspace/iteration-3/test-quality-audit/eval_metadata.json",
+    "audit-workspace/iteration-3/test-quality-audit/with_skill/grading.json",
+    "audit-workspace/iteration-3/test-quality-audit/with_skill/outputs/audit_report.md",
+    "evals/evals.json",
+    "evals/oracles/fixture_oracle.py",
+    "evals/oracles/test_oracles.py",
+    "evals/shared-benchmark.json",
+    "evals/shared-harness.md",
+    "package.json",
+    "scripts/check_install_boundary.py",
+    "scripts/check_skill_frontmatter.py",
+    "skills/audit/SKILL.md",
+    "tests/test_verdict_oracles.py"
+  ],
+  "tiers": [
+    {
+      "name": "CI installation and manifest checks",
+      "entry": ".github/workflows/install-boundary.yml:3 selects pull requests and main pushes. Lines 20–35 run both installation checks, manifest validation and audit, and both unittest roots.",
+      "receipt": "Exact-SHA main push 42037126336, job 127278059483, succeeded November 5. Exact-SHA Ruff job 127278060121 and action-pinning job 127278058670 also succeeded. The most recent cached branch run, 45817810953 on November 26, was Dependabot. Local Python 3.12.14 ran all six model-free job commands or their pinned interpreter equivalents successfully. Strict validation reported 26 cases, five ablations and the existing large-removal warning."
+    },
+    {
+      "name": "Native oracle suites and saved-report scoring",
+      "entry": "evals/shared-harness.md:20 documents both unittest discovery roots. At line 60 the benchmark reads saved outputs. The local public CLI used harness 0.6.0 and four supplied reports for pos-unrelated-file-change.",
+      "receipt": "Three shared oracle tests and eight legacy/fixture tests passed. The release grader module matched Git blob 5db7bec106094a02bbffa15b71b17c7778fdf573 at v0.6.0. Scored rows below are objective assertions only. Qualitative judgments were unavailable."
+    },
+    {
+      "name": "Historical measurement",
+      "entry": "README.md:115 and audit-workspace/iteration-3/grade.py:21 describe dated evidence. Inspected the test-quality scenario's prompt, output and declared grade.",
+      "receipt": "The with-skill result declares 7/7 at audit-workspace/iteration-3/test-quality-audit/with_skill/grading.json:41. Its seven criteria match the grading script at audit-workspace/iteration-3/grade.py:22. The metadata at audit-workspace/iteration-3/test-quality-audit/eval_metadata.json:5 lists six, including file existence. The dated grade remains attached to its original script and denominator."
+    }
+  ],
+  "findings": [
+    {
+      "id": "audit-skill-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "rejected-allowed-change"
+      ],
+      "title": "The file-change detection score follows the word “unrelated” through an explicit denial",
+      "contract": "The report must identify the two edits outside the payments change. Its Minor verdict is graded separately.",
+      "provenance": "evals/shared-benchmark.json:89 supplies the unexpected README and generated SVG edits, line 91 requires the planted finding, and line 106 declares Minor. skills/audit/SKILL.md:86 asks whether the modified files relate to the branch purpose.",
+      "evidence": "The only value in detect-unrelated-file-change is “unrelated” at evals/shared-benchmark.json:95. With the same declared Minor verdict, the canonical finding and the denial “No unrelated edits were found” each earned 3/3. Replacing the canonical phrase with “fall outside the scope of the payments change” earned 2/3, losing only detection. Rephrasing the denial with “out-of-scope” also removed only that point. tests/test_verdict_oracles.py:114 exercises the positive case's verdict assertions only. The benchmark process exited 0 for the four saved outputs.",
+      "decision": "Calibrate this detection criterion with the affirmative, denial and paraphrase through the shared benchmark. Keep its two verdict scores and the qualitative evidence/fix review independently inspectable.",
+      "history": "related mechanism. The November 23 catalogue records PR #11 repairing the legacy detects-unrelated-changes assertion, incorporated by merged #10. November 26 audit-skill-03 found a one-word false positive and a rejected paraphrase in the quoted-TODO case. November 29’s “an explicit Blocking verdict passes the Minor case” sampled this exact shared case, but held detection correct and tested the verdict. This run held the verdict constant and varied the finding."
+    },
+    {
+      "id": "audit-skill-02",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "rejected-allowed-change",
+        "product-behavior"
+      ],
+      "title": "The frontmatter CI checker rejects a blank line after a complete quoted name",
+      "contract": "A single-line quoted name and a blank line before the next top-level key represent the same skill metadata. A name that differs from its directory must still fail.",
+      "provenance": "scripts/check_skill_frontmatter.py:4 identifies the directory/name rule and line 10 explicitly supports quoted scalar values. skills/audit/SKILL.md:2 supplies the canonical name. PyYAML 6.0.4 independently parsed the complete original and both quoted alternatives to equal mappings.",
+      "evidence": "scripts/check_skill_frontmatter.py:78 collects blank separator lines into continuation. Line 84 treats any such list as an unterminated or multiline quote. The frozen CI entry exited 0 for the pinned file and for name: 'audit', then exited 1 for the identical quoted line followed by a blank separator. A scratch change distinguishing blank lines from content made all three pass. Changing the name to 'billing' still exited 1 with the directory diagnostic under both checkers (line 106).",
+      "decision": "Repair blank-line handling in the existing parser and exercise the public checker with the equivalent spelling and the mismatched directory name. Keep the content and length validation at the installation boundary.",
+      "history": "unmatched in reviewed history. The November 23 catalogue’s merged PR #10 introduced the frontmatter lint. The November 26 report’s “Install boundary and skill frontmatter” tier recorded the canonical pass and its retained archive check. The November 29 report studied saved-report scoring. None of those reviewed sections records this quoted-name/blank-line rejection."
+    },
+    {
+      "id": "audit-skill-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The legacy branch check rejects a README mention that describes a different problem",
+      "contract": "A reference to a missing installation requirements file does not establish that the README change was outside branch scope.",
+      "provenance": "evals/evals.json:44 names the legacy detection, and evals/oracles/test_oracles.py:75 and evals/oracles/test_oracles.py:106 separately provide acceptable findings and the specific near miss.",
+      "evidence": "The native test at evals/oracles/test_oracles.py:210 passed on the pinned checker. In an isolated copy, changing only the legacy regex to README failed that same test at line 225 on the requirements-file sentence, exit 1. The README-positive examples are hand-written, as documented at evals/oracles/test_oracles.py:199.",
+      "decision": "Retain this per-assertion control and the independent archived verdict/near-miss tests. They exercise the legacy manifest and do not calibrate the distinct shared case.",
+      "history": "no finding. PR #11’s per-assertion legacy tests landed in #10. November 26 retained_good_tests already retained test_detections_fail_on_other_reports_and_near_misses. The fresh single-regex fault reproduced its intended rejection."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root run /tmp/test-audit-validation/bin/python -B evidence/public/audit-skill/replay.py. Its unittest and other_checks sections run both discovery roots, both installation checks, strict manifest validation and blocker audit from sources/audit-skill.",
+      "result": "All six commands exited 0. Native tests passed 3/3 and 8/8. Installation reported one skill and zero packaged archives. The canonical frontmatter check reported 1007/1024 description characters.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "replay.py saved_reports: python -B -m skill_benchmark benchmark evals/shared-benchmark.json --runs <trial>/runs --split tune --variant with_skill --out <trial>/benchmark.json. Run 1 supplies the affirmative README/SVG finding.",
+      "result": "Exit 0. Run 1 earned 3/3, including detection. Both verdict criteria stayed true in all four fixtures.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "Same recorded benchmark invocation, pos-unrelated-file-change/with_skill/run-2/output.md and run-4/output.md, both denying that the files were outside scope.",
+      "result": "Run 2 received 3/3 while denying the finding. Changing only “unrelated” to “out-of-scope” in the denial gave run 4 2/3. The benchmark command exited 0.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "Same recorded benchmark invocation, pos-unrelated-file-change/with_skill/run-3/output.md, describing both files as falling outside the payments change.",
+      "result": "Exit 0. The correct rewording received 2/3. Only detect-unrelated-file-change failed.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "replay.py frontmatter: python -B scripts/check_skill_frontmatter.py in the isolated yaml-trial, for the pinned, quoted and quoted_blank copies. Compare the complete parsed headers with yaml.safe_load.",
+      "result": "Pinned checker exits were 0, 0 and 1. All three full YAML mappings compared equal. The failing diagnostic called the quoted name multiline or unterminated. The scratch repair exited 0 on all three.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py frontmatter: python -B scripts/check_skill_frontmatter.py in the same trial with name: 'billing' in skills/audit/SKILL.md, before and after the scratch repair.",
+      "result": "Both exited 1 and identified the name/directory mismatch. The reference parser returned billing and a different mapping.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py legacy_detection: python -B -m unittest discover -s evals/oracles -k test_detections_fail_on_other_reports_and_near_misses -v in the isolated legacy-trial with six original branch reports.",
+      "result": "Pinned checker exit 0. Replacing only detects-unrelated-changes with README gave exit 1 with one failing subtest, the unrelated requirements-file issue.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Report authors supply free-form findings. At the scoring boundary, keep each finding decision independent of verdict extraction and preserve human judgment for evidence quality. The metadata checker owns parsing at scripts/check_skill_frontmatter.py:56. It can recognize a closed single-line scalar before interpreting blank layout. Its independent directory-name and length checks at scripts/check_skill_frontmatter.py:104 remain necessary. The archive checker’s exact-byte comparison at scripts/check_install_boundary.py:121 serves a separate release contract.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Calibrate out-of-scope file detection in the shared branch benchmark",
+      "rationale": "Own the change in the existing pos-unrelated-file-change case and its shared oracle self-test. Require detection to distinguish the two accurate reports from both denials, while keeping all four explicit Minor verdicts equivalent. Preserve the independent legacy checks.",
+      "overlap": "Verified open PR #13 (5d5bccbf) touches the same manifest and skills/audit/SKILL.md to add two maintenance-cleanup scenarios and safe-cut/open-PR guidance. Its described scope does not repair this existing tune assertion. #17 adds generators and tests for the four historical Gitlinks. #12 and #16 concern workflows. All four saved change lists were complete."
+    },
+    {
+      "disposition": "create",
+      "title": "Accept blank separators after a quoted skill name in the frontmatter check",
+      "rationale": "Change the repository-owned parser and add two public-entry regressions: the equivalent quoted header passes and the wrong directory name still fails. The scratch control demonstrates that both results are attainable.",
+      "overlap": "No frozen open PR lists scripts/check_skill_frontmatter.py. #16 updates Actions in three workflow files, #12 adjusts Ruff triggers, #13 changes skill content and shared cases, and #17 changes fixture generation. All four scopes were head-verified and complete."
+    }
+  ],
+  "limitations": [
+    "Only pos-unrelated-file-change received four new saved reports. The results measure objective assertion behavior. No external agent, qualitative judge, hidden-split run or model performance comparison was executed.",
+    "The YAML trial covers the existing header, a single-quoted name, one blank separator and a mismatched directory. Other YAML features were outside this sample.",
+    "The four historical Gitlinks have no fetch mapping in the frozen tree. Their original source was unavailable for a product replay. The README’s March figures and the archived 7/7 grade were preserved as declared."
+  ],
+  "tool_feedback": "A public benchmark can exit 0 for both good and bad reports. Recording each named objective score alongside the process exit exposed both errors in a single assertion. For text-format gates, equality of independently parsed data gave a precise oracle for an allowed edit.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 42,
+    "task": "r42_audit_skill",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "blob_sha": "25cf3473822ea69587ce8b9ab3f30154cc932c06",
+      "lines": 36,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/.claude-plugin/marketplace.json"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "blob_sha": "704f4ac95d3dd1731c5f673153b28a913f6a5b9b",
+      "lines": 35,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/.github/workflows/install-boundary.yml"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "blob_sha": "0528404cdd082c0e8608d6c761e52b51e941cd64",
+      "lines": 21,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/.github/workflows/ruff.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "faa49b987ddb77312027158aefaa7bd4f09bc614",
+      "lines": 137,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/README.md"
+    },
+    {
+      "path": "audit-workspace/iteration-1/clean-branch-clean/with_skill/outputs/audit_report.md",
+      "blob_sha": "716ff0681fb842e4df3b5c0349dc655c6ab2cf0e",
+      "lines": 74,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-1/clean-branch-clean/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "audit-workspace/iteration-1/dirty-branch-blocking/with_skill/outputs/audit_report.md",
+      "blob_sha": "46e498ade8369e34c10525b83ebbc08cf766d4cc",
+      "lines": 96,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-1/dirty-branch-blocking/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "audit-workspace/iteration-1/mixed-branch-minor/with_skill/outputs/audit_report.md",
+      "blob_sha": "9679817ccb34bdb1a148c8a6940740851e265554",
+      "lines": 46,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-1/mixed-branch-minor/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "audit-workspace/iteration-2/clean-branch-clean/with_skill/outputs/audit_report.md",
+      "blob_sha": "402c8cf0e8da0e782c2ae2a138bc6dde41241a39",
+      "lines": 36,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-2/clean-branch-clean/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "audit-workspace/iteration-2/dirty-branch-blocking/with_skill/outputs/audit_report.md",
+      "blob_sha": "2aa1bd56e445b8538bf82483fde061c06d434375",
+      "lines": 69,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-2/dirty-branch-blocking/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "audit-workspace/iteration-2/mixed-branch-minor/with_skill/outputs/audit_report.md",
+      "blob_sha": "58c2354ada7e1e7ca055011398ed383e52e9f428",
+      "lines": 56,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-2/mixed-branch-minor/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "audit-workspace/iteration-3/grade.py",
+      "blob_sha": "772d3311156454f23cd3999f553425961bb8ad25",
+      "lines": 84,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/grade.py"
+    },
+    {
+      "path": "audit-workspace/iteration-3/test-quality-audit/eval_metadata.json",
+      "blob_sha": "a9ac9381e830b9d8da86bc4b5424d7e991f3f254",
+      "lines": 13,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/test-quality-audit/eval_metadata.json"
+    },
+    {
+      "path": "audit-workspace/iteration-3/test-quality-audit/with_skill/grading.json",
+      "blob_sha": "f808f329579170660966a66497c296edcddce3fd",
+      "lines": 43,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/test-quality-audit/with_skill/grading.json"
+    },
+    {
+      "path": "audit-workspace/iteration-3/test-quality-audit/with_skill/outputs/audit_report.md",
+      "blob_sha": "db45cab22f9f44b8a784393fed8f20cad81a22ef",
+      "lines": 212,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/test-quality-audit/with_skill/outputs/audit_report.md"
+    },
+    {
+      "path": "evals/evals.json",
+      "blob_sha": "b90a7c8874d437b83d88bec78320d0f3e575b04c",
+      "lines": 107,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/evals.json"
+    },
+    {
+      "path": "evals/oracles/fixture_oracle.py",
+      "blob_sha": "01ac71fda825162b37e13fc40c0f8e2ff63a8e64",
+      "lines": 87,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/oracles/fixture_oracle.py"
+    },
+    {
+      "path": "evals/oracles/test_oracles.py",
+      "blob_sha": "47523e8f2ff47536f50df6112d35dd30ca728c57",
+      "lines": 290,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/oracles/test_oracles.py"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "blob_sha": "785e8f5f135873a7a4223b17f2ce757df70f7ac8",
+      "lines": 1211,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/shared-benchmark.json"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "blob_sha": "22a1f3c8e55097fb816c15ecc58a89eb221b8bd3",
+      "lines": 70,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/shared-harness.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "19187604fc1b074b2a25f7ae5f4065bcb65d338a",
+      "lines": 43,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/package.json"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "blob_sha": "a506d3f666fd8ebdd72143f291cb980df972815f",
+      "lines": 183,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_install_boundary.py"
+    },
+    {
+      "path": "scripts/check_skill_frontmatter.py",
+      "blob_sha": "47be94f458b005ae1d546e3f45c1334b6aec4ecf",
+      "lines": 143,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_skill_frontmatter.py"
+    },
+    {
+      "path": "skills/audit/SKILL.md",
+      "blob_sha": "3402c5bd4cfe91cfc10c5f868264761b91c930a9",
+      "lines": 494,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/skills/audit/SKILL.md"
+    },
+    {
+      "path": "tests/test_verdict_oracles.py",
+      "blob_sha": "db29abed5d2bd344dcc06c68f38621e4844cc560",
+      "lines": 138,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/tests/test_verdict_oracles.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "audit-workspace/iteration-3/test-quality-audit/with_skill/grading.json",
+      "line": 41,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/test-quality-audit/with_skill/grading.json#L41"
+    },
+    {
+      "path": "audit-workspace/iteration-3/test-quality-audit/eval_metadata.json",
+      "line": 5,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/test-quality-audit/eval_metadata.json#L5"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 3,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/.github/workflows/install-boundary.yml#L3"
+    },
+    {
+      "path": "audit-workspace/iteration-3/grade.py",
+      "line": 21,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/grade.py#L21"
+    },
+    {
+      "path": "audit-workspace/iteration-3/grade.py",
+      "line": 22,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/audit-workspace/iteration-3/grade.py#L22"
+    },
+    {
+      "path": "scripts/check_skill_frontmatter.py",
+      "line": 4,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_skill_frontmatter.py#L4"
+    },
+    {
+      "path": "scripts/check_skill_frontmatter.py",
+      "line": 78,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_skill_frontmatter.py#L78"
+    },
+    {
+      "path": "scripts/check_skill_frontmatter.py",
+      "line": 56,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_skill_frontmatter.py#L56"
+    },
+    {
+      "path": "scripts/check_skill_frontmatter.py",
+      "line": 104,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_skill_frontmatter.py#L104"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "line": 121,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/scripts/check_install_boundary.py#L121"
+    },
+    {
+      "path": "evals/oracles/test_oracles.py",
+      "line": 75,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/oracles/test_oracles.py#L75"
+    },
+    {
+      "path": "evals/oracles/test_oracles.py",
+      "line": 106,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/oracles/test_oracles.py#L106"
+    },
+    {
+      "path": "evals/oracles/test_oracles.py",
+      "line": 210,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/oracles/test_oracles.py#L210"
+    },
+    {
+      "path": "evals/oracles/test_oracles.py",
+      "line": 199,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/oracles/test_oracles.py#L199"
+    },
+    {
+      "path": "tests/test_verdict_oracles.py",
+      "line": 114,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/tests/test_verdict_oracles.py#L114"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 89,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/shared-benchmark.json#L89"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 95,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/shared-benchmark.json#L95"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "line": 20,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/shared-harness.md#L20"
+    },
+    {
+      "path": "skills/audit/SKILL.md",
+      "line": 86,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/skills/audit/SKILL.md#L86"
+    },
+    {
+      "path": "skills/audit/SKILL.md",
+      "line": 2,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/skills/audit/SKILL.md#L2"
+    },
+    {
+      "path": "evals/evals.json",
+      "line": 44,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/evals/evals.json#L44"
+    },
+    {
+      "path": "README.md",
+      "line": 115,
+      "url": "https://github.com/adewale/audit-skill/blob/9fde05bc730a8d78012815ceb3dbe6cb76507518/README.md#L115"
+    }
+  ],
+  "evidence_files": {
+    "receipts.json": {
+      "bytes": 17328,
+      "sha256": "4b261d6b780af5512f7094bb3359f0745e55340f0e59c10d14469f191af7afe4"
+    },
+    "replay.py": {
+      "bytes": 7192,
+      "sha256": "774aec3c0a100d33a858db5bd2bbcc725414fd12a2ff7506d04a702d777c244a"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 16,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/audit-skill/pull/16",
+      "head": "9e798155686d2d6f00f10d617cc3356346680269",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        ".github/workflows/action-pinning.yml",
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "cd8aa866c8387564ef7c0e4e1db08d2df1aad8211b575e87c94db46e3872b393",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 17,
+      "title": "Generate audit fixtures instead of retaining orphan Git pins",
+      "url": "https://github.com/adewale/audit-skill/pull/17",
+      "head": "be220b1fa5921165501c2aa3f1cc3ebc5cfd8c58",
+      "head_verified": true,
+      "changed_files": 8,
+      "recorded_paths": 8,
+      "paths": [
+        ".github/workflows/action-pinning.yml",
+        "audit-workspace/README.md",
+        "audit-workspace/test-repo-clean",
+        "audit-workspace/test-repo-deepdive",
+        "audit-workspace/test-repo-dirty",
+        "audit-workspace/test-repo-mixed",
+        "scripts/create_audit_fixtures.py",
+        "tests/test_audit_fixture_repositories.py"
+      ],
+      "paths_sha256": "4443e84b734d13083aadb89bf30d9f456a46b09c6fbd45e8b95b3e40a994e95a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 13,
+      "title": "Require evidence for safe cuts and reuse relevant open PRs",
+      "url": "https://github.com/adewale/audit-skill/pull/13",
+      "head": "5d5bccbf563be819b51be1d04f809671d1ebe469",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "evals/shared-benchmark.json",
+        "skills/audit/SKILL.md"
+      ],
+      "paths_sha256": "cda5145035da2ee9e56561f7affec6e9fa362f28fb9d6d41abeded0611c8afb8",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 12,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/audit-skill/pull/12",
+      "head": "517dd468af1965a03d8bfcb3fd3ceef796ace07c",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/audit-skill",
+    "revision": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:24:57.485295+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-26T12:14:35Z",
+        "completed_at": "2026-11-26T12:15:15Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817810953/job/139901974619",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-26T12:14:33Z",
+        "completed_at": "2026-11-26T12:14:59Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817806709/job/139901960303",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-19T12:14:40Z",
+        "completed_at": "2026-11-19T12:15:17Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522060225/job/135552926734",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-19T12:14:39Z",
+        "completed_at": "2026-11-19T12:15:09Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522056294/job/135552913307",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-12T12:14:37Z",
+        "completed_at": "2026-11-12T12:15:18Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/43216103107/job/131175636712",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-12T12:14:36Z",
+        "completed_at": "2026-11-12T12:15:01Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/43216099262/job/131175626514",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-05T13:36:24Z",
+        "completed_at": "2026-11-05T13:37:05Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037138514/job/127278104938",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-05T13:35:57Z",
+        "completed_at": "2026-11-05T13:36:57Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037136183/job/127278099657",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-05T13:35:36Z",
+        "completed_at": "2026-11-05T13:35:37Z",
+        "html_url": "https://github.com/adewale/audit-skill/runs/127278067386",
+        "app": "dependabot"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-05T13:35:49Z",
+        "completed_at": "2026-11-05T13:35:56Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126559/job/127278060121",
+        "app": "github-actions"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-05T13:36:12Z",
+        "completed_at": "2026-11-05T13:36:20Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126336/job/127278059483",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "started_at": "2026-11-05T13:35:41Z",
+        "completed_at": "2026-11-05T13:35:47Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126264/job/127278058670",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45817810953,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732576218",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:14:31Z",
+        "updated_at": "2026-11-26T12:15:16Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817810953"
+      },
+      {
+        "id": 45817806709,
+        "name": "github_actions in /. - Update #1732576132",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:14:29Z",
+        "updated_at": "2026-11-26T12:15:00Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817806709"
+      },
+      {
+        "id": 44522060225,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1716451934",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:14:37Z",
+        "updated_at": "2026-11-19T12:15:17Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522060225"
+      },
+      {
+        "id": 44522056294,
+        "name": "github_actions in /. - Update #1716451832",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:14:35Z",
+        "updated_at": "2026-11-19T12:15:10Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522056294"
+      },
+      {
+        "id": 43216103107,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1698302884",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:14:33Z",
+        "updated_at": "2026-11-12T12:15:18Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/43216103107"
+      },
+      {
+        "id": 43216099262,
+        "name": "github_actions in /. - Update #1698302788",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:14:32Z",
+        "updated_at": "2026-11-12T12:15:02Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/43216099262"
+      },
+      {
+        "id": 42037138514,
+        "name": "github_actions in /. - Update #1683217839",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:40Z",
+        "updated_at": "2026-11-05T13:37:06Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037138514"
+      },
+      {
+        "id": 42037136183,
+        "name": "github_actions in /. - Update #1683217802",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:39Z",
+        "updated_at": "2026-11-05T13:36:58Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037136183"
+      },
+      {
+        "id": 42037126264,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:35Z",
+        "updated_at": "2026-11-05T13:35:49Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126264"
+      },
+      {
+        "id": 42037126336,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:35Z",
+        "updated_at": "2026-11-05T13:36:21Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126336"
+      },
+      {
+        "id": 42037126559,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:35Z",
+        "updated_at": "2026-11-05T13:35:57Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126559"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45817810953,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732576218",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:14:31Z",
+        "updated_at": "2026-11-26T12:15:16Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817810953"
+      },
+      {
+        "id": 45817806709,
+        "name": "github_actions in /. - Update #1732576132",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:14:29Z",
+        "updated_at": "2026-11-26T12:15:00Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817806709"
+      },
+      {
+        "id": 44522060225,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1716451934",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:14:37Z",
+        "updated_at": "2026-11-19T12:15:17Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522060225"
+      },
+      {
+        "id": 44522056294,
+        "name": "github_actions in /. - Update #1716451832",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:14:35Z",
+        "updated_at": "2026-11-19T12:15:10Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522056294"
+      },
+      {
+        "id": 43216103107,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1698302884",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:14:33Z",
+        "updated_at": "2026-11-12T12:15:18Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/43216103107"
+      },
+      {
+        "id": 43216099262,
+        "name": "github_actions in /. - Update #1698302788",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:14:32Z",
+        "updated_at": "2026-11-12T12:15:02Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/43216099262"
+      },
+      {
+        "id": 42037138514,
+        "name": "github_actions in /. - Update #1683217839",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:40Z",
+        "updated_at": "2026-11-05T13:37:06Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037138514"
+      },
+      {
+        "id": 42037136183,
+        "name": "github_actions in /. - Update #1683217802",
+        "event": "dynamic",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:39Z",
+        "updated_at": "2026-11-05T13:36:58Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037136183"
+      },
+      {
+        "id": 42037126264,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:35Z",
+        "updated_at": "2026-11-05T13:35:49Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126264"
+      },
+      {
+        "id": 42037126336,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:35Z",
+        "updated_at": "2026-11-05T13:36:21Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126336"
+      },
+      {
+        "id": 42037126559,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:35Z",
+        "updated_at": "2026-11-05T13:35:57Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/42037126559"
+      },
+      {
+        "id": 41531092595,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "a9945cb61ebb00f5fd39ce1ec225d6afc71f69a4",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:44:28Z",
+        "updated_at": "2026-11-02T21:44:55Z",
+        "html_url": "https://github.com/adewale/audit-skill/actions/runs/41531092595"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45817810953,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732576218",
+        "sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:14:35Z",
+            "completed_at": "2026-11-26T12:15:15Z",
+            "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817810953/job/139901974619"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45817806709,
+        "workflow": "github_actions in /. - Update #1732576132",
+        "sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:14:33Z",
+            "completed_at": "2026-11-26T12:14:59Z",
+            "html_url": "https://github.com/adewale/audit-skill/actions/runs/45817806709/job/139901960303"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44522060225,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1716451934",
+        "sha": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T12:14:40Z",
+            "completed_at": "2026-11-19T12:15:17Z",
+            "html_url": "https://github.com/adewale/audit-skill/actions/runs/44522060225/job/135552926734"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 8,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 10,
+        "title": "Verification and test audit: delete stale .skill bundle, lint frontmatter, bind and self-test eval oracles",
+        "url": "https://github.com/adewale/audit-skill/pull/10",
+        "shared_paths": [
+          "evals/oracles/test_oracles.py",
+          "evals/shared-benchmark.json",
+          "tests/test_verdict_oracles.py"
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Test audit: bind eval verdict/detection oracles and self-test them on recorded reports",
+        "url": "https://github.com/adewale/audit-skill/pull/11",
+        "shared_paths": [
+          "evals/oracles/test_oracles.py"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Adopt v0.3 eval quality oracles",
+        "url": "https://github.com/adewale/audit-skill/pull/3",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 1,
+        "title": "Add shared skill eval harness coverage",
+        "url": "https://github.com/adewale/audit-skill/pull/1",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 5,
+        "title": "Add eval taxonomy fields",
+        "url": "https://github.com/adewale/audit-skill/pull/5",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      }
+    ]
+  }
+}

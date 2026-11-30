@@ -1,0 +1,162 @@
+quote-control starts with extensions/export-to-browser.ts Git blob fbfc7310a654dbed35d7e7c49e42234fe1ac623f
+Scratch replacement 'pathArg = end > 0 ? text.slice(1, end) : "";' -> 'pathArg = end > 0 ? text.slice(1, end).split(/\\s+/)[0] : "";'
+playwright 1.56.1
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+v24.22.3
+selected-native $ node --test '--test-name-pattern=^(parseCommandArgs|extracts the latest|renders markdown into|session browser defaults|a wrapped list|a new list|blocks that end a list|CRLF input|session page:)' test/export-to-browser.test.mjs test/markdown.test.mjs test/browser.test.mjs
+✔ session page: clicking a prompt shows its panel and the filter hides non-matching prompts (1010.993209ms)
+✖ parseCommandArgs handles empty, help, plain, and quoted paths (7.528669ms)
+✔ extracts the latest assistant text and skips tool-only assistant messages (6.36317ms)
+✔ renders markdown into server-side HTML so content exists without browser JS (21.304845ms)
+✔ session browser defaults to a tree of prompts with right-hand output panes (1.747963ms)
+✔ a wrapped list line stays inside its list item (3.381565ms)
+✔ a new list marker right after a bullet is not merged into the item (6.448007ms)
+✔ blocks that end a list render after it, in source order (0.223766ms)
+✔ CRLF input renders like LF input (0.20677ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1759.566738
+
+✖ failing tests:
+
+test at test/export-to-browser.test.mjs:6:1
+✖ parseCommandArgs handles empty, help, plain, and quoted paths (7.528669ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      help: false,
+  +   path: '~/Desktop/out'
+  -   path: '~/Desktop/out file.html'
+    }
+  
+      at TestContext.<anonymous> (file:///tmp/pi-comfort-path-audit-qezflucb/test/export-to-browser.test.mjs:10:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { path: '~/Desktop/out', help: false },
+    expected: { help: false, path: '~/Desktop/out file.html' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+selected-native exit 1
+registered-command-probe $ node --test path-probe.mjs
+✖ export-to-browser writes and opens review.v1/notes draft.html (16.968046ms)
+✖ export-to-browser writes and opens review.v1/notes draft.htm (1.215224ms)
+✖ export-session-to-browser writes and opens review.v1/notes draft.html (1.41265ms)
+✖ export-session-to-browser writes and opens review.v1/notes draft.htm (0.851608ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 125.447462
+
+✖ failing tests:
+
+test at path-probe.mjs:13:5
+✖ export-to-browser writes and opens review.v1/notes draft.html (16.968046ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        containsReply: true,
+  +     filename: 'review.v1/notes.html'
+  -     filename: 'review.v1/notes draft.html'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/pi-comfort-path-audit-qezflucb/path-probe.mjs:42:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { filename: 'review.v1/notes.html', containsReply: true } ],
+    expected: [ { filename: 'review.v1/notes draft.html', containsReply: true } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at path-probe.mjs:13:5
+✖ export-to-browser writes and opens review.v1/notes draft.htm (1.215224ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        containsReply: true,
+  +     filename: 'review.v1/notes.html'
+  -     filename: 'review.v1/notes draft.htm'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/pi-comfort-path-audit-qezflucb/path-probe.mjs:42:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { filename: 'review.v1/notes.html', containsReply: true } ],
+    expected: [ { filename: 'review.v1/notes draft.htm', containsReply: true } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at path-probe.mjs:13:5
+✖ export-session-to-browser writes and opens review.v1/notes draft.html (1.41265ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        containsReply: true,
+  +     filename: 'review.v1/notes.html'
+  -     filename: 'review.v1/notes draft.html'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/pi-comfort-path-audit-qezflucb/path-probe.mjs:42:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { filename: 'review.v1/notes.html', containsReply: true } ],
+    expected: [ { filename: 'review.v1/notes draft.html', containsReply: true } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at path-probe.mjs:13:5
+✖ export-session-to-browser writes and opens review.v1/notes draft.htm (0.851608ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        containsReply: true,
+  +     filename: 'review.v1/notes.html'
+  -     filename: 'review.v1/notes draft.htm'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/pi-comfort-path-audit-qezflucb/path-probe.mjs:42:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { filename: 'review.v1/notes.html', containsReply: true } ],
+    expected: [ { filename: 'review.v1/notes draft.htm', containsReply: true } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+registered-command-probe exit 1

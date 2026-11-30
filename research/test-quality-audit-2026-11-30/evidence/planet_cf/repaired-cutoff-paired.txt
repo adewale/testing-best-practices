@@ -1,0 +1,16 @@
+trial change: OR COALESCE(published_at, first_seen) < ? => OR julianday(COALESCE(published_at, first_seen)) < julianday(?)
+selection: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -m pytest -q -o addopts= -p no:cacheprovider --tb=short -s tests/unit/test_retention_policy.py tests/unit/test_audit_cutoff.py
+{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.483618Z", "entries_deleted": 3}
+....{"event_type": "vectorize_delete_error", "timestamp": "2026-11-30T11:13:40.489709Z", "error_type": "RuntimeError", "error_message": "Vectorize unavailable", "ids_count": 2}
+{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.489848Z", "entries_deleted": 2}
+.{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.490833Z", "entries_deleted": 1}
+.{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.514807Z", "entries_deleted": 2}
+ingested: [('day-before', '2026-02-14T12:00:00'), ('second-before', '2026-02-15T11:59:59'), ('at-cutoff', '2026-02-15T12:00:00'), ('second-after', '2026-02-15T12:00:01')]
+surviving: ['at-cutoff', 'second-after']
+vector delete requests: ['second-before', 'day-before'] entries_deleted: 2
+.{"event_type": "retention_cleanup", "timestamp": "2026-11-30T11:13:40.520456Z", "entries_deleted": 2}
+ingested: [('day-before', '2026-02-14 12:00:00'), ('second-before', '2026-02-15 11:59:59'), ('at-cutoff', '2026-02-15 12:00:00'), ('second-after', '2026-02-15 12:00:01')]
+surviving: ['at-cutoff', 'second-after']
+vector delete requests: ['second-before', 'day-before'] entries_deleted: 2
+.
+8 passed in 0.77s

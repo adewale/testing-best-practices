@@ -1,0 +1,99 @@
+
+[version] /tmp/test-audit-toolchain/go/bin/go version
+go version go1.27.4 linux/amd64
+exit=0
+
+[unchanged repository gate] /tmp/test-audit-toolchain/go/bin/go test -count=1 -v ./...
+?   	github.com/bradfitz/livecore	[no test files]
+testing: warning: no tests to run
+PASS
+ok  	github.com/bradfitz/livecore/benchmark	0.002s [no tests to run]
+?   	github.com/bradfitz/livecore/internal/buffer	[no test files]
+?   	github.com/bradfitz/livecore/internal/copy	[no test files]
+?   	github.com/bradfitz/livecore/internal/elfcore	[no test files]
+?   	github.com/bradfitz/livecore/internal/proc	[no test files]
+?   	github.com/bradfitz/livecore/test	[no test files]
+?   	github.com/bradfitz/livecore/test/httpserver	[no test files]
+exit=0
+
+[note type fault through unchanged gate] /tmp/test-audit-toolchain/go/bin/go test -count=1 -v ./...
+?   	github.com/bradfitz/livecore	[no test files]
+testing: warning: no tests to run
+PASS
+ok  	github.com/bradfitz/livecore/benchmark	0.002s [no tests to run]
+?   	github.com/bradfitz/livecore/internal/buffer	[no test files]
+?   	github.com/bradfitz/livecore/internal/copy	[no test files]
+?   	github.com/bradfitz/livecore/internal/elfcore	[no test files]
+?   	github.com/bradfitz/livecore/internal/proc	[no test files]
+?   	github.com/bradfitz/livecore/test	[no test files]
+?   	github.com/bradfitz/livecore/test/httpserver	[no test files]
+exit=0
+
+[independent file reader against pinned writer] /tmp/test-audit-toolchain/go/bin/go test -count=1 -v -run ^TestAuditNoteRecords$ ./internal/elfcore
+=== RUN   TestAuditNoteRecords
+=== RUN   TestAuditNoteRecords/record_boundaries
+=== RUN   TestAuditNoteRecords/advertised_lengths
+    note_probe_test.go:77: note at 0 advertises namesz=8 descsz=44
+    note_probe_test.go:79: lengths at 0 = (8,44), want (5,43)
+    note_probe_test.go:77: note at 64 advertises namesz=8 descsz=16
+    note_probe_test.go:79: lengths at 64 = (8,16), want (5,16)
+--- FAIL: TestAuditNoteRecords (0.00s)
+    --- PASS: TestAuditNoteRecords/record_boundaries (0.00s)
+    --- FAIL: TestAuditNoteRecords/advertised_lengths (0.00s)
+FAIL
+FAIL	github.com/bradfitz/livecore/internal/elfcore	0.002s
+FAIL
+exit=1
+
+[manual readelf display on pinned writer artifact] readelf -n /tmp/livecore-wire-15cs9a4g/pinned.core
+
+Displaying notes found at file offset 0x00000078 with length 0x00000064:
+  Owner                Data size 	Description
+  CORE                 0x0000002c	NT_FILE (mapped files)
+    Page size: 4096
+                 Start                 End         Page Offset
+    0x0000000000400000  0x0000000000401000  0x0000000000000000
+        /a
+  CORE                 0x00000010	NT_AUXV (auxiliary vector)
+exit=0
+
+[correct only declared lengths] /tmp/test-audit-toolchain/go/bin/go test -count=1 -v -run ^TestAuditNoteRecords$ ./internal/elfcore
+=== RUN   TestAuditNoteRecords
+=== RUN   TestAuditNoteRecords/record_boundaries
+=== RUN   TestAuditNoteRecords/advertised_lengths
+    note_probe_test.go:77: note at 0 advertises namesz=5 descsz=43
+    note_probe_test.go:77: note at 64 advertises namesz=5 descsz=16
+--- PASS: TestAuditNoteRecords (0.00s)
+    --- PASS: TestAuditNoteRecords/record_boundaries (0.00s)
+    --- PASS: TestAuditNoteRecords/advertised_lengths (0.00s)
+PASS
+ok  	github.com/bradfitz/livecore/internal/elfcore	0.002s
+exit=0
+
+[same type fault through independent reader] /tmp/test-audit-toolchain/go/bin/go test -count=1 -v -run ^TestAuditNoteRecords$ ./internal/elfcore
+=== RUN   TestAuditNoteRecords
+=== RUN   TestAuditNoteRecords/record_boundaries
+    note_probe_test.go:58: first note type 0x6, want NT_FILE
+=== RUN   TestAuditNoteRecords/advertised_lengths
+    note_probe_test.go:77: note at 0 advertises namesz=5 descsz=43
+    note_probe_test.go:77: note at 64 advertises namesz=5 descsz=16
+--- FAIL: TestAuditNoteRecords (0.00s)
+    --- FAIL: TestAuditNoteRecords/record_boundaries (0.00s)
+    --- PASS: TestAuditNoteRecords/advertised_lengths (0.00s)
+FAIL
+FAIL	github.com/bradfitz/livecore/internal/elfcore	0.002s
+FAIL
+exit=1
+
+[equivalent physical padding calculation] /tmp/test-audit-toolchain/go/bin/go test -count=1 -v -run ^TestAuditNoteRecords$ ./internal/elfcore
+=== RUN   TestAuditNoteRecords
+=== RUN   TestAuditNoteRecords/record_boundaries
+=== RUN   TestAuditNoteRecords/advertised_lengths
+    note_probe_test.go:77: note at 0 advertises namesz=5 descsz=43
+    note_probe_test.go:77: note at 64 advertises namesz=5 descsz=16
+--- PASS: TestAuditNoteRecords (0.00s)
+    --- PASS: TestAuditNoteRecords/record_boundaries (0.00s)
+    --- PASS: TestAuditNoteRecords/advertised_lengths (0.00s)
+PASS
+ok  	github.com/bradfitz/livecore/internal/elfcore	0.003s
+exit=0

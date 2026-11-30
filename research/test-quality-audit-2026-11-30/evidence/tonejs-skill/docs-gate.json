@@ -1,0 +1,70 @@
+[
+  {
+    "trial": "clean-reduced-doc-corpus",
+    "command": [
+      "node",
+      "tools/check-skill.mjs",
+      "--version",
+      "15.1.22",
+      "--sources"
+    ],
+    "exit": 0,
+    "stdout": "Skill checked against tone 15.1.22 (links pinned to 15.1.22; npm latest 15.1.22)\n\nAll links and API names exist in this version.",
+    "stderr": ""
+  },
+  {
+    "trial": "typo-direct",
+    "command": [
+      "node",
+      "tools/check-skill.mjs",
+      "--version",
+      "15.1.22",
+      "--sources"
+    ],
+    "exit": 1,
+    "stdout": "Skill checked against tone 15.1.22 (links pinned to 15.1.22; npm latest 15.1.22)\nERROR: SKILL.md: https://tonejs.github.io/docs/15.1.22/classes/Gain.html#gaain: Gain has no member \"gaain\" in tone 15.1.22\n\n1 error(s). The docs win: fix or remove the claim, then re-run.",
+    "stderr": ""
+  },
+  {
+    "trial": "typo-workflow-pipeline",
+    "command": [
+      "bash",
+      "-e",
+      "-c",
+      "node tools/check-skill.mjs --version \"15.1.22\" --sources | tee \"$RUNNER_TEMP/links.txt\""
+    ],
+    "exit": 0,
+    "stdout": "Skill checked against tone 15.1.22 (links pinned to 15.1.22; npm latest 15.1.22)\nERROR: SKILL.md: https://tonejs.github.io/docs/15.1.22/classes/Gain.html#gaain: Gain has no member \"gaain\" in tone 15.1.22\n\n1 error(s). The docs win: fix or remove the claim, then re-run.",
+    "stderr": ""
+  },
+  {
+    "trial": "typo-pipefail-control",
+    "command": [
+      "bash",
+      "--noprofile",
+      "--norc",
+      "-eo",
+      "pipefail",
+      "-c",
+      "node tools/check-skill.mjs --version \"15.1.22\" --sources | tee \"$RUNNER_TEMP/links.txt\""
+    ],
+    "exit": 1,
+    "stdout": "Skill checked against tone 15.1.22 (links pinned to 15.1.22; npm latest 15.1.22)\nERROR: SKILL.md: https://tonejs.github.io/docs/15.1.22/classes/Gain.html#gaain: Gain has no member \"gaain\" in tone 15.1.22\n\n1 error(s). The docs win: fix or remove the claim, then re-run.",
+    "stderr": ""
+  },
+  {
+    "trial": "link-label-change-pipefail-control",
+    "command": [
+      "bash",
+      "--noprofile",
+      "--norc",
+      "-eo",
+      "pipefail",
+      "-c",
+      "node tools/check-skill.mjs --version \"15.1.22\" --sources | tee \"$RUNNER_TEMP/links.txt\""
+    ],
+    "exit": 0,
+    "stdout": "Skill checked against tone 15.1.22 (links pinned to 15.1.22; npm latest 15.1.22)\n\nAll links and API names exist in this version.",
+    "stderr": ""
+  }
+]

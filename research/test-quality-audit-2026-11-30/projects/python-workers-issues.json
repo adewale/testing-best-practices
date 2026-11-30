@@ -1,0 +1,1191 @@
+{
+  "repository": "adewale/python-workers-issues",
+  "revision": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The repository maintains its own pytest Results section. With one passing test and one fixture setup error, that section listed only the pass. A focused strict unexpected pass also lost its maintenance message. Pytest’s own output and exit code reported both failures correctly. One change to the reporter addressed both cases in a scratch copy.",
+  "scope": "The 34-blob tree contains four issue projects, six pytest tests in one module, a shared fixture/reporter module and three GitHub workflows. Reviewed the root pytest contract, local/deployed selection and report rendering. Collected the six original tests, then exercised the original reporter under native pytest with controlled local outcomes. One selection used the original synchronous-HTTP test with an unavailable scratch-file fixture. Its body did not run.",
+  "read": [
+    "README.md",
+    ".github/workflows/ci.yml",
+    "pyproject.toml",
+    "uv.lock",
+    "tests/conftest.py",
+    "tests/test_examples.py"
+  ],
+  "tiers": [
+    {
+      "name": "Default-branch pytest",
+      "entry": ".github/workflows/ci.yml:5 selects main pushes and PRs targeting main. The test job prepares the example directories and runs uv run pytest -vv at .github/workflows/ci.yml:38.",
+      "receipt": "The exact-SHA test job 127280043568 succeeded on November 5 (run 42037700965). Its retained CI transcript records six collected, two passed, one xfailed and three skipped. The latest sampled main run on November 30 was scheduled Semgrep, a separate job."
+    },
+    {
+      "name": "Local reporter controls",
+      "entry": "Native pytest 9.0.2 loaded tests/conftest.py:33 and the active_issue marker at tests/test_examples.py:24. Run the saved report_controls.py from the audit root with PYTHONPATH=/tmp/planet-cf-assess-6401cafd/deps /usr/bin/python3 -B evidence/public/python-workers-issues/report_controls.py.",
+      "receipt": "Six native invocations exercised the pinned hook, including collection of the original tests, and three repeated selected cases with a scratch repair. All nine matched their recorded exits and Results text. The wrapper exited 0."
+    },
+    {
+      "name": "Opt-in deployed cases",
+      "entry": "tests/conftest.py:285 resolves the optional remote fixture and tests/conftest.py:309 skips it without a target.",
+      "receipt": "The November 5 exact-SHA test transcript records three skips for the unavailable deployed fixture. This review exercised only local reporting."
+    }
+  ],
+  "findings": [
+    {
+      "id": "python-workers-issues-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "A fixture setup error disappears from a mixed Results section",
+      "contract": "A failed test prerequisite must remain visible alongside successful tests in the repository’s Results summary.",
+      "provenance": "README.md:20 presents the Results section as the test-run summary. tests/test_examples.py:17 describes a failing prerequisite as a normal failure. Pytest independently reports the affected test and phase when its fixture raises.",
+      "evidence": "tests/conftest.py:35 reads only xfailed, passed and failed. Pytest records fixture exceptions in error. The original test_5_sync_http_libraries at tests/test_examples.py:103 requested a scratch fixture whose input file was missing. With one passing neighbor, pytest printed ERROR at setup of test_5_sync_http_libraries, counted one error and exited 1. The custom Results section showed only PASSED test_healthy. The real dev-server fixture can raise during setup at tests/conftest.py:166 and tests/conftest.py:176.",
+      "decision": "Report pytest’s error outcomes with the affected test and phase. The scratch change added ERROR test_5_sync_http_libraries (setup) to this mixed run while preserving exit 1.",
+      "history": "related mechanism — the November 29 section “a focused strict XPASS loses its maintenance summary” observed the same renderer returning early on a failed-only selection. Here a passing neighbor opens the section, and the fixture error is still missing because pytest stores it separately. Merged PR #3 introduced the strict reporting convention. November 26 python-workers-issues-01 through -03 concerned decisions inside issue checks."
+    },
+    {
+      "id": "python-workers-issues-02",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "An isolated strict unexpected pass omits the maintenance message",
+      "contract": "An active check that starts passing prompts a maintainer to review the issue’s status, including when they select that check alone.",
+      "provenance": "README.md:22 documents a strict unexpected pass as the signal to move an issue to Resolved Issues. tests/conftest.py:49 supplies the corresponding NOT REPRODUCED message.",
+      "evidence": "tests/conftest.py:38 returns when both xfailed and passed are empty. A local case using the original active_issue marker completed normally. Alone it produced [XPASS(strict)] and exit 1 with no Results section. The same case alongside a pass reached the renderer and printed NOT REPRODUCED with the maintenance instruction.",
+      "decision": "Include failed outcomes when deciding whether to display Results. The scratch change restored the focused message and preserved exit 1.",
+      "history": "known replay — November 29, “a focused strict XPASS loses its maintenance summary,” at the same revision. November 23 PR #3 records the merged strict marker and message. November 26 retained the strict gate while addressing individual classifiers. This review repeated the reporter outcome using a local arithmetic example."
+    },
+    {
+      "id": "python-workers-issues-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The strict marker distinguishes expected outcomes from unrelated exceptions",
+      "contract": "Only the designated exception confirms an active issue. An unrelated exception remains a failure, and normal completion of a still-marked check fails as a strict unexpected pass.",
+      "provenance": "tests/test_examples.py:10 documents these three outcomes, and tests/test_examples.py:25 restricts the marker to PlatformBugReproduced.",
+      "evidence": "The original marker classified the locally raised designated exception as XFAIL and printed CONFIRMED beside a passing neighbor (exit 0). Reversing their collection order preserved both labels and exit 0. A ValueError and a strict unexpected pass beside a passing neighbor produced distinct FAILED and NOT REPRODUCED rows and exit 1.",
+      "decision": "Retain the marker’s exception restriction, strictness and native exit behavior while changing the Results reporter.",
+      "history": "no finding — the November 23 catalogue’s merged PR #3 and November 26 retained_good_tests describe the same strict marker. Local controls support that earlier decision."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-collection --collect-only tests/test_examples.py",
+      "result": "Exit 0, six repository tests collected. The fixture bodies did not execute.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-healthy-and-confirmed tests/report_cases.py::test_healthy tests/report_cases.py::test_confirmed",
+      "result": "Exit 0, one passed and one xfailed. Results identified both PASSED and CONFIRMED.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-allowed-reordering tests/report_cases.py::test_confirmed tests/report_cases.py::test_healthy",
+      "result": "Exit 0 with the same two Results labels after reversing the case order.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-mixed-failures tests/report_cases.py::test_healthy tests/report_cases.py::test_resolved tests/report_cases.py::test_other_failure",
+      "result": "Exit 1, two failed and one passed. Results distinguished an unrelated ValueError (FAILED) from a strict unexpected pass (NOT REPRODUCED).",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-strict-xpass-alone tests/report_cases.py::test_resolved",
+      "result": "Exit 1 with [XPASS(strict)] in native output. No project Results section appeared.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-fixture-error-with-pass tests/report_cases.py::test_healthy tests/fixture_case/issue_case.py::test_5_sync_http_libraries",
+      "result": "Exit 1, one pass and one setup error in pytest. The project Results section printed only the passing neighbor.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-repair-strict-xpass-alone tests/report_cases.py::test_resolved",
+      "result": "Scratch reporter, exit 1. Results printed NOT REPRODUCED and the issue-status instruction.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-repair-fixture-error-with-pass tests/report_cases.py::test_healthy tests/fixture_case/issue_case.py::test_5_sync_http_libraries",
+      "result": "Scratch reporter, exit 1. Results identified the passing neighbor and the affected test’s setup error.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "/usr/bin/python3 -B -m pytest -q --color=no --tb=short -p no:cacheprovider --basetemp=.tmp-repair-healthy-and-confirmed tests/report_cases.py::test_healthy tests/report_cases.py::test_confirmed",
+      "result": "Scratch reporter, exit 0. The pass and designated expected failure retained both original labels.",
+      "evidence": "observations.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Pytest creates the phase reports and determines process status. The shared terminal hook is the single owner of the repository’s additional Results text. It can render failure and error records directly, including pytest’s phase field. Keep the independent strict marker that assigns meaning to the designated exception and the actual runtime tests that collect platform evidence.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Report fixture errors and focused failures in the pytest Results summary",
+      "rationale": "Update the existing terminal hook and add focused reporter regressions. A lone strict unexpected pass must print the maintenance instruction. A missing fixture beside a pass must identify the affected test and setup phase. Preserve native exit 1 for both and exit 0 for a designated expected failure with a pass.",
+      "overlap": "Open PR #7, verified at 94d703e65a5e6402667476ae52912167ee161ede, updates checkout and setup-uv pins in .github/workflows/ci.yml and .github/workflows/semgrep.yml. Its two-file scope excludes the reporter. The related strict-marker change in PR #3 already merged."
+    }
+  ],
+  "limitations": [
+    "The local controls used Python 3.13.5 and the locked pytest 9.0.2 (uv.lock:196). Collection imported system requests 2.32.3 versus the locked 2.32.5 at uv.lock:281. No HTTP call ran.",
+    "Worker behavior, integration setup, deployed examples and the static-analysis jobs were outside this local execution sample. The scratch repair was checked for the observed setup error, strict unexpected pass and healthy/expected-failure controls."
+  ],
+  "tool_feedback": "When reviewing a pytest reporter, compare its section with pytest’s test name, phase and exit status. Pair an isolated failure with a fixture error beside a passing neighbor. The first case tests whether the section opens and the second tests whether its rows include fixture errors.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 56,
+    "task": "r56_python_workers_issues",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "562289df8d1ed7d60b8a58bf4271aef019866252",
+      "lines": 49,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/README.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "2c150bd573ba9e692c961e0df8d689c88637892a",
+      "lines": 46,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/.github/workflows/ci.yml"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "febac14d1f52c916fcebdc148dbf48100d6a2ff5",
+      "lines": 19,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/pyproject.toml"
+    },
+    {
+      "path": "uv.lock",
+      "blob_sha": "0e093cf6647b782c70cc1603e0008fe0c426ae13",
+      "lines": 341,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/uv.lock"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "233ec9b90d6033c1788ab9b0f68f90ba3a353bf9",
+      "lines": 311,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "blob_sha": "c1af7192db4ebc214fe937e5e599f6604c867b60",
+      "lines": 312,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/test_examples.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 5,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/.github/workflows/ci.yml#L5"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 38,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/.github/workflows/ci.yml#L38"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 24,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/test_examples.py#L24"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 17,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/test_examples.py#L17"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 103,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/test_examples.py#L103"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 10,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/test_examples.py#L10"
+    },
+    {
+      "path": "tests/test_examples.py",
+      "line": 25,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/test_examples.py#L25"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 33,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L33"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 285,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L285"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 309,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L309"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 35,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L35"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 166,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L166"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 176,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L176"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 49,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L49"
+    },
+    {
+      "path": "tests/conftest.py",
+      "line": 38,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/tests/conftest.py#L38"
+    },
+    {
+      "path": "README.md",
+      "line": 20,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/README.md#L20"
+    },
+    {
+      "path": "README.md",
+      "line": 22,
+      "url": "https://github.com/adewale/python-workers-issues/blob/d859dd5e2e6b1b54d130e0e93736caf49c753e09/README.md#L22"
+    }
+  ],
+  "evidence_files": {
+    "observations.json": {
+      "bytes": 11099,
+      "sha256": "8f800be50f6bdd7c878389d1c9a5d8422887ff5227475e2659ab75005990b3ea"
+    },
+    "report_controls.py": {
+      "bytes": 5911,
+      "sha256": "005908a9dfdf343f6d2ccd469ad200bce3b7c55d66d02d31661825bd6d40e4ff"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 7,
+      "title": "Bump the github-actions group with 2 updates",
+      "url": "https://github.com/adewale/python-workers-issues/pull/7",
+      "head": "94d703e65a5e6402667476ae52912167ee161ede",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/semgrep.yml"
+      ],
+      "paths_sha256": "6f5cea100679649725a1de390d83f1a21aa339338a633513407d44888ac7c246",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/python-workers-issues",
+    "revision": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:16.491322+00:00",
+    "exact_check_runs": [
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-30T06:30:25Z",
+        "completed_at": "2026-11-30T06:30:47Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46366802663/job/141674275515",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-29T05:51:51Z",
+        "completed_at": "2026-11-29T05:52:12Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46230955443/job/141246401083",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-28T06:32:01Z",
+        "completed_at": "2026-11-28T06:32:23Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46117041352/job/140893073111",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-27T06:57:57Z",
+        "completed_at": "2026-11-27T06:58:17Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45955244455/job/140360111579",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-26T18:24:37Z",
+        "completed_at": "2026-11-26T18:25:04Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875676346/job/140102020390",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-26T18:24:36Z",
+        "completed_at": "2026-11-26T18:25:03Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875673562/job/140102013273",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-26T07:01:52Z",
+        "completed_at": "2026-11-26T07:02:13Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45772312777/job/139747611025",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-25T07:13:55Z",
+        "completed_at": "2026-11-25T07:14:16Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45566502251/job/139042493387",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-24T08:38:39Z",
+        "completed_at": "2026-11-24T08:39:03Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45357908350/job/138320255411",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-23T05:58:50Z",
+        "completed_at": "2026-11-23T05:59:10Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45121105893/job/137514840263",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-22T05:22:21Z",
+        "completed_at": "2026-11-22T05:22:39Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44989119094/job/137106082808",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-21T05:49:47Z",
+        "completed_at": "2026-11-21T05:50:10Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44872677198/job/136750474607",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-20T05:54:59Z",
+        "completed_at": "2026-11-20T05:55:23Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44684172813/job/136114430371",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-19T18:25:03Z",
+        "completed_at": "2026-11-19T18:25:41Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44587549091/job/135784484717",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-19T18:25:01Z",
+        "completed_at": "2026-11-19T18:25:24Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44587542821/job/135784464038",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-19T06:08:21Z",
+        "completed_at": "2026-11-19T06:08:41Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44469978256/job/135376791135",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-18T06:06:47Z",
+        "completed_at": "2026-11-18T06:07:12Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44248929249/job/134614560461",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-17T06:48:55Z",
+        "completed_at": "2026-11-17T06:49:19Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44033998425/job/133872364155",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-16T04:59:38Z",
+        "completed_at": "2026-11-16T04:59:58Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43807367148/job/133101106634",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-15T05:01:58Z",
+        "completed_at": "2026-11-15T05:02:22Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43679291637/job/132706192077",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-14T05:10:17Z",
+        "completed_at": "2026-11-14T05:10:40Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43560209714/job/132341979831",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-13T05:20:41Z",
+        "completed_at": "2026-11-13T05:21:01Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43371400446/job/131707751628",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-12T18:24:54Z",
+        "completed_at": "2026-11-12T18:25:30Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43279562525/job/131396912806",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-12T18:24:53Z",
+        "completed_at": "2026-11-12T18:25:28Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43279559522/job/131396903664",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-12T05:56:53Z",
+        "completed_at": "2026-11-12T05:57:12Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43164729258/job/131003816245",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-11T04:54:59Z",
+        "completed_at": "2026-11-11T04:55:20Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42962294871/job/130331418421",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-10T06:08:20Z",
+        "completed_at": "2026-11-10T06:08:42Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42766486948/job/129664076239",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-09T04:53:01Z",
+        "completed_at": "2026-11-09T04:53:17Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42564187300/job/128986981303",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-08T04:43:12Z",
+        "completed_at": "2026-11-08T04:43:30Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42447930812/job/128630727164",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-07T04:51:34Z",
+        "completed_at": "2026-11-07T04:51:56Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42340248312/job/128306105595",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-06T05:23:13Z",
+        "completed_at": "2026-11-06T05:23:32Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42168116392/job/127729264401",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T18:25:06Z",
+        "completed_at": "2026-11-05T18:25:34Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42084009666/job/127444168322",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T18:25:05Z",
+        "completed_at": "2026-11-05T18:25:20Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42084005220/job/127444156742",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T13:49:57Z",
+        "completed_at": "2026-11-05T13:50:18Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42037721021/job/127280121068",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T13:49:14Z",
+        "completed_at": "2026-11-05T13:49:45Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42037713180/job/127280091223",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T13:39:31Z",
+        "completed_at": "2026-11-05T13:39:32Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/runs/127280064934",
+        "app": "dependabot"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T13:45:06Z",
+        "completed_at": "2026-11-05T13:46:28Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42037700965/job/127280043568",
+        "app": "github-actions"
+      },
+      {
+        "name": "semgrep/ci",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T13:41:08Z",
+        "completed_at": "2026-11-05T13:41:29Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42037701104/job/127280043391",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "started_at": "2026-11-05T13:41:20Z",
+        "completed_at": "2026-11-05T13:41:25Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/42037700783/job/127280042887",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 46366802663,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T06:30:23Z",
+        "updated_at": "2026-11-30T06:30:47Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46366802663"
+      },
+      {
+        "id": 46230955443,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-29T05:51:49Z",
+        "updated_at": "2026-11-29T05:52:12Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46230955443"
+      },
+      {
+        "id": 46117041352,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T06:31:58Z",
+        "updated_at": "2026-11-28T06:32:23Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46117041352"
+      },
+      {
+        "id": 45955244455,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T06:57:55Z",
+        "updated_at": "2026-11-27T06:58:17Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45955244455"
+      },
+      {
+        "id": 45875676346,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv - Update #1733166954",
+        "event": "dynamic",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T18:24:33Z",
+        "updated_at": "2026-11-26T18:25:05Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875676346"
+      },
+      {
+        "id": 45875673562,
+        "name": "github_actions in /. - Update #1733166850",
+        "event": "dynamic",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T18:24:32Z",
+        "updated_at": "2026-11-26T18:25:03Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875673562"
+      },
+      {
+        "id": 45772312777,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:01:50Z",
+        "updated_at": "2026-11-26T07:02:13Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45772312777"
+      },
+      {
+        "id": 45566502251,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-25T07:13:52Z",
+        "updated_at": "2026-11-25T07:14:17Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45566502251"
+      },
+      {
+        "id": 45357908350,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T08:38:35Z",
+        "updated_at": "2026-11-24T08:39:03Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45357908350"
+      },
+      {
+        "id": 45121105893,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T05:58:48Z",
+        "updated_at": "2026-11-23T05:59:11Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45121105893"
+      },
+      {
+        "id": 44989119094,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-22T05:22:19Z",
+        "updated_at": "2026-11-22T05:22:40Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44989119094"
+      },
+      {
+        "id": 44872677198,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-21T05:49:45Z",
+        "updated_at": "2026-11-21T05:50:11Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44872677198"
+      },
+      {
+        "id": 44684172813,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-20T05:54:57Z",
+        "updated_at": "2026-11-20T05:55:24Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44684172813"
+      },
+      {
+        "id": 44587549091,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv - Update #1717015729",
+        "event": "dynamic",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T18:24:59Z",
+        "updated_at": "2026-11-19T18:25:42Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44587549091"
+      },
+      {
+        "id": 44587542821,
+        "name": "github_actions in /. - Update #1717015556",
+        "event": "dynamic",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T18:24:57Z",
+        "updated_at": "2026-11-19T18:25:25Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44587542821"
+      },
+      {
+        "id": 44469978256,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:08:18Z",
+        "updated_at": "2026-11-19T06:08:42Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44469978256"
+      },
+      {
+        "id": 44248929249,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-18T06:06:45Z",
+        "updated_at": "2026-11-18T06:07:14Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44248929249"
+      },
+      {
+        "id": 44033998425,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-17T06:48:53Z",
+        "updated_at": "2026-11-17T06:49:19Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44033998425"
+      },
+      {
+        "id": 43807367148,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T04:59:35Z",
+        "updated_at": "2026-11-16T04:59:58Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43807367148"
+      },
+      {
+        "id": 43679291637,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-15T05:01:55Z",
+        "updated_at": "2026-11-15T05:02:22Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/43679291637"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 46366802663,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T06:30:23Z",
+        "updated_at": "2026-11-30T06:30:47Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46366802663"
+      },
+      {
+        "id": 46230955443,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-29T05:51:49Z",
+        "updated_at": "2026-11-29T05:52:12Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46230955443"
+      },
+      {
+        "id": 46117041352,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T06:31:58Z",
+        "updated_at": "2026-11-28T06:32:23Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46117041352"
+      },
+      {
+        "id": 45955244455,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T06:57:55Z",
+        "updated_at": "2026-11-27T06:58:17Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45955244455"
+      },
+      {
+        "id": 45875676346,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv - Update #1733166954",
+        "event": "dynamic",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T18:24:33Z",
+        "updated_at": "2026-11-26T18:25:05Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875676346"
+      },
+      {
+        "id": 45875673562,
+        "name": "github_actions in /. - Update #1733166850",
+        "event": "dynamic",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T18:24:32Z",
+        "updated_at": "2026-11-26T18:25:03Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875673562"
+      },
+      {
+        "id": 45772312777,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:01:50Z",
+        "updated_at": "2026-11-26T07:02:13Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45772312777"
+      },
+      {
+        "id": 45566502251,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-25T07:13:52Z",
+        "updated_at": "2026-11-25T07:14:17Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45566502251"
+      },
+      {
+        "id": 45357908350,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T08:38:35Z",
+        "updated_at": "2026-11-24T08:39:03Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45357908350"
+      },
+      {
+        "id": 45121105893,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T05:58:48Z",
+        "updated_at": "2026-11-23T05:59:11Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45121105893"
+      },
+      {
+        "id": 44989119094,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-22T05:22:19Z",
+        "updated_at": "2026-11-22T05:22:40Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44989119094"
+      },
+      {
+        "id": 44872677198,
+        "name": "Semgrep config",
+        "event": "schedule",
+        "head_sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-21T05:49:45Z",
+        "updated_at": "2026-11-21T05:50:11Z",
+        "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/44872677198"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 46366802663,
+        "workflow": "Semgrep config",
+        "sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "jobs": [
+          {
+            "name": "semgrep/ci",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-30T06:30:25Z",
+            "completed_at": "2026-11-30T06:30:47Z",
+            "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/46366802663/job/141674275515"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45875676346,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv - Update #1733166954",
+        "sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T18:24:37Z",
+            "completed_at": "2026-11-26T18:25:04Z",
+            "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875676346/job/140102020390"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45875673562,
+        "workflow": "github_actions in /. - Update #1733166850",
+        "sha": "d859dd5e2e6b1b54d130e0e93736caf49c753e09",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T18:24:36Z",
+            "completed_at": "2026-11-26T18:25:03Z",
+            "html_url": "https://github.com/adewale/python-workers-issues/actions/runs/45875673562/job/140102013273"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 4,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Upgrade Ruff to 0.16.0 and make Workers CI reliable",
+        "url": "https://github.com/adewale/python-workers-issues/pull/2",
+        "shared_paths": [
+          "tests/conftest.py",
+          "tests/test_examples.py"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Strict known-bug tests, issue 2 byte oracle, issue 4 fastapi<0.142 pin, pre-commit hooks in CI",
+        "url": "https://github.com/adewale/python-workers-issues/pull/3",
+        "shared_paths": [
+          "tests/conftest.py",
+          "tests/test_examples.py"
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Test audit: unbreak main (pin fastapi below 0.142), byte-level issue 2 oracle, wire-level issue 5 oracle",
+        "url": "https://github.com/adewale/python-workers-issues/pull/4",
+        "shared_paths": [
+          "tests/test_examples.py"
+        ]
+      }
+    ]
+  }
+}

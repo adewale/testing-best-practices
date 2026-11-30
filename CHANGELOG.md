@@ -17,6 +17,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - The frozen four-issue cap credited ours 5/6 target findings, OpenClaw 5–6/6 and no guidance 6/6. Both blind reviewers found zero false positives among 12 scored claims per arm. All arms explicitly described 6/6 targets outside the cap. Preserve the counting disagreement and uncapped sensitivity result separately.
 - Instrumented command totals were 238, 179 and 114 respectively; inference tokens and monetary costs were unavailable. This small saturated comparison evaluated 0.3.5, not the subsequent 0.3.6 grader repairs.
 
+### Validation (all eligible public projects, 2026-11-30)
+- Complete a separate Astra 6.2 Max review for each of 61 public projects active since January 2025, with bounded source/native scope, fault and permitted-change evidence, independent keepers, prior-finding reconciliation and proposed PR owners/acceptance. Owner-only reports stay outside this repository.
+- Preserve 41 public product findings (one only on an open PR) and 47 test gaps, including known and related cases. These deliberately sampled observations do not establish discovery rates or novelty. Reconcile all 139 frozen public open-PR scopes and the closing head changes before proposing duplicate work.
+
 ### Corrected (PR41 design review, skill 0.3.5)
 - Make state audits conditional on a selected state-related defect or an explicit request. Move the experimental hand-written state-map checker out of the installed skill and aggregate guard coverage across complementary recorded traces.
 - Add bounded mutable-alias, lost-update and stale-completion behavioral fixtures. These calibrate the instrument; no new model-quality comparison or skill-ranking result is claimed.

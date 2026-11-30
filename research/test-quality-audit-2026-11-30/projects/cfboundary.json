@@ -1,0 +1,931 @@
+{
+  "repository": "adewale/cfboundary",
+  "revision": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "At the frozen revision, the stream iterator frees its JavaScript reader when a caller reads one chunk and explicitly closes it. All 27 local CPython tests and 13 real-Pyodide tests still passed a scratch implementation that left the stream locked on that path. One real-runtime lifecycle assertion detects the regression.",
+  "scope": "The frozen tree contains 49 files. Its 13 files under tests/ comprise seven top-level pytest modules, conftest.py, one live E2E module and four Pyodide files. The review followed the public stream_r2_body iterator from its export through the CPython and real-Pyodide callers, covering exhaustion, read failure and explicit close while suspended. The deployed Worker and application consumers were outside this sample.",
+  "read": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/e2e.yml",
+    "CONTRIBUTING.md",
+    "README.md",
+    "cfboundary/__init__.py",
+    "cfboundary/ffi/__init__.py",
+    "cfboundary/ffi/core.py",
+    "cfboundary/testing/__init__.py",
+    "cfboundary/testing/fakes.py",
+    "docs/compatibility-matrix.md",
+    "docs/testing.md",
+    "pyproject.toml",
+    "tests/conftest.py",
+    "tests/pyodide/package-lock.json",
+    "tests/pyodide/package.json",
+    "tests/pyodide/real_runtime_checks.py",
+    "tests/pyodide/run_real_pyodide.test.mjs",
+    "tests/test_conversion_edges.py",
+    "tests/test_core.py",
+    "tests/test_fake_fidelity.py",
+    "tests/test_ffi_matrix.py",
+    "tests/test_optional_imports.py",
+    "tests/test_runtime_config.py",
+    "tests/test_surface_polish.py"
+  ],
+  "tiers": [
+    {
+      "name": "CPython unit, fake-runtime and property tests",
+      "entry": "CI / python runs on pushes to main and pull requests. .github/workflows/ci.yml:40 invokes pytest with branch coverage and a 100% threshold. This audit selected all seven top-level modules under the repository's pytest configuration.",
+      "receipt": "The frozen SHA and latest captured main CI push share run 42037314316. The python job 127278700449 succeeded on November 5. Locally, CPython 3.12.14 passed 27 cases with 119 statements and 58 branches covered on the baseline. Test doubles are excluded from that denominator at pyproject.toml:59."
+    },
+    {
+      "name": "Real Pyodide in Node",
+      "entry": "The same python job runs npm test --prefix tests/pyodide at .github/workflows/ci.yml:54. The runner mounts the checkout, discovers check_* functions and awaits them at tests/pyodide/run_real_pyodide.test.mjs:23.",
+      "receipt": "Exact-SHA python job 127278700449 succeeded. Local Pyodide 0.28.3 passed all 12 runtime checks and the discovery check. The explicit-close probe was run separately after the unchanged suite."
+    },
+    {
+      "name": "Deployed Worker",
+      "entry": "Manual workflow_dispatch takes a deployed URL and runs pytest tests/e2e at .github/workflows/e2e.yml:24.",
+      "receipt": "The bounded exact-SHA and recent main-run records contain no Live E2E receipt. Provider behavior was outside local execution."
+    }
+  ],
+  "findings": [
+    {
+      "id": "cfboundary-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "An explicitly closed stream can retain its reader without failing the suites",
+      "contract": "After a caller receives a chunk and awaits aclose() on the stream_r2_body iterator, the same underlying ReadableStream is available to acquire a reader again.",
+      "provenance": "README.md:26 lists the public iterator. cfboundary/ffi/core.py:158 acquires the reader, yields at line 166 and releases ownership at line 168. tests/test_core.py:102 records the existing cleanup obligation on exhaustion and read failure. The independent Web Streams control observed locked=true on acquisition, locked=false after release and successful reacquisition on a partially read stream.",
+      "evidence": "tests/test_core.py:104 and tests/pyodide/real_runtime_checks.py:151 exhaust the iterator. The failure at tests/test_core.py:111 arises from read() before any yield. Moving cleanup into the ordinary exception and success paths left both suites green, including 100% measured coverage. The added real-Pyodide probe read b'A', awaited aclose(), observed locked=true and exited 1. The frozen implementation and a scoped ExitStack both reported locked=false and allowed a new reader.",
+      "decision": "Add the explicit-close assertion beside the real stream fixture in tests/pyodide/real_runtime_checks.py:144. Assert the released state and successful reacquisition without requiring cleanup to use a particular Python construct.",
+      "history": "related mechanism. The November 23 catalogue records the read-error cleanup repair in PR #3, included by merged PR #2. November 26 retained_good_tests identifies the same reader and real-stream tests for order, exhaustion and read failure. Explicit consumer close while suspended is a different transition. November 29 reviewed fake-runtime restoration and example configuration."
+    },
+    {
+      "id": "cfboundary-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Keep the read-error and chunk-order assertions",
+      "contract": "The buffered helper and streaming iterator release their reader after an ordinary read failure and propagate the error. Normal streaming preserves the order and boundaries of yielded chunks.",
+      "provenance": "The throwing reader at tests/test_core.py:65 supplies a fixed RuntimeError. The real stream at tests/pyodide/real_runtime_checks.py:145 enqueues [1, 2] and [3] as distinct chunks.",
+      "evidence": "tests/test_core.py:97 and tests/test_core.py:111 assert the propagated error and inspect the reader's release flag. tests/pyodide/real_runtime_checks.py:152 checks both exact byte chunks. These assertions passed on the frozen source and the scoped-cleanup implementation.",
+      "decision": "Keep the controlled failure fixture and real-runtime byte assertions alongside the explicit-close case.",
+      "history": "no finding. These are the returning and failing stream checks from PR #3 as integrated by PR #2. The November 26 retained_good_tests section names these exact tests and their distinct obligations."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/cfboundary/replay.py baseline",
+      "result": "Fresh pinned copy. Pytest passed 27 with 100% measured coverage, exit 0. npm test passed 13, exit 0. The separately selected explicit-close probe observed b'A', locked_before_close=True and locked_after_close=False, reacquired a reader and exited 0.",
+      "evidence": "baseline.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/cfboundary/replay.py fault",
+      "result": "Scratch-only cleanup on normal completion and except Exception. Pytest passed 27 with 100% measured coverage, exit 0. npm test passed 13, exit 0. The new probe reported locked_after_close=True and exited 1 with 'explicit aclose left the ReadableStream locked'. The replay driver exited 0 after verifying those child statuses.",
+      "evidence": "fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root, python3 evidence/public/cfboundary/replay.py allowed",
+      "result": "Using ExitStack.callback(reader.releaseLock) in the owning scope preserved ordinary completion, errors and explicit close. Pytest passed 27 with 100% measured coverage, npm test passed 13, and the added probe observed locked_after_close=False and reacquired a reader. Each command exited 0.",
+      "evidence": "allowed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, node evidence/public/cfboundary/readable-stream-control.mjs",
+      "result": "The platform API alone read A, released the reader and reacquired a reader for the same two-chunk stream. Exit 0.",
+      "evidence": "platform-control.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "stream_r2_body owns the reader from getReader() until generator exit at cfboundary/ffi/core.py:158. The existing try/finally covers normal exhaustion, a read error and GeneratorExit from aclose(). A scoped cleanup callback is interchangeable for this contract. The JavaScript stream's public lock and ability to acquire a new reader provide an independent observation across the language boundary.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Test reader release after closing a partially consumed stream",
+      "rationale": "Add one check in the existing real-Pyodide stream tests. Read one of two queued chunks, explicitly close the iterator, then verify the stream is unlocked and a new reader can be acquired. The pinned implementation and alternate cleanup pass, while the ordinary-success-and-error-only refactor fails.",
+      "overlap": "Verified frozen PR heads #4 (84ebc107cdce3af26b8fbbf40e326bc31c5a9c68) and #7 (d43e1911373025976e925b4bd0522f21350c0e40) have complete path lists. #4 changes CI triggers in ci.yml. #7 updates action versions in ci.yml and e2e.yml. Both are workflow-only."
+    }
+  ],
+  "limitations": [
+    "Local Pyodide 0.28.3 used Node 24.22.3. Hosted CI selects Node 22 at .github/workflows/ci.yml:48. The lifecycle check covers an explicit awaited close after a successful first read. Task cancellation, garbage collection and deployed R2 behavior were outside the sample."
+  ],
+  "tool_feedback": "The state-transition guidance could call out explicit closing at a generator's suspended yield. Exhaustion and a raised read error can cover every measured line and branch while leaving that caller-owned transition untested.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 37,
+    "task": "r37_cfboundary",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "eed418434f11f86cba8e6528b8a9182062014bfa",
+      "lines": 56,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "blob_sha": "a41f775b85ebd6dc7fde093ca99df40b4e54a8ab",
+      "lines": 27,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/.github/workflows/e2e.yml"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "b3848abef6686fcc730351af1bceae5accc45bcf",
+      "lines": 37,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/CONTRIBUTING.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "b2782420237d97061925ca8bbc60e357a56504a0",
+      "lines": 75,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/README.md"
+    },
+    {
+      "path": "cfboundary/__init__.py",
+      "blob_sha": "bbff3cbc0f3cdbd2512f8f4e5c75bb8fecfe0305",
+      "lines": 3,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/cfboundary/__init__.py"
+    },
+    {
+      "path": "cfboundary/ffi/__init__.py",
+      "blob_sha": "efb90b24b2eb0ac0571fe0c888e0dbb8626b0cf0",
+      "lines": 4,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/cfboundary/ffi/__init__.py"
+    },
+    {
+      "path": "cfboundary/ffi/core.py",
+      "blob_sha": "941938cd87448ed1e77de602cb3e4be0726e9f45",
+      "lines": 197,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/cfboundary/ffi/core.py"
+    },
+    {
+      "path": "cfboundary/testing/__init__.py",
+      "blob_sha": "17b82f4be2878f26b8366ea718b853d97b6c43ec",
+      "lines": 5,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/cfboundary/testing/__init__.py"
+    },
+    {
+      "path": "cfboundary/testing/fakes.py",
+      "blob_sha": "91fe2cc808074db7beb65468d824d5b4918f0205",
+      "lines": 82,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/cfboundary/testing/fakes.py"
+    },
+    {
+      "path": "docs/compatibility-matrix.md",
+      "blob_sha": "5dd0da1f905c514378c82608cb9d16e335625dde",
+      "lines": 29,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/docs/compatibility-matrix.md"
+    },
+    {
+      "path": "docs/testing.md",
+      "blob_sha": "499e5e2c12cef800513cfa8b8c00174484317650",
+      "lines": 60,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/docs/testing.md"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "90d66a63a67a54d8a5c9755cf7c55dc327c1587d",
+      "lines": 64,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/pyproject.toml"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "cdb52b58b6d04dd2be9a53c870d0a7ebec6842f5",
+      "lines": 10,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/conftest.py"
+    },
+    {
+      "path": "tests/pyodide/package-lock.json",
+      "blob_sha": "f758134f01305012155d26a33ccab9ff2960e3fe",
+      "lines": 51,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/package-lock.json"
+    },
+    {
+      "path": "tests/pyodide/package.json",
+      "blob_sha": "825ff50373f5ef3743493be1d79c02bd444005b0",
+      "lines": 15,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/package.json"
+    },
+    {
+      "path": "tests/pyodide/real_runtime_checks.py",
+      "blob_sha": "c0903f5b096be7522bd4a8d82248de9016020d78",
+      "lines": 158,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/real_runtime_checks.py"
+    },
+    {
+      "path": "tests/pyodide/run_real_pyodide.test.mjs",
+      "blob_sha": "c26e0e6ce4174edbf8d94aba2cbc35f5e43d16a7",
+      "lines": 42,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/run_real_pyodide.test.mjs"
+    },
+    {
+      "path": "tests/test_conversion_edges.py",
+      "blob_sha": "e071e85203b23ef98bb01e7a6acd8426a0fcf5ad",
+      "lines": 119,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_conversion_edges.py"
+    },
+    {
+      "path": "tests/test_core.py",
+      "blob_sha": "384317b501e3da216845c4a8d196af18df46ac7e",
+      "lines": 113,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_core.py"
+    },
+    {
+      "path": "tests/test_fake_fidelity.py",
+      "blob_sha": "a56dd93bddf4f42361b1ee4bb9a96c37942247e0",
+      "lines": 38,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_fake_fidelity.py"
+    },
+    {
+      "path": "tests/test_ffi_matrix.py",
+      "blob_sha": "350ace49c8082232fc6686bbf2041f2fc115bd15",
+      "lines": 22,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_ffi_matrix.py"
+    },
+    {
+      "path": "tests/test_optional_imports.py",
+      "blob_sha": "79079f7a8b2d6d22b300e6bc2881676073a77ed7",
+      "lines": 71,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_optional_imports.py"
+    },
+    {
+      "path": "tests/test_runtime_config.py",
+      "blob_sha": "23dab5f34301e024a2d65435bd924ac59b0c59cc",
+      "lines": 82,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_runtime_config.py"
+    },
+    {
+      "path": "tests/test_surface_polish.py",
+      "blob_sha": "bcbca4952888e27e25ee37747279aacc86da0abf",
+      "lines": 65,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_surface_polish.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "tests/pyodide/run_real_pyodide.test.mjs",
+      "line": 23,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/run_real_pyodide.test.mjs#L23"
+    },
+    {
+      "path": "tests/pyodide/real_runtime_checks.py",
+      "line": 151,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/real_runtime_checks.py#L151"
+    },
+    {
+      "path": "tests/pyodide/real_runtime_checks.py",
+      "line": 144,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/real_runtime_checks.py#L144"
+    },
+    {
+      "path": "tests/pyodide/real_runtime_checks.py",
+      "line": 145,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/real_runtime_checks.py#L145"
+    },
+    {
+      "path": "tests/pyodide/real_runtime_checks.py",
+      "line": 152,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/pyodide/real_runtime_checks.py#L152"
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "line": 24,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/.github/workflows/e2e.yml#L24"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 40,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/.github/workflows/ci.yml#L40"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 54,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/.github/workflows/ci.yml#L54"
+    },
+    {
+      "path": "cfboundary/ffi/core.py",
+      "line": 158,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/cfboundary/ffi/core.py#L158"
+    },
+    {
+      "path": "tests/test_core.py",
+      "line": 102,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_core.py#L102"
+    },
+    {
+      "path": "tests/test_core.py",
+      "line": 104,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_core.py#L104"
+    },
+    {
+      "path": "tests/test_core.py",
+      "line": 111,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_core.py#L111"
+    },
+    {
+      "path": "tests/test_core.py",
+      "line": 65,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_core.py#L65"
+    },
+    {
+      "path": "tests/test_core.py",
+      "line": 97,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/tests/test_core.py#L97"
+    },
+    {
+      "path": "pyproject.toml",
+      "line": 59,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/pyproject.toml#L59"
+    },
+    {
+      "path": "README.md",
+      "line": 26,
+      "url": "https://github.com/adewale/cfboundary/blob/d3d62fff0b2157886d6e96d4042b3c4ee72e7b90/README.md#L26"
+    }
+  ],
+  "evidence_files": {
+    "allowed.log": {
+      "bytes": 3283,
+      "sha256": "748cad320035e3583eef543bd7d0f581841a1e317810b8265c766b8e9657cbdd"
+    },
+    "baseline.log": {
+      "bytes": 3288,
+      "sha256": "c93538fd50a9214872668d582b4851e6f7d5dcb8c6b50b59e4b0a421a41e8acb"
+    },
+    "fault.log": {
+      "bytes": 5799,
+      "sha256": "2c3734efad29e0d716f5b4f74a7a4e1dca107ff30a7f2518460a9be709c6906a"
+    },
+    "opened-blobs.jsonl": {
+      "bytes": 2479,
+      "sha256": "8b5bb60bf8843ae194135d42c259911ff0785de2df03421260c607d02386dc71"
+    },
+    "platform-control.log": {
+      "bytes": 74,
+      "sha256": "f6f44a7e13976747ad3a336ad1097c71d2f51b35801e7e8eb933470d635ad566"
+    },
+    "readable-stream-control.mjs": {
+      "bytes": 602,
+      "sha256": "b8900f584942a47794c6d56402e02d5eadce9a710c6dd6d2c97f1819eea809e6"
+    },
+    "replay.py": {
+      "bytes": 5845,
+      "sha256": "ec9a9e40e4b314cf963321e50bf96da34a17bc16a323587c956a5db61a7ce2ed"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 7,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/cfboundary/pull/7",
+      "head": "d43e1911373025976e925b4bd0522f21350c0e40",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/e2e.yml"
+      ],
+      "paths_sha256": "1b021ba2288c885a81148d4501ff9fbab302b2c3efb20a282b3c51fa5b9562d6",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 4,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/cfboundary/pull/4",
+      "head": "84ebc107cdce3af26b8fbbf40e326bc31c5a9c68",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/cfboundary",
+    "revision": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:02.046413+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-26T15:34:52Z",
+        "completed_at": "2026-11-26T15:35:20Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850492777/job/140015275415",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-26T15:34:49Z",
+        "completed_at": "2026-11-26T15:35:18Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850485316/job/140015252311",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-19T15:34:46Z",
+        "completed_at": "2026-11-19T15:35:21Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556363599/job/135673386406",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-19T15:34:45Z",
+        "completed_at": "2026-11-19T15:35:08Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556360151/job/135673373690",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-12T15:34:59Z",
+        "completed_at": "2026-11-12T15:35:45Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/43249336999/job/131290547163",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-12T15:34:57Z",
+        "completed_at": "2026-11-12T15:35:25Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/43249331493/job/131290530759",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T15:34:48Z",
+        "completed_at": "2026-11-05T15:35:24Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42056397842/job/127345833389",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T15:34:47Z",
+        "completed_at": "2026-11-05T15:35:06Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42056392284/job/127345818192",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T13:42:48Z",
+        "completed_at": "2026-11-05T13:43:13Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037328456/job/127278755170",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T13:39:00Z",
+        "completed_at": "2026-11-05T13:39:49Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037325150/job/127278742754",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T13:36:50Z",
+        "completed_at": "2026-11-05T13:36:52Z",
+        "html_url": "https://github.com/adewale/cfboundary/runs/127278706508",
+        "app": "dependabot"
+      },
+      {
+        "name": "python",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T13:41:26Z",
+        "completed_at": "2026-11-05T13:41:45Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037314316/job/127278700449",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "started_at": "2026-11-05T13:38:09Z",
+        "completed_at": "2026-11-05T13:38:16Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037314260/job/127278699168",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45850492777,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1732915940",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T15:34:48Z",
+        "updated_at": "2026-11-26T15:35:21Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850492777"
+      },
+      {
+        "id": 45850485316,
+        "name": "github_actions in /. - Update #1732915783",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T15:34:45Z",
+        "updated_at": "2026-11-26T15:35:19Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850485316"
+      },
+      {
+        "id": 44556363599,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1716761104",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T15:34:43Z",
+        "updated_at": "2026-11-19T15:35:21Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556363599"
+      },
+      {
+        "id": 44556360151,
+        "name": "github_actions in /. - Update #1716761006",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T15:34:42Z",
+        "updated_at": "2026-11-19T15:35:08Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556360151"
+      },
+      {
+        "id": 43249336999,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1698638628",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T15:34:55Z",
+        "updated_at": "2026-11-12T15:35:46Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/43249336999"
+      },
+      {
+        "id": 43249331493,
+        "name": "github_actions in /. - Update #1698638512",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T15:34:53Z",
+        "updated_at": "2026-11-12T15:35:25Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/43249331493"
+      },
+      {
+        "id": 42056397842,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1683430808",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T15:34:44Z",
+        "updated_at": "2026-11-05T15:35:25Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42056397842"
+      },
+      {
+        "id": 42056392284,
+        "name": "github_actions in /. - Update #1683430742",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T15:34:42Z",
+        "updated_at": "2026-11-05T15:35:06Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42056392284"
+      },
+      {
+        "id": 42037328456,
+        "name": "github_actions in /. - Update #1683219206",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:55Z",
+        "updated_at": "2026-11-05T13:43:13Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037328456"
+      },
+      {
+        "id": 42037325150,
+        "name": "github_actions in /. - Update #1683219161",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:53Z",
+        "updated_at": "2026-11-05T13:39:50Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037325150"
+      },
+      {
+        "id": 42037314260,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:49Z",
+        "updated_at": "2026-11-05T13:38:16Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037314260"
+      },
+      {
+        "id": 42037314316,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:49Z",
+        "updated_at": "2026-11-05T13:41:45Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037314316"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45850492777,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1732915940",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T15:34:48Z",
+        "updated_at": "2026-11-26T15:35:21Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850492777"
+      },
+      {
+        "id": 45850485316,
+        "name": "github_actions in /. - Update #1732915783",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T15:34:45Z",
+        "updated_at": "2026-11-26T15:35:19Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850485316"
+      },
+      {
+        "id": 44556363599,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1716761104",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T15:34:43Z",
+        "updated_at": "2026-11-19T15:35:21Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556363599"
+      },
+      {
+        "id": 44556360151,
+        "name": "github_actions in /. - Update #1716761006",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T15:34:42Z",
+        "updated_at": "2026-11-19T15:35:08Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556360151"
+      },
+      {
+        "id": 43249336999,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1698638628",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T15:34:55Z",
+        "updated_at": "2026-11-12T15:35:46Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/43249336999"
+      },
+      {
+        "id": 43249331493,
+        "name": "github_actions in /. - Update #1698638512",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T15:34:53Z",
+        "updated_at": "2026-11-12T15:35:25Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/43249331493"
+      },
+      {
+        "id": 42056397842,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1683430808",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T15:34:44Z",
+        "updated_at": "2026-11-05T15:35:25Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42056397842"
+      },
+      {
+        "id": 42056392284,
+        "name": "github_actions in /. - Update #1683430742",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T15:34:42Z",
+        "updated_at": "2026-11-05T15:35:06Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42056392284"
+      },
+      {
+        "id": 42037328456,
+        "name": "github_actions in /. - Update #1683219206",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:55Z",
+        "updated_at": "2026-11-05T13:43:13Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037328456"
+      },
+      {
+        "id": 42037325150,
+        "name": "github_actions in /. - Update #1683219161",
+        "event": "dynamic",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:53Z",
+        "updated_at": "2026-11-05T13:39:50Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037325150"
+      },
+      {
+        "id": 42037314260,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:49Z",
+        "updated_at": "2026-11-05T13:38:16Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037314260"
+      },
+      {
+        "id": 42037314316,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:49Z",
+        "updated_at": "2026-11-05T13:41:45Z",
+        "html_url": "https://github.com/adewale/cfboundary/actions/runs/42037314316"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45850492777,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1732915940",
+        "sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T15:34:52Z",
+            "completed_at": "2026-11-26T15:35:20Z",
+            "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850492777/job/140015275415"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45850485316,
+        "workflow": "github_actions in /. - Update #1732915783",
+        "sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T15:34:49Z",
+            "completed_at": "2026-11-26T15:35:18Z",
+            "html_url": "https://github.com/adewale/cfboundary/actions/runs/45850485316/job/140015252311"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44556363599,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1716761104",
+        "sha": "d3d62fff0b2157886d6e96d4042b3c4ee72e7b90",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T15:34:46Z",
+            "completed_at": "2026-11-19T15:35:21Z",
+            "html_url": "https://github.com/adewale/cfboundary/actions/runs/44556363599/job/135673386406"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Test the FFI boundary in real Pyodide, make the fakes match it, and close untested boundary contracts",
+        "url": "https://github.com/adewale/cfboundary/pull/2",
+        "shared_paths": [
+          "tests/pyodide/real_runtime_checks.py"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Test audit: make the Pyodide fakes match real Pyodide and close untested boundary contracts",
+        "url": "https://github.com/adewale/cfboundary/pull/3",
+        "shared_paths": [
+          "tests/test_core.py"
+        ]
+      }
+    ]
+  }
+}

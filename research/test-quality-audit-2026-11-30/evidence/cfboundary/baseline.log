@@ -1,0 +1,62 @@
+scenario=baseline; source=d3d62fff0b2157886d6e96d4042b3c4ee72e7b90; private working directory=/tmp/cfboundary-baseline-13c4mj7a
+$ /tmp/cfboundary-audit-op244mkb/venv/bin/python -c 'import cfboundary,sys,pytest,hypothesis,coverage; from pathlib import Path; assert Path(cfboundary.__file__).resolve().is_relative_to(Path.cwd()); print(sys.version,pytest.__version__,hypothesis.__version__,coverage.__version__)'
+3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ] 9.0.3 6.152.2 7.13.5
+observed exit=0; expected exit=0
+$ node --version
+v24.22.3
+observed exit=0; expected exit=0
+$ /tmp/cfboundary-audit-op244mkb/venv/bin/python -m pytest -q --cov=cfboundary --cov-branch --cov-report=term-missing --cov-fail-under=100 tests/test_conversion_edges.py tests/test_core.py tests/test_fake_fidelity.py tests/test_ffi_matrix.py tests/test_optional_imports.py tests/test_runtime_config.py tests/test_surface_polish.py
+...........................                                              [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.14-final-0 _______________
+
+Name                             Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------
+cfboundary/__init__.py               1      0      0      0   100%
+cfboundary/ffi/__init__.py           2      0      0      0   100%
+cfboundary/ffi/core.py             114      0     58      0   100%
+cfboundary/testing/__init__.py       2      0      0      0   100%
+----------------------------------------------------------------------------
+TOTAL                              119      0     58      0   100%
+Required test coverage of 100% reached. Total coverage: 100.00%
+27 passed in 4.35s
+observed exit=0; expected exit=0
+$ npm test --prefix tests/pyodide
+
+> test
+> node --test run_real_pyodide.test.mjs
+
+✔ discovers the real-Pyodide checks (1.078739ms)
+✔ check_bytes_round_trip_through_uint8array (49.066047ms)
+✔ check_consume_readable_stream_reads_real_streams (47.237192ms)
+✔ check_get_r2_size_treats_js_null_and_undefined_as_missing (2.996236ms)
+✔ check_js_null_and_d1_null_return_real_jsnull (2.307163ms)
+✔ check_js_null_and_undefined_arrive_differently (25.023284ms)
+✔ check_jsnull_is_falsy_and_named_jsnull (2.475575ms)
+✔ check_runtime_is_real_pyodide (1.940562ms)
+✔ check_stream_r2_body_yields_real_chunks (3.959382ms)
+✔ check_to_js_none_dict_value_becomes_undefined_and_leaves_json (3.222617ms)
+✔ check_to_js_rejects_unconvertible_values_with_conversion_error (2.323156ms)
+✔ check_to_js_turns_dicts_into_plain_objects (2.802106ms)
+✔ check_to_py_normalises_nested_js_values (2.499892ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2333.240213
+observed exit=0; expected exit=0
+$ node --test --test-name-pattern=check_stream_r2_body_releases_after_explicit_close tests/pyodide/run_real_pyodide.test.mjs
+first=b'A' locked_before_close=True locked_after_close=False
+✔ check_stream_r2_body_releases_after_explicit_close (16.523789ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2008.169928
+observed exit=0; expected exit=0

@@ -1,0 +1,1090 @@
+{
+  "repository": "adewale/aha",
+  "revision": "c05999c22d7e847b491384c30c1f581e78699735",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "A pending TypeScript stdio call receives a raw Node error when stdout emits an error. The client guide promises AhaMcpError with code transport_closed, which callers use to decide when to respawn. The complete client verification tier passed despite this discrepancy. Separately, the Go test for changed-package selection caught a verifier that unnecessarily scheduled an unchanged package.",
+  "scope": "The frozen tree has 418 blobs, including 161 Go test/benchmark files, two TypeScript runtime test files and three workflow files. Selected the client error contract at the stdio stream boundary and the Go verifier's changed-package selection, where a mistake can trigger an entire mutation run for an unchanged package. Read both TypeScript test entry points and the Go fixture and helper. Locally executed the client tier, one SDK reference leg and one named Go verifier test. Storage, adapter fixtures, archive compatibility, live R2, fuzzing and the wider Go suite are outside the local sample.",
+  "read": [
+    "agents.md",
+    "CLAUDE.md",
+    ".github/workflows/ci.yml",
+    "Makefile",
+    "go.mod",
+    "scripts/verify.sh",
+    "clients/typescript/README.md",
+    "clients/typescript/package.json",
+    "clients/typescript/tsconfig.json",
+    "clients/typescript/aha-mcp.ts",
+    "clients/typescript/transports/stdio.ts",
+    "clients/typescript/transports/http.ts",
+    "clients/typescript/test/stdio.test.ts",
+    "clients/typescript/test/stdio.conformance.test.ts",
+    "scripts/mcp-conformance/requirements.txt",
+    "scripts/mcp-conformance/REFERENCE.md",
+    "scripts/mcp-conformance/reference_server.py",
+    "scripts/mcp-conformance/reference_server.ts",
+    "cmd/aha-ref-mcp/main.go",
+    "internal/testquality/verify_mutation_test.go",
+    "internal/testquality/infrastructure_isolation_test.go"
+  ],
+  "tiers": [
+    {
+      "name": "TypeScript client verification",
+      "entry": "Main pushes and PRs run scripts/verify.sh ci. Its ts step runs npm run typecheck and node --experimental-strip-types --test clients/typescript/test/stdio.test.ts (.github/workflows/ci.yml:40, scripts/verify.sh:145, scripts/verify.sh:292).",
+      "receipt": "Main push run 42037175523, job 127278229470, succeeded on this exact SHA on November 5. Its log records 13 passed and zero skipped. The November 26 main runs in the recent list are Dependabot. Locally, bash scripts/verify.sh ts passed with cached TypeScript 5.9.3 and Node 24.22.3, all 13 tests ran. CI uses Node 22."
+    },
+    {
+      "name": "MCP reference-server interoperability",
+      "entry": "scripts/verify.sh:281 runs clients/typescript/test/stdio.conformance.test.ts against Python, TypeScript and Go servers. CI requires every leg at .github/workflows/ci.yml:42.",
+      "receipt": "All three reference-server tests passed in the archived job 127278229470 log for the exact SHA. The locally selected Python FastMCP leg passed. Installed mcp was 1.29.0, whereas scripts/mcp-conformance/requirements.txt:6 pins 1.30.0."
+    },
+    {
+      "name": "Go verifier contract",
+      "entry": "scripts/verify.sh:89 runs go test ./... in CI. TestVerifyMutationDiffRunsInsideChangedPackagesOnly invokes scripts/verify.sh mutation with a real temporary Git repository and command-recording substitutes for Go and gremlins.",
+      "receipt": "Exact-SHA job 127278229470 reports internal/testquality passed. Its summary is package-level. A local Go 1.27.4 named-file run of the unchanged repository test and its helper passed, using a copy of the qualified compiler cache, GOPROXY=off and GOTOOLCHAIN=local."
+    }
+  ],
+  "findings": [
+    {
+      "id": "aha-01",
+      "class": "product-defect",
+      "title": "Pending stdio calls lose the documented transport error code on a stdout error",
+      "contract": "After an ordinary stdout stream error, an outstanding typed call rejects with AhaMcpError and code transport_closed so the host can apply its recovery policy.",
+      "provenance": "clients/typescript/README.md:93 documents the class, :105 shows the host's respawn branch and :116 explicitly assigns transport_closed to process exit or stdio stream error. The typed public status call delegates to this transport at clients/typescript/aha-mcp.ts:368.",
+      "evidence": "clients/typescript/transports/stdio.ts:181 drains pending requests with the error it receives. At :208 EOF creates AhaMcpError, while :209 hands the underlying Error directly to that same drain. After one successful call returned 17 sessions, a real Node PassThrough emitted a controlled read error. Both outstanding calls rejected as plain Error with code EIO. The same setup with EOF produced the documented class and code for both. The fixture in clients/typescript/test/stdio.test.ts:75 registers only data callbacks. Its wire-error test at :215 checks class, -32000 and message for a valid JSON-RPC error frame. The independent SDK route at clients/typescript/test/stdio.conformance.test.ts:37 exercises a tool-reported error.",
+      "decision": "Normalise the stdout error at the transport boundary and add a real-stream regression for callers already awaiting responses. Keep the numeric wire-error assertion, the tool-error conformance case and the EOF control. A one-line disposable correction made both pending callers receive the documented error.",
+      "history": "related mechanism — November 26 aha-04 covered an isError tool reply and a conformance assertion that accepted any exception. The November 29 section “A stdio call after child exit remains pending” witnessed a fresh call made after EOF. This reproduction concerns a different terminal event and callers already waiting when it occurs. Here both promises settle, with the wrong public error type and code.",
+      "modes": [
+        "product-behavior"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "aha-02",
+      "class": "retain",
+      "title": "The verifier test detects an unchanged package scheduled for mutation",
+      "contract": "With MUTATION_DIFF set, run gremlins inside selected packages that changed since the supplied commit. Skip unchanged selected packages.",
+      "provenance": "scripts/verify.sh:31 describes the user-facing selection rule. scripts/verify.sh:313 explains why directory-relative paths matter and why an empty diff can start a whole-package run.",
+      "evidence": "internal/testquality/verify_mutation_test.go:86 creates model and depot in a real temporary repository. At :103 it modifies only model. Its literal expected command log at :109 requires one invocation inside internal/model and diff.relative=true. Removing just the unchanged-package continue at scripts/verify.sh:335 made the existing test fail with an extra internal/depot invocation. Reordering two equivalent git diff options left the same test green.",
+      "decision": "Retain the real Git fixture and command-recorder assertion for changed-package selection. Its output distinguishes the costly scheduling fault from an equivalent shell implementation. The substitutes exercise the verifier's dispatch decision, with no mutation engine execution.",
+      "history": "no finding — November 26 aha-01 concerned offline R2 helper checks omitted by a standard runner. The selected mutation-verifier test is an ordinary Go test that the default CI entry point includes. The two November 29 findings concerned client recovery.",
+      "modes": [
+        "positive-control"
+      ],
+      "evidence_grade": "retained"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py ts-tier (bash scripts/verify.sh ts in a clean copy with the cached 5.9.3 compiler).",
+      "result": "Exit 0. tsc --noEmit passed. The runtime reported 13 passed, zero failed and zero skipped.",
+      "evidence": "ts-tier.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From sources/aha, node --experimental-strip-types --test clients/typescript/test/stdio.test.ts.",
+      "result": "Exit 0. All 13 tests passed directly against the pinned sources.",
+      "evidence": "client.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py python-reference (AHA_REF_SERVER selects the repository's Python reference).",
+      "result": "Exit 0. The selected official Python SDK test passed, with zero skipped. It negotiated through a child process and exercised echo, add and the fail tool.",
+      "evidence": "python-reference.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py stream-end.",
+      "result": "Exit 0 on the frozen client. After a successful 17-session response, ending stdout rejected two pending status calls with AhaMcpError and transport_closed.",
+      "evidence": "stream-end.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py stream-error.",
+      "result": "Exit 1 on the same unmodified client. PassThrough.destroy with a controlled EIO emitted a real stream error. Both pending calls rejected with raw Error/EIO, failing the README-derived class/code assertion.",
+      "evidence": "stream-error.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py stream-correction.",
+      "result": "Exit 0. A disposable copy translated the stdout error into AhaMcpError with transport_closed and the original message. Both pending public calls met the same oracle.",
+      "evidence": "stream-correction.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py go-baseline. Runs go test -count=1 -v -run '^TestVerifyMutationDiffRunsInsideChangedPackagesOnly$' verify_mutation_test.go infrastructure_isolation_test.go from the scratch internal/testquality directory.",
+      "result": "Exit 0. One named native Go test passed. The fixture supplied two packages and changed one.",
+      "evidence": "go-baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py go-extra-package.",
+      "result": "Exit 1. Removing the skip for an unchanged package added gremlins [/internal/depot/ diff.relative=true] to the call log. The unchanged existing assertion failed at verify_mutation_test.go:112.",
+      "evidence": "go-extra-package.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root, python3 evidence/public/aha/replay.py go-allowed.",
+      "result": "Exit 0. Reordering --merge-base and --quiet preserved the changed-package decision. The same native test passed.",
+      "evidence": "go-allowed.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "connectStdio owns pending-call registration, removal and terminal event handlers (clients/typescript/transports/stdio.ts:177, :196, :208 and :214). Have both stdout terminal handlers create the documented transport error through one boundary before draining pending calls. Numeric JSON-RPC errors and tool-reported errors originate from separate decoded inputs at :198 and :154, and keep their own mappings and tests. The host owns process respawn. Git determines changed paths at run time, so the independent real Git fixture remains the appropriate check for verifier selection.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve transport_closed for pending stdio calls on stream errors",
+      "rationale": "The TypeScript stdio transport owns terminal-event translation. Accept when both pending calls on a genuine Node error event receive AhaMcpError with transport_closed, the EOF case still passes and the existing wire-error and SDK conformance checks stay green. Preserve the underlying diagnostic for callers.",
+      "overlap": "All four open PR heads and changed paths were verified. #28 updates action versions, #25 edits workflow triggers, #19 adds a trajectory interchange design document, and #18 adds adapter fixture version coverage. None changes the TypeScript stdio transport or its tests."
+    }
+  ],
+  "limitations": [
+    "The stream failure uses a controlled EIO delivered by a real Node stream after a successful handshake. Timing, OS pipe error frequency, calls submitted after closure and process respawn were outside this witness.",
+    "The cross-SDK execution here used Python mcp 1.29.0. The Go and TypeScript reference legs and the complete CI workflow have hosted receipts at the pin only.",
+    "The local Go result is a two-file selection of one repository test, not a run of the internal/testquality package. The real gremlins engine and its mutation scores were outside scope."
+  ],
+  "tool_feedback": "For transport audits, enumerate the event callbacks actually retained by the unit fixture and compare them with the documented failure channels. A real PassThrough let the same pending-call assertion discriminate EOF from a stream error despite 13 green client tests and a green SDK reference leg.",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 11,
+    "task": "r11_aha",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "agents.md",
+      "blob_sha": "7513243ae5a994f4f4e38421b7771d3a330823fb",
+      "lines": 41,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/agents.md"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "805488eb688d5b0be72b5a52f1f0aa32bf814d1c",
+      "lines": 11,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/CLAUDE.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "1cc0b5c7bdbc5c003116bad8087b7d356a51e7fc",
+      "lines": 44,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/.github/workflows/ci.yml"
+    },
+    {
+      "path": "Makefile",
+      "blob_sha": "7c6b85361473915518cc95d59ed685edc0c1b84d",
+      "lines": 61,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/Makefile"
+    },
+    {
+      "path": "go.mod",
+      "blob_sha": "a67df235480231ef7e4930d2fa8aa87db73e134d",
+      "lines": 41,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/go.mod"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "blob_sha": "5a6286e8b29dd3a9e8e42fe5b3f1d2ebc1aa3c4d",
+      "lines": 366,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh"
+    },
+    {
+      "path": "clients/typescript/README.md",
+      "blob_sha": "012ac5c25a19c117cd62ef547374fd41b5be7448",
+      "lines": 219,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/README.md"
+    },
+    {
+      "path": "clients/typescript/package.json",
+      "blob_sha": "8e4f677d345bc776ef0294a38430eab7851de479",
+      "lines": 13,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/package.json"
+    },
+    {
+      "path": "clients/typescript/tsconfig.json",
+      "blob_sha": "60a2258b199580144bec2cbe4f73dfecd5a20071",
+      "lines": 16,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/tsconfig.json"
+    },
+    {
+      "path": "clients/typescript/aha-mcp.ts",
+      "blob_sha": "51333b7ab3cd887f0dc217d0b7c5500b7e52f729",
+      "lines": 390,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/aha-mcp.ts"
+    },
+    {
+      "path": "clients/typescript/transports/stdio.ts",
+      "blob_sha": "d059eacc9816037891cbdcd81f9547b5e89f3912",
+      "lines": 257,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/transports/stdio.ts"
+    },
+    {
+      "path": "clients/typescript/transports/http.ts",
+      "blob_sha": "6cc94a58b51b41688d59715b307f2d912fcecec5",
+      "lines": 102,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/transports/http.ts"
+    },
+    {
+      "path": "clients/typescript/test/stdio.test.ts",
+      "blob_sha": "53d30d7150056beb0536f2bb85a61a770134790c",
+      "lines": 299,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/test/stdio.test.ts"
+    },
+    {
+      "path": "clients/typescript/test/stdio.conformance.test.ts",
+      "blob_sha": "97614bb8062a5bc7cea49782755b1e8c96a0d688",
+      "lines": 78,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/test/stdio.conformance.test.ts"
+    },
+    {
+      "path": "scripts/mcp-conformance/requirements.txt",
+      "blob_sha": "c17edfe027bb5b052fd591376e433811f9ec702b",
+      "lines": 6,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/mcp-conformance/requirements.txt"
+    },
+    {
+      "path": "scripts/mcp-conformance/REFERENCE.md",
+      "blob_sha": "48933587fad4e3701a6b4e6636c7ad4379d52ec5",
+      "lines": 66,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/mcp-conformance/REFERENCE.md"
+    },
+    {
+      "path": "scripts/mcp-conformance/reference_server.py",
+      "blob_sha": "369680dbe8559ab43780471ca78a9a7f0c39dda7",
+      "lines": 54,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/mcp-conformance/reference_server.py"
+    },
+    {
+      "path": "scripts/mcp-conformance/reference_server.ts",
+      "blob_sha": "14b4121820096ba30d3fad3eb0be572ed959c0c9",
+      "lines": 63,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/mcp-conformance/reference_server.ts"
+    },
+    {
+      "path": "cmd/aha-ref-mcp/main.go",
+      "blob_sha": "9c535a374f6f179d9abe03b9b44ee715fb9aee30",
+      "lines": 73,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/cmd/aha-ref-mcp/main.go"
+    },
+    {
+      "path": "internal/testquality/verify_mutation_test.go",
+      "blob_sha": "1be45a0ef2ddba84eefc4e9b8e9810351762db45",
+      "lines": 114,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/internal/testquality/verify_mutation_test.go"
+    },
+    {
+      "path": "internal/testquality/infrastructure_isolation_test.go",
+      "blob_sha": "c0dd9986617183a077a9c0ed6e1ebe12a765bf74",
+      "lines": 360,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/internal/testquality/infrastructure_isolation_test.go"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "clients/typescript/test/stdio.conformance.test.ts",
+      "line": 37,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/test/stdio.conformance.test.ts#L37"
+    },
+    {
+      "path": "internal/testquality/verify_mutation_test.go",
+      "line": 86,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/internal/testquality/verify_mutation_test.go#L86"
+    },
+    {
+      "path": "scripts/mcp-conformance/requirements.txt",
+      "line": 6,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/mcp-conformance/requirements.txt#L6"
+    },
+    {
+      "path": "clients/typescript/transports/stdio.ts",
+      "line": 181,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/transports/stdio.ts#L181"
+    },
+    {
+      "path": "clients/typescript/transports/stdio.ts",
+      "line": 177,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/transports/stdio.ts#L177"
+    },
+    {
+      "path": "clients/typescript/test/stdio.test.ts",
+      "line": 75,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/test/stdio.test.ts#L75"
+    },
+    {
+      "path": "clients/typescript/aha-mcp.ts",
+      "line": 368,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/aha-mcp.ts#L368"
+    },
+    {
+      "path": "clients/typescript/README.md",
+      "line": 93,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/clients/typescript/README.md#L93"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 40,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/.github/workflows/ci.yml#L40"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 42,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/.github/workflows/ci.yml#L42"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 145,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L145"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 292,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L292"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 281,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L281"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 89,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L89"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 31,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L31"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 313,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L313"
+    },
+    {
+      "path": "scripts/verify.sh",
+      "line": 335,
+      "url": "https://github.com/adewale/aha/blob/c05999c22d7e847b491384c30c1f581e78699735/scripts/verify.sh#L335"
+    }
+  ],
+  "evidence_files": {
+    "client.txt": {
+      "bytes": 1168,
+      "sha256": "8c2b182de0e069f51d8cb0937b26f871dc603b5890ab5d56e5eb87b40ab6294c"
+    },
+    "go-allowed.txt": {
+      "bytes": 403,
+      "sha256": "efd22686ebd857a58cc7f425c47b0b939bc33315c984f2723fc2b3e158f528ea"
+    },
+    "go-baseline.txt": {
+      "bytes": 403,
+      "sha256": "b04ccc416e7d9b9c40640af9647ba84dfe1ed3aa0b9c5760c5ae313cfac24a09"
+    },
+    "go-extra-package.txt": {
+      "bytes": 807,
+      "sha256": "675d9b772e05ea39b33641610c5f99456f96cdab562cb16724f9f0bcf5ca1785"
+    },
+    "python-reference.txt": {
+      "bytes": 397,
+      "sha256": "75b2a7e0dc84475dcffe1278929a468aceb44b53f44dbeb91855cf5a77b251ac"
+    },
+    "replay.py": {
+      "bytes": 4635,
+      "sha256": "d44a6147e389aca136c6b61807afed0216d313bb9c1c64814faf04ac814afeb2"
+    },
+    "stdio-stream.mjs": {
+      "bytes": 2492,
+      "sha256": "e06c09f7de6d7e31a588dd3df3f1e2cd02119a3459edcb1f89b9d0ebb16c3132"
+    },
+    "stream-correction.txt": {
+      "bytes": 377,
+      "sha256": "b1f8d08d95a457395e1f51fb355fdab276591b48545af1465f42be0154b1038b"
+    },
+    "stream-end.txt": {
+      "bytes": 427,
+      "sha256": "dfa9b624bdd7d8271342e0cc9e1529702428416afd3e23c619124eebb41d4326"
+    },
+    "stream-error.txt": {
+      "bytes": 1262,
+      "sha256": "c6c0e6093bd053645772ae32d8d03bf08a320b9af2223d3e228281356150385d"
+    },
+    "ts-tier.txt": {
+      "bytes": 1482,
+      "sha256": "307fa46ab18168ba37604e5c87be83088c77f36f6b0e6a68637f93dc6b244699"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 28,
+      "title": "build(deps): bump the github-actions group with 5 updates",
+      "url": "https://github.com/adewale/aha/pull/28",
+      "head": "4e7f58b9c22507002597056b3169da5606748375",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "e0c6b762915472f42084a4bf606cadd26857ff5b4605e8a3056df3247f357f5c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 25,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/aha/pull/25",
+      "head": "84cc6be88cfb87107229b97bba0430eb04bf949b",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "e0c6b762915472f42084a4bf606cadd26857ff5b4605e8a3056df3247f357f5c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 19,
+      "title": "Trajectory interop spec: importer and exporter design",
+      "url": "https://github.com/adewale/aha/pull/19",
+      "head": "00919895a38df6c09f961cc568a9b31157964f58",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        "docs/trajectory-interop-spec.md"
+      ],
+      "paths_sha256": "45b97dbde0ece1350c57ef9149e6d59c9e404bae79f3c57840ba46fc7c48e97f",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 18,
+      "title": "Add source version audit to track adapter fixture coverage",
+      "url": "https://github.com/adewale/aha/pull/18",
+      "head": "ad558120ce576d091e77b46e199d07f8aa0df9e8",
+      "head_verified": true,
+      "changed_files": 28,
+      "recorded_paths": 28,
+      "paths": [
+        "CHANGELOG.md",
+        "Makefile",
+        "README.md",
+        "cmd/aha-gen-version-audit/main.go",
+        "docs/interactive/architecture.html",
+        "docs/source-version-audit.md",
+        "internal/adapters/adapters.go",
+        "internal/adapters/audit_properties_test.go",
+        "internal/adapters/fidelity_test.go",
+        "internal/adapters/fixtureaudit/audit.go",
+        "internal/adapters/fixtureaudit/fixtures.go",
+        "internal/adapters/fixtureaudit/fixtures_test.go",
+        "internal/adapters/fixtureaudit/records.go",
+        "internal/adapters/fixtureaudit/table.go",
+        "internal/adapters/fixtureaudit/versions.go",
+        "internal/adapters/fixtureaudit/versions_test.go",
+        "internal/adapters/keypath_coverage_test.go",
+        "internal/adapters/source_version_audit_gate_test.go",
+        "internal/adapters/source_version_audit_test.go",
+        "internal/adapters/testdata/compilefail/adapter_without_version_signal.go.txt",
+        "internal/adapters/testdata/projection-table.json",
+        "internal/adapters/testdata/source-version-audit.json",
+        "internal/adapters/version_signal.go",
+        "internal/adapters/version_signal_compilefail_test.go",
+        "internal/adapters/version_signal_test.go",
+        "internal/corpus/ingest_performance_contract_test.go",
+        "internal/model/version_signal.go",
+        "internal/testquality/source_version_audit_guard_test.go"
+      ],
+      "paths_sha256": "73e5e63984fe7496ec033dd784c02e9ebc78cee9ee3bee31c30fca670bd3df99",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/aha",
+    "revision": "c05999c22d7e847b491384c30c1f581e78699735",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:24:57.480578+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-26T16:34:46Z",
+        "completed_at": "2026-11-26T16:35:33Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/45860047461/job/140048398404",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-26T16:34:43Z",
+        "completed_at": "2026-11-26T16:35:10Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/45860041137/job/140048377306",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-19T16:34:36Z",
+        "completed_at": "2026-11-19T16:35:24Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/44567631851/job/135713637666",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-19T16:34:34Z",
+        "completed_at": "2026-11-19T16:35:02Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/44567624642/job/135713613665",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-12T16:34:50Z",
+        "completed_at": "2026-11-12T16:35:43Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/43260204058/job/131329112312",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-12T16:34:49Z",
+        "completed_at": "2026-11-12T16:35:17Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/43260198453/job/131329097863",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T16:34:41Z",
+        "completed_at": "2026-11-05T16:35:16Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42065859588/job/127379623598",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T16:34:38Z",
+        "completed_at": "2026-11-05T16:34:56Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42065853414/job/127379597477",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T13:36:55Z",
+        "completed_at": "2026-11-05T13:37:50Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037191379/job/127278290542",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T13:36:52Z",
+        "completed_at": "2026-11-05T13:37:56Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037186053/job/127278271233",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T13:35:56Z",
+        "completed_at": "2026-11-05T13:35:58Z",
+        "html_url": "https://github.com/adewale/aha/runs/127278241282",
+        "app": "dependabot"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T13:36:22Z",
+        "completed_at": "2026-11-05T13:39:35Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175523/job/127278229470",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T13:36:04Z",
+        "completed_at": "2026-11-05T13:36:12Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175165/job/127278227368",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "started_at": "2026-11-05T13:36:36Z",
+        "completed_at": "2026-11-05T13:36:43Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175111/job/127278227351",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45860047461,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1733009183",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:34:42Z",
+        "updated_at": "2026-11-26T16:35:34Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/45860047461"
+      },
+      {
+        "id": 45860041137,
+        "name": "github_actions in /. - Update #1733009084",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:34:40Z",
+        "updated_at": "2026-11-26T16:35:11Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/45860041137"
+      },
+      {
+        "id": 44567631851,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1716852845",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:34:32Z",
+        "updated_at": "2026-11-19T16:35:25Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/44567631851"
+      },
+      {
+        "id": 44567624642,
+        "name": "github_actions in /. - Update #1716852724",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:34:30Z",
+        "updated_at": "2026-11-19T16:35:02Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/44567624642"
+      },
+      {
+        "id": 43260204058,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1698739027",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:34:46Z",
+        "updated_at": "2026-11-12T16:35:44Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/43260204058"
+      },
+      {
+        "id": 43260198453,
+        "name": "github_actions in /. - Update #1698738934",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:34:44Z",
+        "updated_at": "2026-11-12T16:35:17Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/43260198453"
+      },
+      {
+        "id": 42065859588,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1683527335",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:34:37Z",
+        "updated_at": "2026-11-05T16:35:17Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42065859588"
+      },
+      {
+        "id": 42065853414,
+        "name": "github_actions in /. - Update #1683527291",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:34:34Z",
+        "updated_at": "2026-11-05T16:34:56Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42065853414"
+      },
+      {
+        "id": 42037191379,
+        "name": "github_actions in /. - Update #1683218255",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:01Z",
+        "updated_at": "2026-11-05T13:37:51Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037191379"
+      },
+      {
+        "id": 42037186053,
+        "name": "github_actions in /. - Update #1683218208",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:59Z",
+        "updated_at": "2026-11-05T13:37:57Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037186053"
+      },
+      {
+        "id": 42037175111,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:54Z",
+        "updated_at": "2026-11-05T13:36:44Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175111"
+      },
+      {
+        "id": 42037175165,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:54Z",
+        "updated_at": "2026-11-05T13:36:13Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175165"
+      },
+      {
+        "id": 42037175523,
+        "name": "ci",
+        "event": "push",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:54Z",
+        "updated_at": "2026-11-05T13:39:36Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175523"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45860047461,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1733009183",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:34:42Z",
+        "updated_at": "2026-11-26T16:35:34Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/45860047461"
+      },
+      {
+        "id": 45860041137,
+        "name": "github_actions in /. - Update #1733009084",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:34:40Z",
+        "updated_at": "2026-11-26T16:35:11Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/45860041137"
+      },
+      {
+        "id": 44567631851,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1716852845",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:34:32Z",
+        "updated_at": "2026-11-19T16:35:25Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/44567631851"
+      },
+      {
+        "id": 44567624642,
+        "name": "github_actions in /. - Update #1716852724",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:34:30Z",
+        "updated_at": "2026-11-19T16:35:02Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/44567624642"
+      },
+      {
+        "id": 43260204058,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1698739027",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:34:46Z",
+        "updated_at": "2026-11-12T16:35:44Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/43260204058"
+      },
+      {
+        "id": 43260198453,
+        "name": "github_actions in /. - Update #1698738934",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:34:44Z",
+        "updated_at": "2026-11-12T16:35:17Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/43260198453"
+      },
+      {
+        "id": 42065859588,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1683527335",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:34:37Z",
+        "updated_at": "2026-11-05T16:35:17Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42065859588"
+      },
+      {
+        "id": 42065853414,
+        "name": "github_actions in /. - Update #1683527291",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:34:34Z",
+        "updated_at": "2026-11-05T16:34:56Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42065853414"
+      },
+      {
+        "id": 42037191379,
+        "name": "github_actions in /. - Update #1683218255",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:01Z",
+        "updated_at": "2026-11-05T13:37:51Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037191379"
+      },
+      {
+        "id": 42037186053,
+        "name": "github_actions in /. - Update #1683218208",
+        "event": "dynamic",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:59Z",
+        "updated_at": "2026-11-05T13:37:57Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037186053"
+      },
+      {
+        "id": 42037175111,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:54Z",
+        "updated_at": "2026-11-05T13:36:44Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175111"
+      },
+      {
+        "id": 42037175165,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:35:54Z",
+        "updated_at": "2026-11-05T13:36:13Z",
+        "html_url": "https://github.com/adewale/aha/actions/runs/42037175165"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45860047461,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1733009183",
+        "sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T16:34:46Z",
+            "completed_at": "2026-11-26T16:35:33Z",
+            "html_url": "https://github.com/adewale/aha/actions/runs/45860047461/job/140048398404"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45860041137,
+        "workflow": "github_actions in /. - Update #1733009084",
+        "sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T16:34:43Z",
+            "completed_at": "2026-11-26T16:35:10Z",
+            "html_url": "https://github.com/adewale/aha/actions/runs/45860041137/job/140048377306"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44567631851,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-go, actions/setup-node, actions/setup-python, astral-sh/setup-uv - Update #1716852845",
+        "sha": "c05999c22d7e847b491384c30c1f581e78699735",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T16:34:36Z",
+            "completed_at": "2026-11-19T16:35:24Z",
+            "html_url": "https://github.com/adewale/aha/actions/runs/44567631851/job/135713637666"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 15,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 22,
+        "title": "Verification and test audit: require all MCP conformance legs, bidirectional fuzz guard, strict corpora, and stronger append-only, ambient-time and depot no-delete gates",
+        "url": "https://github.com/adewale/aha/pull/22",
+        "shared_paths": [
+          "scripts/verify.sh",
+          "internal/testquality/verify_mutation_test.go"
+        ]
+      },
+      {
+        "number": 21,
+        "title": "Run every native fuzz target in CI",
+        "url": "https://github.com/adewale/aha/pull/21",
+        "shared_paths": [
+          "scripts/verify.sh"
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Harden R2 publication, corpus rebuild, progress, and error boundaries",
+        "url": "https://github.com/adewale/aha/pull/14",
+        "shared_paths": [
+          "scripts/verify.sh"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "MCP server, code-mode TS client, and hardened dashboard — six-SDK conformance",
+        "url": "https://github.com/adewale/aha/pull/3",
+        "shared_paths": [
+          "clients/typescript/test/stdio.conformance.test.ts"
+        ]
+      },
+      {
+        "number": 9,
+        "title": "feat: add error-cluster analysis for skill discovery",
+        "url": "https://github.com/adewale/aha/pull/9",
+        "shared_paths": [
+          "scripts/verify.sh"
+        ]
+      },
+      {
+        "number": 16,
+        "title": "Define aha 0.2 Archive/Workspace lifecycle and compatibility boundaries",
+        "url": "https://github.com/adewale/aha/pull/16",
+        "shared_paths": [
+          "scripts/verify.sh"
+        ]
+      },
+      {
+        "number": 15,
+        "title": "Make depot pull preflight side-effect free",
+        "url": "https://github.com/adewale/aha/pull/15",
+        "shared_paths": [
+          "scripts/verify.sh"
+        ]
+      }
+    ]
+  }
+}

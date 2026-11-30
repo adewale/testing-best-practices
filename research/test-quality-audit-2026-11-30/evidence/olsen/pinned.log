@@ -1,0 +1,17 @@
+variant=pinned Pillow=13.0.0
+go test -mod=readonly ./internal/quality -count=1 exit 0 ok  	github.com/adewale/olsen/internal/quality	0.950s 
+go test -mod=readonly ./cmd/olsen -run ^TestThumbnailCommand_Exists$ -count=1 exit 0 ok  	github.com/adewale/olsen/cmd/olsen	1.767s 
+go build -mod=readonly -o /tmp/olsen-orientation-bv2078_a/olsen ./cmd/olsen exit 0  
+olsen index photos --db catalog.db -w 1 exit 0 ['Processed: 10 photos']
+large-1 actual=(64, 43) ABC/DEF expected=(64, 43) ABC/DEF PASS
+large-2 actual=(64, 43) CBA/FED expected=(64, 43) CBA/FED PASS
+large-3 actual=(64, 43) FED/CBA expected=(64, 43) FED/CBA PASS
+large-4 actual=(64, 43) DEF/ABC expected=(64, 43) DEF/ABC PASS
+large-5 actual=(43, 64) CF/BE/AD expected=(43, 64) AD/BE/CF FAIL
+large-6 actual=(43, 64) DA/EB/FC expected=(43, 64) DA/EB/FC PASS
+large-7 actual=(43, 64) FC/EB/DA expected=(43, 64) FC/EB/DA PASS
+large-8 actual=(43, 64) AD/BE/CF expected=(43, 64) CF/BE/AD FAIL
+small-1 actual=(48, 32) ABC/DEF expected=(48, 32) ABC/DEF PASS
+small-6 actual=(48, 32) ABC/DEF expected=(32, 48) DA/EB/FC FAIL
+export large-6 size 256 (stored=2362 bytes) exit=1 output_exists=False matches_stored=False Error: failed to query thumbnail: no such column: thumbnail_data
+contract failures=4

@@ -1,0 +1,70 @@
+{
+  "runtime": {
+    "tone": "15.1.22",
+    "tone_sha512_matches_lock": true,
+    "playwright": "1.65.1",
+    "node": "v24.22.3",
+    "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)"
+  },
+  "observations": [
+    {
+      "trial": "clean-direct",
+      "command": [
+        "node",
+        "skills/tonejs/scripts/run-probes.mjs"
+      ],
+      "exit": 0,
+      "stdout": "Tone.js 15.1.22\n\nPASS  now-includes-lookahead\n      now\u2212immediate=0.100s, lookAhead=0.1\nPASS  omitted-time-means-now\n      toSeconds()=0.173 now=0.173 immediate=0.073\nPASS  notation-follows-transport-bpm\n      \"4n\" = 0.5s at 120 bpm, 1s at 60 bpm\nPASS  monophonic-same-start-throws\n      Start time must be strictly greater than previous start time\nPASS  monophonic-rejects-chord\n      Invalid argument(s) to setValueAtTime: [\"C4\",\"E4\",\"G4\"], 0.4015873015873016\nPASS  signal-overrides-param\n      output 0.250 (0.25 = replaced, 0.75 = summed)\nPASS  param-after-signal-disconnect\n      after disconnect 0.000 (left at 0), after setting it again 0.500\nPASS  lfo-effects-need-start\n      modulation range without start 0.000, with start 1.000\nPASS  limiter-not-brickwall\n      peak 9.3 dBFS against a \u22126 dB threshold\nPASS  reverb-ready-replaced\n      ready was replaced\nPASS  offline-swaps-global-context\n      inside callback: different context; afterwards restored: true\nPASS  nodes-bound-to-creation-context\n      InvalidAccessError: Failed to execute 'connect' on 'AudioNode': cannot connect to an Audio\nPASS  delay-length-capped-at-construction\n      2 s without maxDelay \u2192 RangeError: Value must be within [0, 1], got: 2; with maxDelay 4 \u2192 heard after 2.00 s\nPASS  polysynth-needs-monophonic-voice\n      Voice must extend Monophonic class\nPASS  worklets-load-from-blob-urls\n      blob URLs created: 1 (text/javascript)\n\n15/15 claims still hold.",
+      "stderr": ""
+    },
+    {
+      "trial": "clean-workflow-pipeline",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "node \"$GITHUB_WORKSPACE/skills/tonejs/scripts/run-probes.mjs\" | tee \"$RUNNER_TEMP/probes.txt\""
+      ],
+      "exit": 0,
+      "stdout": "Tone.js 15.1.22\n\nPASS  now-includes-lookahead\n      now\u2212immediate=0.100s, lookAhead=0.1\nPASS  omitted-time-means-now\n      toSeconds()=0.152 now=0.152 immediate=0.052\nPASS  notation-follows-transport-bpm\n      \"4n\" = 0.5s at 120 bpm, 1s at 60 bpm\nPASS  monophonic-same-start-throws\n      Start time must be strictly greater than previous start time\nPASS  monophonic-rejects-chord\n      Invalid argument(s) to setValueAtTime: [\"C4\",\"E4\",\"G4\"], 0.3812698412698413\nPASS  signal-overrides-param\n      output 0.250 (0.25 = replaced, 0.75 = summed)\nPASS  param-after-signal-disconnect\n      after disconnect 0.000 (left at 0), after setting it again 0.500\nPASS  lfo-effects-need-start\n      modulation range without start 0.000, with start 1.000\nPASS  limiter-not-brickwall\n      peak 9.3 dBFS against a \u22126 dB threshold\nPASS  reverb-ready-replaced\n      ready was replaced\nPASS  offline-swaps-global-context\n      inside callback: different context; afterwards restored: true\nPASS  nodes-bound-to-creation-context\n      InvalidAccessError: Failed to execute 'connect' on 'AudioNode': cannot connect to an Audio\nPASS  delay-length-capped-at-construction\n      2 s without maxDelay \u2192 RangeError: Value must be within [0, 1], got: 2; with maxDelay 4 \u2192 heard after 2.00 s\nPASS  polysynth-needs-monophonic-voice\n      Voice must extend Monophonic class\nPASS  worklets-load-from-blob-urls\n      blob URLs created: 1 (text/javascript)\n\n15/15 claims still hold.",
+      "stderr": ""
+    },
+    {
+      "trial": "tempo-fixture-fault-direct",
+      "command": [
+        "node",
+        "skills/tonejs/scripts/run-probes.mjs"
+      ],
+      "exit": 1,
+      "stdout": "Tone.js 15.1.22\n\nPASS  now-includes-lookahead\n      now\u2212immediate=0.100s, lookAhead=0.1\nPASS  omitted-time-means-now\n      toSeconds()=0.152 now=0.152 immediate=0.052\nFAIL  notation-follows-transport-bpm\n      \"4n\" = 0.5s at 120 bpm, 0.5s at 60 bpm\nPASS  monophonic-same-start-throws\n      Start time must be strictly greater than previous start time\nPASS  monophonic-rejects-chord\n      Invalid argument(s) to setValueAtTime: [\"C4\",\"E4\",\"G4\"], 0.36095238095238097\nPASS  signal-overrides-param\n      output 0.250 (0.25 = replaced, 0.75 = summed)\nPASS  param-after-signal-disconnect\n      after disconnect 0.000 (left at 0), after setting it again 0.500\nPASS  lfo-effects-need-start\n      modulation range without start 0.000, with start 1.000\nPASS  limiter-not-brickwall\n      peak 9.3 dBFS against a \u22126 dB threshold\nPASS  reverb-ready-replaced\n      ready was replaced\nPASS  offline-swaps-global-context\n      inside callback: different context; afterwards restored: true\nPASS  nodes-bound-to-creation-context\n      InvalidAccessError: Failed to execute 'connect' on 'AudioNode': cannot connect to an Audio\nPASS  delay-length-capped-at-construction\n      2 s without maxDelay \u2192 RangeError: Value must be within [0, 1], got: 2; with maxDelay 4 \u2192 heard after 2.00 s\nPASS  polysynth-needs-monophonic-voice\n      Voice must extend Monophonic class\nPASS  worklets-load-from-blob-urls\n      blob URLs created: 1 (text/javascript)\n\n14/15 claims still hold. Failed claims are out of date for this version: follow the docs, then update the skill.",
+      "stderr": ""
+    },
+    {
+      "trial": "tempo-fixture-fault-workflow-pipeline",
+      "command": [
+        "bash",
+        "-e",
+        "-c",
+        "node \"$GITHUB_WORKSPACE/skills/tonejs/scripts/run-probes.mjs\" | tee \"$RUNNER_TEMP/probes.txt\""
+      ],
+      "exit": 0,
+      "stdout": "Tone.js 15.1.22\n\nPASS  now-includes-lookahead\n      now\u2212immediate=0.100s, lookAhead=0.1\nPASS  omitted-time-means-now\n      toSeconds()=0.152 now=0.152 immediate=0.052\nFAIL  notation-follows-transport-bpm\n      \"4n\" = 0.5s at 120 bpm, 0.5s at 60 bpm\nPASS  monophonic-same-start-throws\n      Start time must be strictly greater than previous start time\nPASS  monophonic-rejects-chord\n      Invalid argument(s) to setValueAtTime: [\"C4\",\"E4\",\"G4\"], 0.372562358276644\nPASS  signal-overrides-param\n      output 0.250 (0.25 = replaced, 0.75 = summed)\nPASS  param-after-signal-disconnect\n      after disconnect 0.000 (left at 0), after setting it again 0.500\nPASS  lfo-effects-need-start\n      modulation range without start 0.000, with start 1.000\nPASS  limiter-not-brickwall\n      peak 9.3 dBFS against a \u22126 dB threshold\nPASS  reverb-ready-replaced\n      ready was replaced\nPASS  offline-swaps-global-context\n      inside callback: different context; afterwards restored: true\nPASS  nodes-bound-to-creation-context\n      InvalidAccessError: Failed to execute 'connect' on 'AudioNode': cannot connect to an Audio\nPASS  delay-length-capped-at-construction\n      2 s without maxDelay \u2192 RangeError: Value must be within [0, 1], got: 2; with maxDelay 4 \u2192 heard after 2.00 s\nPASS  polysynth-needs-monophonic-voice\n      Voice must extend Monophonic class\nPASS  worklets-load-from-blob-urls\n      blob URLs created: 1 (text/javascript)\n\n14/15 claims still hold. Failed claims are out of date for this version: follow the docs, then update the skill.",
+      "stderr": ""
+    },
+    {
+      "trial": "tempo-fixture-fault-pipefail-control",
+      "command": [
+        "bash",
+        "--noprofile",
+        "--norc",
+        "-eo",
+        "pipefail",
+        "-c",
+        "node \"$GITHUB_WORKSPACE/skills/tonejs/scripts/run-probes.mjs\" | tee \"$RUNNER_TEMP/probes.txt\""
+      ],
+      "exit": 1,
+      "stdout": "Tone.js 15.1.22\n\nPASS  now-includes-lookahead\n      now\u2212immediate=0.100s, lookAhead=0.1\nPASS  omitted-time-means-now\n      toSeconds()=0.161 now=0.161 immediate=0.061\nFAIL  notation-follows-transport-bpm\n      \"4n\" = 0.5s at 120 bpm, 0.5s at 60 bpm\nPASS  monophonic-same-start-throws\n      Start time must be strictly greater than previous start time\nPASS  monophonic-rejects-chord\n      Invalid argument(s) to setValueAtTime: [\"C4\",\"E4\",\"G4\"], 0.3812698412698413\nPASS  signal-overrides-param\n      output 0.250 (0.25 = replaced, 0.75 = summed)\nPASS  param-after-signal-disconnect\n      after disconnect 0.000 (left at 0), after setting it again 0.500\nPASS  lfo-effects-need-start\n      modulation range without start 0.000, with start 1.000\nPASS  limiter-not-brickwall\n      peak 9.3 dBFS against a \u22126 dB threshold\nPASS  reverb-ready-replaced\n      ready was replaced\nPASS  offline-swaps-global-context\n      inside callback: different context; afterwards restored: true\nPASS  nodes-bound-to-creation-context\n      InvalidAccessError: Failed to execute 'connect' on 'AudioNode': cannot connect to an Audio\nPASS  delay-length-capped-at-construction\n      2 s without maxDelay \u2192 RangeError: Value must be within [0, 1], got: 2; with maxDelay 4 \u2192 heard after 2.00 s\nPASS  polysynth-needs-monophonic-voice\n      Voice must extend Monophonic class\nPASS  worklets-load-from-blob-urls\n      blob URLs created: 1 (text/javascript)\n\n14/15 claims still hold. Failed claims are out of date for this version: follow the docs, then update the skill.",
+      "stderr": ""
+    }
+  ]
+}

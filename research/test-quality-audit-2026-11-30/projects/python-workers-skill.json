@@ -1,0 +1,967 @@
+{
+  "repository": "adewale/python-workers-skill",
+  "revision": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The documented syntax check catches a missing colon in the published Quick Start. Moving that example inside a Markdown blockquote makes the same error pass CI's checker. An independent GitHub-Flavored Markdown parser found 202 code blocks in the frozen guides and none inside blockquotes. The finding concerns future edits to the guides. One repair belongs in the existing code-block checker.",
+  "scope": "The frozen tree has 28 files, including nine Markdown documents, four checker scripts, three workflows, four prose eval cases and one local Worker probe. The sample covers discovery and compilation of the Quick Start across all nine documents and a baseline check of the installable directory. The repository owns the skill, its examples and its checks. Cloudflare's runtime, the Python SDK, the linked example projects and model performance are outside the tested behavior.",
+  "read": [
+    ".claude-plugin/marketplace.json",
+    ".github/workflows/action-pinning.yml",
+    ".github/workflows/install-boundary.yml",
+    ".github/workflows/ruff.yml",
+    "BEST_PRACTICES.md",
+    "README.md",
+    "SKILL_BEST_PRACTICES.md",
+    "package.json",
+    "ruff.toml",
+    "scripts/check_code_blocks.py",
+    "scripts/check_install_boundary.py",
+    "scripts/check_last_verified.py",
+    "scripts/check_runtime_claims.py",
+    "skills/python-workers/SKILL.md",
+    "skills/python-workers/references/python-workers/README.md",
+    "skills/python-workers/references/python-workers/api.md",
+    "skills/python-workers/references/python-workers/configuration.md",
+    "skills/python-workers/references/python-workers/gotchas.md",
+    "skills/python-workers/references/python-workers/patterns.md",
+    "tests/evals.json",
+    "tests/runtime/pyproject.toml",
+    "tests/runtime/src/entry.py",
+    "tests/runtime/uv.lock",
+    "tests/runtime/wrangler.jsonc"
+  ],
+  "tiers": [
+    {
+      "name": "Published Markdown, package boundary and verification date",
+      "entry": ".github/workflows/install-boundary.yml:16 checks out full history. On pull requests and main pushes, its Python 3.12 job runs scripts/check_install_boundary.py, scripts/check_code_blocks.py and scripts/check_last_verified.py in order at .github/workflows/install-boundary.yml:25.",
+      "receipt": "The exact-SHA install-boundary job succeeded on November 5, run 42037788638, job 127280351506. Locally the package and syntax checks ran with Python 3.12.14. The temporary Git indexes contained every tracked Markdown file. The history-dependent freshness command was outside the local run."
+    },
+    {
+      "name": "Manual workerd probe and skill evals",
+      "entry": "README.md:79 documents python3 scripts/check_runtime_claims.py as manual. scripts/check_runtime_claims.py:37 records 12 expected observations. tests/runtime/src/entry.py:33 runs a real query, and tests/runtime/wrangler.jsonc:6 sets compatibility_date 2025-12-01. tests/evals.json:5 begins four prose prompts.",
+      "receipt": "The probe records Wrangler 4.147.0 and workers-runtime-sdk 1.9.2 as its reference. tests/runtime/uv.lock:239 pins workers-py 1.17.6 and tests/runtime/uv.lock:258 pins the SDK. The manual command can fetch Wrangler. No fresh runtime or model result was collected."
+    },
+    {
+      "name": "Static checks",
+      "entry": ".github/workflows/ruff.yml:21 runs uvx ruff@0.16.0 check . on pull requests and main pushes. .github/workflows/action-pinning.yml:33 runs the separate workflow-pin check.",
+      "receipt": "Exact-SHA lint job 127280350757 and Check action pins job 127280351048 succeeded November 5. These jobs were outside the local Markdown trials."
+    }
+  ],
+  "findings": [
+    {
+      "id": "python-workers-skill-04",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "gate-selection",
+        "missed-fault"
+      ],
+      "title": "The syntax check overlooks a Python fence inside a Markdown blockquote",
+      "contract": "A published, Python-tagged example must compile when a contributor presents it as a blockquote. The same typo must produce a diagnostic in both presentations.",
+      "provenance": "README.md:76 promises to compile every Python block in tracked Markdown. The Quick Start at skills/python-workers/references/python-workers/README.md:33 supplies the example. Pandoc 3.1.11.1 in GFM mode independently identified the quoted block and CPython 3.12.14 compiled its extracted contents.",
+      "evidence": "scripts/check_code_blocks.py:37 matches a fence after whitespace. At scripts/check_code_blocks.py:62 the scanner skips an unmatched line. In the tracked Quick Start copy, deleting the colon at skills/python-workers/references/python-workers/README.md:38 failed at that line when unquoted (exit 1). Wrapping the same example in a blockquote reduced the native count from 139 Python blocks to 138. Both quoted versions exited 0, although the independent compiler reported expected ':' for the broken one. The native checker saw 164 parseable blocks in both quoted cases.",
+      "decision": "Repair discovery in the existing checker. Count and compile the quoted example with the correct source location. Preserve the ordinary compiler, fragment handling and skipped-language reporting.",
+      "history": "related mechanism. Merged PR #10 added this tracked-Markdown parser and fixed ordinary malformed and mixed-language fences. The November 26 retained_good_tests entry for scripts/check_code_blocks.py:117 calibrated a malformed top-level example. November 26 python-workers-skill-02 and -03 and the November 29 published queue example concerned runtime errors in already-discovered code. The reviewed cases did not exercise a GitHub-Flavored Markdown blockquote."
+    },
+    {
+      "id": "python-workers-skill-05",
+      "class": "retain",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Keep Python 3.12 compilation and its source-line diagnostic",
+      "contract": "Valid top-level Python samples compile, and a syntax error in a discovered sample fails at its Markdown source line.",
+      "provenance": "README.md:76 specifies the runtime's Python minor version. .github/workflows/install-boundary.yml:24 selects 3.12. The Python grammar requires a colon after the async method signature at skills/python-workers/references/python-workers/README.md:38.",
+      "evidence": "scripts/check_code_blocks.py:119 uses compile and scripts/check_code_blocks.py:154 maps SyntaxError to the file line. The original corpus passed with 165 parsed blocks, including 11 Python body fragments. The isolated missing-colon control failed at README.md line 38 with expected ':'. On the original nine files Pandoc independently counted 202 code blocks, including 139 tagged Python, matching the native inventory.",
+      "decision": "Keep this compiler and source-line check as the owner of Python syntax. Keep the independent package-boundary and manual runtime checks for what people install and what workerd actually does.",
+      "history": "no finding. Merged PR #10 established compilation on Python 3.12. November 26 retained_good_tests preserved the named compiler and its malformed top-level control. November 29's published queue example demonstrated the separate runtime contract."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/python-workers-skill/replay.py runs all four cases. In baseline, python3 scripts/check_code_blocks.py and python3 scripts/check_install_boundary.py run on frozen inputs in a temporary Git index.",
+      "result": "Syntax exit 0, 202 fences in nine files, 165 parsed including 139 Python. Independent GFM parse counted 202 total and 139 Python with zero quoted blocks. Install boundary exit 0 for skills/python-workers.",
+      "evidence": "fences.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "The unquoted-fault case of evidence/public/python-workers-skill/replay.py runs python3 scripts/check_code_blocks.py after dropping the async def colon at Quick Start line 38.",
+      "result": "Exit 1. The diagnostic named skills/python-workers/references/python-workers/README.md:38 and reported expected ':'. CPython independently rejected the rendered block at snippet line 5.",
+      "evidence": "fences.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "The quoted-allowed case of evidence/public/python-workers-skill/replay.py runs pandoc --from=gfm --to=json on the Quick Start and python3 scripts/check_code_blocks.py after quoting its valid example.",
+      "result": "Pandoc found the Python CodeBlock inside a BlockQuote and CPython compiled it. The native command exited 0 and counted 138 Python blocks, one fewer than baseline.",
+      "evidence": "fences.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "The quoted-fault case of evidence/public/python-workers-skill/replay.py runs the same Markdown parser and native checker with the identical missing colon inside the blockquote.",
+      "result": "Pandoc exit 0, one quoted Quick Start CodeBlock. CPython reported expected ':' at snippet line 5. The native checker exited 0 with 164 parsed blocks and omitted the example.",
+      "evidence": "fences.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Contributors author examples in editable Markdown. scripts/check_code_blocks.py:57 constructs the Block records used for both compilation and totals at scripts/check_code_blocks.py:163. Constructing those records from the Markdown structure and retaining original line numbers gives the checker one place to decide enrollment. The parser still needs input that exercises each supported presentation. Keep separate proof of package contents at scripts/check_install_boundary.py:85 and actual runtime values at scripts/check_runtime_claims.py:108.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Compile quoted Markdown examples and preserve their source lines",
+      "rationale": "Change scripts/check_code_blocks.py and add focused controls to its existing route. Moving the healthy Quick Start into a blockquote should preserve its Python enrollment and pass. Removing the identical colon should then fail at Markdown line 38 in either presentation. Keep the existing ordinary syntax and fragment checks.",
+      "overlap": "Both open heads and complete file lists were verified in the frozen PR data. #12 changes Ruff workflow triggers at .github/workflows/ruff.yml. #15 updates action versions in the install-boundary and Ruff workflows. Neither changes Markdown extraction. Merged #10 is the historical owner."
+    }
+  ],
+  "limitations": [
+    "The four cases cover one Quick Start block and one Markdown container. The baseline inventory comparison covers all nine ordinary files. Other nested forms and runtime execution of the examples were outside the sample.",
+    "Full repository history was absent from the local source snapshots. The manual workerd probe needs additional runtime tooling and can download Wrangler. The audit used the exact-SHA CI receipt for freshness and collected no new model, provider or SDK observations."
+  ],
+  "tool_feedback": "Capture the number of examples that reach compilation when reviewing a formatting-only change. Both quoted cases returned success. The change from 139 to 138 Python examples and an independent Markdown parse exposed the missing coverage.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 50,
+    "task": "r50_python_workers_skill",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "blob_sha": "ac9080dc545dbd91dcafa1d7556dcd1e5232ab8e",
+      "lines": 11,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.claude-plugin/marketplace.json"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "blob_sha": "1e835663b43821e81e4719250a92bc34df474ac5",
+      "lines": 30,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/install-boundary.yml"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "blob_sha": "0528404cdd082c0e8608d6c761e52b51e941cd64",
+      "lines": 21,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/ruff.yml"
+    },
+    {
+      "path": "BEST_PRACTICES.md",
+      "blob_sha": "b24cf71180354d20891e4de66fc4d5e0a73ae9b9",
+      "lines": 1702,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/BEST_PRACTICES.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "8c433d50e8bd694be76552946dc008649fa2d4f3",
+      "lines": 85,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/README.md"
+    },
+    {
+      "path": "SKILL_BEST_PRACTICES.md",
+      "blob_sha": "9b2b860ffb871614e6594bc622f4b1757d67eb7c",
+      "lines": 220,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/SKILL_BEST_PRACTICES.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "ec259d27918bb32c0f0acc101b7e81b957243ad1",
+      "lines": 35,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/package.json"
+    },
+    {
+      "path": "ruff.toml",
+      "blob_sha": "3ab0cc7593b3abf4523dc7004e30b1be11fc6f05",
+      "lines": 4,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/ruff.toml"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "blob_sha": "6af722a0d6a1491405b3c210627a1f155d0fef90",
+      "lines": 183,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "blob_sha": "901e676db0b45e53355a664b6e50999ab6309ee2",
+      "lines": 105,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_install_boundary.py"
+    },
+    {
+      "path": "scripts/check_last_verified.py",
+      "blob_sha": "7faadbbd9d1ee8ef5f2c26d54c836d6d0af52de2",
+      "lines": 116,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_last_verified.py"
+    },
+    {
+      "path": "scripts/check_runtime_claims.py",
+      "blob_sha": "b1ed7162b0115f220170561eac2b76b3b8640bf2",
+      "lines": 128,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_runtime_claims.py"
+    },
+    {
+      "path": "skills/python-workers/SKILL.md",
+      "blob_sha": "65a9ac84a69075c0b59e1c3aefb8494acb62b055",
+      "lines": 179,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/SKILL.md"
+    },
+    {
+      "path": "skills/python-workers/references/python-workers/README.md",
+      "blob_sha": "8a9df5dec3a41233309db0ee49776e02e027f8a3",
+      "lines": 111,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/README.md"
+    },
+    {
+      "path": "skills/python-workers/references/python-workers/api.md",
+      "blob_sha": "ff96bf9a27760bd14f4fa67dfe0ca42a5e4266db",
+      "lines": 448,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/api.md"
+    },
+    {
+      "path": "skills/python-workers/references/python-workers/configuration.md",
+      "blob_sha": "cd89b7d1c3fff7fe1315b3c1734c8dad7a6ca826",
+      "lines": 277,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/configuration.md"
+    },
+    {
+      "path": "skills/python-workers/references/python-workers/gotchas.md",
+      "blob_sha": "4507330aac20faf28f9f81a92e22318fa1f0d329",
+      "lines": 389,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/gotchas.md"
+    },
+    {
+      "path": "skills/python-workers/references/python-workers/patterns.md",
+      "blob_sha": "2125e89b38862fa78a368d3c7c9913d7e3fd5214",
+      "lines": 921,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/patterns.md"
+    },
+    {
+      "path": "tests/evals.json",
+      "blob_sha": "d3d00fc5e4fe8e7596e7bf7a842cb3dbc3451fe5",
+      "lines": 29,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/evals.json"
+    },
+    {
+      "path": "tests/runtime/pyproject.toml",
+      "blob_sha": "a0bc2135f74756c7c765d2133fae45d861c1bb93",
+      "lines": 8,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/pyproject.toml"
+    },
+    {
+      "path": "tests/runtime/src/entry.py",
+      "blob_sha": "e1f0a054f9815f66fa941f476317ad985405177c",
+      "lines": 62,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/src/entry.py"
+    },
+    {
+      "path": "tests/runtime/uv.lock",
+      "blob_sha": "2c7035049176a433a69ec2cc6d3aa771ed9c4280",
+      "lines": 264,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/uv.lock"
+    },
+    {
+      "path": "tests/runtime/wrangler.jsonc",
+      "blob_sha": "7722d6d1cbd95028f20c9f87a94c74276010b798",
+      "lines": 16,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/wrangler.jsonc"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "skills/python-workers/references/python-workers/README.md",
+      "line": 33,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/README.md#L33"
+    },
+    {
+      "path": "skills/python-workers/references/python-workers/README.md",
+      "line": 38,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/skills/python-workers/references/python-workers/README.md#L38"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 16,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/install-boundary.yml#L16"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 25,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/install-boundary.yml#L25"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 24,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/install-boundary.yml#L24"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "line": 33,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/action-pinning.yml#L33"
+    },
+    {
+      "path": "scripts/check_install_boundary.py",
+      "line": 85,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_install_boundary.py#L85"
+    },
+    {
+      "path": "scripts/check_runtime_claims.py",
+      "line": 37,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_runtime_claims.py#L37"
+    },
+    {
+      "path": "scripts/check_runtime_claims.py",
+      "line": 108,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_runtime_claims.py#L108"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 37,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L37"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 62,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L62"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 117,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L117"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 119,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L119"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 154,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L154"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 57,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L57"
+    },
+    {
+      "path": "scripts/check_code_blocks.py",
+      "line": 163,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/scripts/check_code_blocks.py#L163"
+    },
+    {
+      "path": "tests/runtime/wrangler.jsonc",
+      "line": 6,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/wrangler.jsonc#L6"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "line": 21,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/.github/workflows/ruff.yml#L21"
+    },
+    {
+      "path": "tests/runtime/src/entry.py",
+      "line": 33,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/src/entry.py#L33"
+    },
+    {
+      "path": "tests/runtime/uv.lock",
+      "line": 239,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/uv.lock#L239"
+    },
+    {
+      "path": "tests/runtime/uv.lock",
+      "line": 258,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/runtime/uv.lock#L258"
+    },
+    {
+      "path": "tests/evals.json",
+      "line": 5,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/tests/evals.json#L5"
+    },
+    {
+      "path": "README.md",
+      "line": 79,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/README.md#L79"
+    },
+    {
+      "path": "README.md",
+      "line": 76,
+      "url": "https://github.com/adewale/python-workers-skill/blob/4248d3ca8de186b010b8638264bd0b6aa4a08aa6/README.md#L76"
+    }
+  ],
+  "evidence_files": {
+    "fences.txt": {
+      "bytes": 2552,
+      "sha256": "8e0300a8553099c49988de749482ca783592646419120bf9828fec7b98173e40"
+    },
+    "replay.py": {
+      "bytes": 5264,
+      "sha256": "dccd682661d309b83d6006d5d109ea2d612602b537de48e61ac736b0b3505ccb"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 15,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/python-workers-skill/pull/15",
+      "head": "cac9d860a250b8318e2fb161d44788581bb3a974",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "b60ea91742102ccb01a52a02124471e5ab7942a198176c6a72e4c5a05b4579ac",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 12,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/python-workers-skill/pull/12",
+      "head": "16b6414713466cb3de58dc511b2fba10530981b9",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/python-workers-skill",
+    "revision": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:17.063266+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-26T21:34:30Z",
+        "completed_at": "2026-11-26T21:35:08Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899066507/job/140180101223",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-26T21:34:31Z",
+        "completed_at": "2026-11-26T21:34:58Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899063485/job/140180093785",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-19T21:34:58Z",
+        "completed_at": "2026-11-19T21:36:10Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620132311/job/135899263668",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-19T21:34:34Z",
+        "completed_at": "2026-11-19T21:35:10Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620123804/job/135899237222",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-12T21:35:01Z",
+        "completed_at": "2026-11-12T21:35:39Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/43311660390/job/131509020467",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-12T21:34:58Z",
+        "completed_at": "2026-11-12T21:35:28Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/43311655092/job/131508995530",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T21:34:56Z",
+        "completed_at": "2026-11-05T21:35:31Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42113928110/job/127548425438",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T21:34:53Z",
+        "completed_at": "2026-11-05T21:35:11Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42113920465/job/127548401248",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T13:50:47Z",
+        "completed_at": "2026-11-05T13:51:28Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037802904/job/127280403252",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T13:50:12Z",
+        "completed_at": "2026-11-05T13:50:58Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037801354/job/127280397353",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T13:40:07Z",
+        "completed_at": "2026-11-05T13:40:08Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/runs/127280365194",
+        "app": "dependabot"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T13:41:30Z",
+        "completed_at": "2026-11-05T13:41:36Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788638/job/127280351506",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T13:41:30Z",
+        "completed_at": "2026-11-05T13:41:39Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788696/job/127280351048",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "started_at": "2026-11-05T13:44:07Z",
+        "completed_at": "2026-11-05T13:44:13Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788641/job/127280350757",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45899066507,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1733422704",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:34:28Z",
+        "updated_at": "2026-11-26T21:35:08Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899066507"
+      },
+      {
+        "id": 45899063485,
+        "name": "github_actions in /. - Update #1733422613",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:34:26Z",
+        "updated_at": "2026-11-26T21:34:58Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899063485"
+      },
+      {
+        "id": 44620132311,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1717291434",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:34:32Z",
+        "updated_at": "2026-11-19T21:36:10Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620132311"
+      },
+      {
+        "id": 44620123804,
+        "name": "github_actions in /. - Update #1717291334",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:34:29Z",
+        "updated_at": "2026-11-19T21:35:10Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620123804"
+      },
+      {
+        "id": 43311660390,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1699269597",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:34:56Z",
+        "updated_at": "2026-11-12T21:35:40Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/43311660390"
+      },
+      {
+        "id": 43311655092,
+        "name": "github_actions in /. - Update #1699269491",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:34:54Z",
+        "updated_at": "2026-11-12T21:35:29Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/43311655092"
+      },
+      {
+        "id": 42113928110,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1683993834",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:34:52Z",
+        "updated_at": "2026-11-05T21:35:32Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42113928110"
+      },
+      {
+        "id": 42113920465,
+        "name": "github_actions in /. - Update #1683993794",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:34:49Z",
+        "updated_at": "2026-11-05T21:35:12Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42113920465"
+      },
+      {
+        "id": 42037802904,
+        "name": "github_actions in /. - Update #1683222253",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:10Z",
+        "updated_at": "2026-11-05T13:51:28Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037802904"
+      },
+      {
+        "id": 42037801354,
+        "name": "github_actions in /. - Update #1683222233",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:09Z",
+        "updated_at": "2026-11-05T13:50:59Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037801354"
+      },
+      {
+        "id": 42037788638,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:05Z",
+        "updated_at": "2026-11-05T13:41:37Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788638"
+      },
+      {
+        "id": 42037788641,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:05Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788641"
+      },
+      {
+        "id": 42037788696,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:05Z",
+        "updated_at": "2026-11-05T13:41:39Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788696"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45899066507,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1733422704",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:34:28Z",
+        "updated_at": "2026-11-26T21:35:08Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899066507"
+      },
+      {
+        "id": 45899063485,
+        "name": "github_actions in /. - Update #1733422613",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:34:26Z",
+        "updated_at": "2026-11-26T21:34:58Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899063485"
+      },
+      {
+        "id": 44620132311,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1717291434",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:34:32Z",
+        "updated_at": "2026-11-19T21:36:10Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620132311"
+      },
+      {
+        "id": 44620123804,
+        "name": "github_actions in /. - Update #1717291334",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:34:29Z",
+        "updated_at": "2026-11-19T21:35:10Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620123804"
+      },
+      {
+        "id": 43311660390,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1699269597",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:34:56Z",
+        "updated_at": "2026-11-12T21:35:40Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/43311660390"
+      },
+      {
+        "id": 43311655092,
+        "name": "github_actions in /. - Update #1699269491",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:34:54Z",
+        "updated_at": "2026-11-12T21:35:29Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/43311655092"
+      },
+      {
+        "id": 42113928110,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1683993834",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:34:52Z",
+        "updated_at": "2026-11-05T21:35:32Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42113928110"
+      },
+      {
+        "id": 42113920465,
+        "name": "github_actions in /. - Update #1683993794",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:34:49Z",
+        "updated_at": "2026-11-05T21:35:12Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42113920465"
+      },
+      {
+        "id": 42037802904,
+        "name": "github_actions in /. - Update #1683222253",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:10Z",
+        "updated_at": "2026-11-05T13:51:28Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037802904"
+      },
+      {
+        "id": 42037801354,
+        "name": "github_actions in /. - Update #1683222233",
+        "event": "dynamic",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:09Z",
+        "updated_at": "2026-11-05T13:50:59Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037801354"
+      },
+      {
+        "id": 42037788638,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:05Z",
+        "updated_at": "2026-11-05T13:41:37Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788638"
+      },
+      {
+        "id": 42037788641,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:05Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/42037788641"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45899066507,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1733422704",
+        "sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T21:34:30Z",
+            "completed_at": "2026-11-26T21:35:08Z",
+            "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899066507/job/140180101223"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45899063485,
+        "workflow": "github_actions in /. - Update #1733422613",
+        "sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T21:34:31Z",
+            "completed_at": "2026-11-26T21:34:58Z",
+            "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/45899063485/job/140180093785"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44620132311,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1717291434",
+        "sha": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T21:34:58Z",
+            "completed_at": "2026-11-19T21:36:10Z",
+            "html_url": "https://github.com/adewale/python-workers-skill/actions/runs/44620132311/job/135899263668"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 5,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 10,
+        "title": "Check skill examples: parse every code block and enforce last_verified in CI; check runtime claims in workerd by hand",
+        "url": "https://github.com/adewale/python-workers-skill/pull/10",
+        "shared_paths": [
+          "scripts/check_code_blocks.py"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,714 @@
+{
+  "repository": "adewale/flux-search",
+  "revision": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The pinned search route correctly promotes an issue with two matching semantic chunks. Removing only the score addition left its debug label intact and passed all 28 selected existing checks, even though the wrong issue ranked first. A two-issue route test detected the regression. The neighboring topic-promotion tests already detect a missing score addition.",
+  "scope": "The frozen tree contains 509 blobs and 101 test entry files: 81 offline Vitest unit files, four corpus files, nine opt-in live files, five Playwright specs and two shell browser drivers. Selected deterministic promotions because the search route sorts before it paginates. Ran four complete unit files and one named property from a fifth. Inspected examples from the live relevance and threshold suites for their distinct deployment contract.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "CLAUDE.md",
+    "package.json",
+    "package-lock.json",
+    "vitest.config.ts",
+    "vitest.live.config.ts",
+    "tsconfig.json",
+    "docs/search.md",
+    "docs/architecture.md",
+    "specs/flux.spec.md",
+    "src/lib/hybrid-ranker.ts",
+    "src/lib/vector-search.ts",
+    "src/routes/search.ts",
+    "test/hybrid-ranker.test.ts",
+    "test/audit-fixes.test.ts",
+    "test/topic-boost.test.ts",
+    "test/semantic-threshold.test.ts",
+    "test/vector-search.test.ts",
+    "test/properties.test.ts",
+    "test/helpers.ts",
+    "test/helpers-d1.ts",
+    "test/helpers-search-route.ts",
+    "test/setup/no-network.ts",
+    "test/live/relevance.test.ts",
+    "test/live/semantic-threshold.test.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Offline Vitest unit and corpus CI",
+      "entry": "On main pushes and pull requests targeting main, the test job runs npm test and typecheck (.github/workflows/ci.yml:23). The unit project includes offline tests and the corpus project selects test/corpus-*.test.ts. Both load the network guard (vitest.config.ts:19, vitest.config.ts:29).",
+      "receipt": "At 14b354c7eb27dc394fb16e82e2804f274ebc71d2, main CI run 42037388297 and its test job 127278955787 succeeded on 2026-11-05. That was also the latest captured main CI run. Locally the selected 27 tests across four files and the 100-example rank property passed."
+    },
+    {
+      "name": "Offline search route and external relevance",
+      "entry": "The selected unit entry uses searchRoute over Hono and node:sqlite FTS5, with controlled Workers AI and Vectorize results (test/helpers-search-route.ts:27, test/helpers-search-route.ts:59, test/helpers-search-route.ts:67). The distinct deployment entry is SEARCH_URL=<deployment> npm run test:live (vitest.live.config.ts:5).",
+      "receipt": "Ran the offline route against the pinned implementation, the omitted bonus and a permitted equivalent implementation. The opt-in deployed suite has no exact-revision run in the captured workflow data. Its fixed corpus expectations include the top result for “decision treadmill” and “unstuck” (test/live/relevance.test.ts:31, test/live/relevance.test.ts:44)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "flux-search-06",
+      "class": "test-gap",
+      "title": "A search result can report a multiple-chunk bonus and receive no promotion",
+      "contract": "With other signals held fixed, a second qualifying semantic chunk adds 0.75 to its issue's fusion score. For adjacent vector-only candidates under default weights, this moves the second candidate ahead of the first.",
+      "provenance": "The ranking specification names the +0.75 bonus (specs/flux.spec.md:94). The architecture specifies at least two semantic chunks from one issue (docs/architecture.md:242) and the default fusion formula (docs/architecture.md:226). With one chunk each, rank 1 beats rank 2 by about 0.00032. A second qualifying chunk therefore reverses their order. The expected issue IDs were written from those rules.",
+      "evidence": "The test at test/hybrid-ranker.test.ts:139 passes one issue and asserts only its debug label at line 152. The 100-example property at test/audit-fixes.test.ts:191 checks numerical types and sorting of the emitted scores at lines 223 and 229. The score and label have separate statements (src/lib/hybrid-ranker.ts:168). Deleting only the score addition passed both checks and all four selected files. GET /search still labeled the two-chunk result multi_chunk_support but ranked it second at 0.013095, behind 0.013415. The pinned route ranked it first at 0.763095. The same route returns the sorted IDs to clients (src/routes/search.ts:218, src/routes/search.ts:232).",
+      "decision": "Add the one-chunk/two-chunk reversal through the existing offline search-route fixture. Retain the label assertion for the debug response. Keep the named property only for the numerical and sort guarantees it actually asserts, or strengthen it with paired inputs if it is to claim the effect of a boost.",
+      "history": "unmatched in reviewed history — November 26 flux-search-03 accepted HTTP success without comparing response documents and flux-search-05 counted a hand-maintained schema list. The other November 26 items covered upgrade, rebuild identity and rail layout. The November 29 page-two URL/display case concerned frontend state. None exercised this chunk-count promotion. Flux Search was outside the November 27 larger-suite replay.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ]
+    },
+    {
+      "id": "flux-search-07",
+      "class": "retain",
+      "title": "Topic-promotion tests catch the missing arithmetic",
+      "contract": "An issue carrying the matching query topic can overtake an issue with better lexical rank. The topic bonus also adds to a co-matched issue's existing score.",
+      "provenance": "The route promises to promote thematic matches above incidental lexical hits (src/routes/search.ts:180). The ranking table specifies the topic bonus (docs/architecture.md:240). The two test issues have distinct IDs and only the lower-ranked lexical result carries the topic.",
+      "evidence": "test/topic-boost.test.ts:40 requires issue b to rank first, and test/topic-boost.test.ts:78 compares the same candidate with and without a matching topic. Removing the score addition at src/lib/hybrid-ranker.ts:162 while preserving the label made both existing tests fail. The first result changed from b to a and the scores in the second comparison were both 1.2878048780487805.",
+      "decision": "Retain the existing issue-order and score-difference assertions. They exercise the promotion and its interaction with another ranking signal.",
+      "history": "no finding — This is a positive decision about the ranker. The November 26 retained tests covered API response fields, seeded FTS matches, queue recovery and browser request ordering.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root: python3 evidence/public/flux-search/controls.py --variant baseline",
+      "result": "The pinned sources passed 27 existing tests in four files, the targeted property, and the additional offline route test (all inner exits 0). With one qualifying chunk each the order was [single, multiple]. With a second chunk on multiple the order became [multiple, single].",
+      "evidence": "runs.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root: python3 evidence/public/flux-search/controls.py --variant fault",
+      "result": "Omitted only score += BOOSTS.multiChunkSupport in the scratch copy. Existing focused files passed 27/27 and the selected property passed (exits 0). The route test exited 1: expected [multiple, single], received [single, multiple]. Both returned IDs remained vector matches and multiple retained its bonus label.",
+      "evidence": "runs.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root: python3 evidence/public/flux-search/controls.py --variant allowed",
+      "result": "Changed integer chunkCount > 1 to chunkCount >= 2 in isolation. All three commands exited 0 with both expected identity orders and the same reported scores as baseline. searchVectorize constructs the count from the number of accepted chunks (src/lib/vector-search.ts:118).",
+      "evidence": "runs.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root: python3 evidence/public/flux-search/controls.py --variant topic-keeper",
+      "result": "Omitted only score += BOOSTS.topicMatch in a separate copy. The existing topic-boost file exited 1 with two failed assertions and two passing tests. Its expected winner and its additive-score comparison each detected the fault.",
+      "evidence": "runs.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "searchVectorize creates the chunk count from qualifying provider rows and assigns retrieval ranks (src/lib/vector-search.ts:64, src/lib/vector-search.ts:118). rankResults owns the score and debug explanation. If this code is refactored, it can record each applicable named contribution once and derive its score and label from that record. The ranking rule still needs an independent issue-order test. Provider grouping, filtering, and the deployed corpus checks have separate responsibilities.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Verify that a second matching chunk promotes its issue in search results",
+      "rationale": "Use the existing Hono/SQLite search fixture with two seeded issues and controlled vector chunks. Assert the two issue IDs before and after adding the second hit to the lower-ranked issue. The new example rejects loss of the bonus and accepts an equivalent count predicate. It fits the existing offline unit project.",
+      "overlap": "Both frozen open PR heads and complete path lists were verified. #33 changes article/rail browser geometry, its Playwright configuration, CI routing and the old CSS check. #31 changes only package.json and package-lock.json. Neither touches hybrid ranking or its tests."
+    }
+  ],
+  "limitations": [
+    "The local executions used Node 24.22.3 and isolated copies of cached Vitest 4.1.11, Vite 8.3.4, Hono 4.13.13 and fast-check 4.9.0. CI uses Node 22. The complete unit/corpus suite and typecheck were covered by the frozen CI receipt and were not rerun locally.",
+    "The route test establishes ranking for controlled semantic hits with real Hono, SQLite FTS5 and provider doubles. Deployed embeddings, live corpus relevance and browser rendering were outside the executed scope. The fault-survival claim covers the 28 selected checks."
+  ],
+  "tool_feedback": "For a ranker, record how many distinguishable candidates can move and who supplied their expected order. A one-row label and a property that compares the ranker's own sorted scores both passed after a score term disappeared. A second candidate and an independently predicted order exposed the difference through the existing offline route.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 16,
+    "task": "r16_flux_search",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "9f44436125b54c05f5a79f23cc2889dbd8421732",
+      "lines": 24,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/.github/workflows/ci.yml"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "be5d601d09c12403dd2751e04ad54f96fc8a701f",
+      "lines": 140,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/CLAUDE.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "6103b82fcaa25193579833d7738a62366752fbee",
+      "lines": 59,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "207f9b6189b86c0105e795b924b1805da0596353",
+      "lines": 4087,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/package-lock.json"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "3eb1128330fd789b0cf3074cfed60a016fb019cf",
+      "lines": 39,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/vitest.config.ts"
+    },
+    {
+      "path": "vitest.live.config.ts",
+      "blob_sha": "3cab61c5e41f2878d152081544acd6f33da87b8d",
+      "lines": 19,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/vitest.live.config.ts"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "01345c20396e642c309618b4b3701379cd7dadfb",
+      "lines": 21,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/tsconfig.json"
+    },
+    {
+      "path": "docs/search.md",
+      "blob_sha": "9886f5f21421d434e745d8a4d114022511df11e5",
+      "lines": 234,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/docs/search.md"
+    },
+    {
+      "path": "docs/architecture.md",
+      "blob_sha": "645d0e1f3c51a392add0dffe03d910f9d3c4170e",
+      "lines": 270,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/docs/architecture.md"
+    },
+    {
+      "path": "specs/flux.spec.md",
+      "blob_sha": "91a3d5b68505576be142b26154b5104817acfa1d",
+      "lines": 164,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/specs/flux.spec.md"
+    },
+    {
+      "path": "src/lib/hybrid-ranker.ts",
+      "blob_sha": "856461c824d142cae38458c9bc74518e26e2560c",
+      "lines": 398,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/lib/hybrid-ranker.ts"
+    },
+    {
+      "path": "src/lib/vector-search.ts",
+      "blob_sha": "5c133b27ab507e8680f31f40ab5638a67773c5a6",
+      "lines": 192,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/lib/vector-search.ts"
+    },
+    {
+      "path": "src/routes/search.ts",
+      "blob_sha": "85a27c3e17c8469e711a753c88446c9a4b1b9eee",
+      "lines": 355,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/routes/search.ts"
+    },
+    {
+      "path": "test/hybrid-ranker.test.ts",
+      "blob_sha": "ab403114131141886a426527d3364fa8646873bf",
+      "lines": 190,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/hybrid-ranker.test.ts"
+    },
+    {
+      "path": "test/audit-fixes.test.ts",
+      "blob_sha": "9087b3465aac22c4b11fb146894640f81d4b4ed1",
+      "lines": 264,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/audit-fixes.test.ts"
+    },
+    {
+      "path": "test/topic-boost.test.ts",
+      "blob_sha": "f41f69ffdccc388a4dc08a8009af0c0f84859b15",
+      "lines": 81,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/topic-boost.test.ts"
+    },
+    {
+      "path": "test/semantic-threshold.test.ts",
+      "blob_sha": "eefa8d050c5d974673c507bb0d9cfb277d99a3dd",
+      "lines": 238,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/semantic-threshold.test.ts"
+    },
+    {
+      "path": "test/vector-search.test.ts",
+      "blob_sha": "6e0ff959a935c50891d9cf4499e9786fb8ddce34",
+      "lines": 94,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/vector-search.test.ts"
+    },
+    {
+      "path": "test/properties.test.ts",
+      "blob_sha": "4536f612df2c992ee40a999680eb781dd8d2029c",
+      "lines": 356,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/properties.test.ts"
+    },
+    {
+      "path": "test/helpers.ts",
+      "blob_sha": "295ba5ade5de7f529715c4396091888bb77ecba5",
+      "lines": 54,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/helpers.ts"
+    },
+    {
+      "path": "test/helpers-d1.ts",
+      "blob_sha": "492f7c18101ca9dbcd705619c5cc207bee666783",
+      "lines": 243,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/helpers-d1.ts"
+    },
+    {
+      "path": "test/helpers-search-route.ts",
+      "blob_sha": "7a7acd03ef5a192fe6df3404732398ab733cef09",
+      "lines": 77,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/helpers-search-route.ts"
+    },
+    {
+      "path": "test/setup/no-network.ts",
+      "blob_sha": "19598724d82fcb82ea3532992e92dd4875070972",
+      "lines": 14,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/setup/no-network.ts"
+    },
+    {
+      "path": "test/live/relevance.test.ts",
+      "blob_sha": "d01132210c6ed344e9264d3931df4b582f779dd3",
+      "lines": 139,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/live/relevance.test.ts"
+    },
+    {
+      "path": "test/live/semantic-threshold.test.ts",
+      "blob_sha": "16fbfcf9ed15612ba07cb4719e5d77ea48bc5b0a",
+      "lines": 57,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/live/semantic-threshold.test.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "test/helpers-search-route.ts",
+      "line": 27,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/helpers-search-route.ts#L27"
+    },
+    {
+      "path": "test/helpers-search-route.ts",
+      "line": 59,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/helpers-search-route.ts#L59"
+    },
+    {
+      "path": "test/helpers-search-route.ts",
+      "line": 67,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/helpers-search-route.ts#L67"
+    },
+    {
+      "path": "test/live/relevance.test.ts",
+      "line": 31,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/live/relevance.test.ts#L31"
+    },
+    {
+      "path": "test/live/relevance.test.ts",
+      "line": 44,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/live/relevance.test.ts#L44"
+    },
+    {
+      "path": "test/hybrid-ranker.test.ts",
+      "line": 139,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/hybrid-ranker.test.ts#L139"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 23,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/.github/workflows/ci.yml#L23"
+    },
+    {
+      "path": "src/lib/hybrid-ranker.ts",
+      "line": 168,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/lib/hybrid-ranker.ts#L168"
+    },
+    {
+      "path": "src/lib/hybrid-ranker.ts",
+      "line": 162,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/lib/hybrid-ranker.ts#L162"
+    },
+    {
+      "path": "src/lib/vector-search.ts",
+      "line": 64,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/lib/vector-search.ts#L64"
+    },
+    {
+      "path": "src/lib/vector-search.ts",
+      "line": 118,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/lib/vector-search.ts#L118"
+    },
+    {
+      "path": "test/audit-fixes.test.ts",
+      "line": 191,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/audit-fixes.test.ts#L191"
+    },
+    {
+      "path": "test/topic-boost.test.ts",
+      "line": 40,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/topic-boost.test.ts#L40"
+    },
+    {
+      "path": "test/topic-boost.test.ts",
+      "line": 78,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/test/topic-boost.test.ts#L78"
+    },
+    {
+      "path": "vitest.live.config.ts",
+      "line": 5,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/vitest.live.config.ts#L5"
+    },
+    {
+      "path": "docs/architecture.md",
+      "line": 242,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/docs/architecture.md#L242"
+    },
+    {
+      "path": "docs/architecture.md",
+      "line": 226,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/docs/architecture.md#L226"
+    },
+    {
+      "path": "docs/architecture.md",
+      "line": 240,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/docs/architecture.md#L240"
+    },
+    {
+      "path": "src/routes/search.ts",
+      "line": 218,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/routes/search.ts#L218"
+    },
+    {
+      "path": "src/routes/search.ts",
+      "line": 232,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/routes/search.ts#L232"
+    },
+    {
+      "path": "src/routes/search.ts",
+      "line": 180,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/src/routes/search.ts#L180"
+    },
+    {
+      "path": "specs/flux.spec.md",
+      "line": 94,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/specs/flux.spec.md#L94"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 19,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/vitest.config.ts#L19"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 29,
+      "url": "https://github.com/adewale/flux-search/blob/14b354c7eb27dc394fb16e82e2804f274ebc71d2/vitest.config.ts#L29"
+    }
+  ],
+  "evidence_files": {
+    "controls.py": {
+      "bytes": 5734,
+      "sha256": "938a8199b130bb73f0b2c52e8295345b82c4af932e05988d74a0bd2b9514b0a2"
+    },
+    "multiple-chunks.test.ts": {
+      "bytes": 1743,
+      "sha256": "a84b3a98758e1bfc102c0d48256434d28bced577c77a6c0b22de607b27038bfe"
+    },
+    "runs.log": {
+      "bytes": 12983,
+      "sha256": "0a0462df1eee124678f446eb88c46c9b13f3a2c124f08a59951941a38db11c3a"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 33,
+      "title": "Check article and topics-rail geometry in a local browser",
+      "url": "https://github.com/adewale/flux-search/pull/33",
+      "head": "03f547e69b216e389e187241c2bd70d83c972d5d",
+      "head_verified": true,
+      "changed_files": 4,
+      "recorded_paths": 4,
+      "paths": [
+        ".github/workflows/ci.yml",
+        "e2e/issue-rail-layout.spec.ts",
+        "playwright.config.ts",
+        "test/issue-rail-layout.test.ts"
+      ],
+      "paths_sha256": "7c3ea0323eaf6e0ea1955144678effebb429cd661af803a1471037ed4c174322",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 31,
+      "title": "Bump the development-dependencies group across 1 directory with 7 updates",
+      "url": "https://github.com/adewale/flux-search/pull/31",
+      "head": "8fecd1c5d04740b1a1d2fce8e6ed97613db51a23",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "paths_sha256": "3a91d218beeaf6db0adeada91763ad528830a37c39fe81733e2f0b201ed47cb2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/flux-search",
+    "revision": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:05.055838+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "started_at": "2026-11-05T13:41:35Z",
+        "completed_at": "2026-11-05T13:41:41Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388272/job/127278955933",
+        "app": "github-actions"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "started_at": "2026-11-05T13:37:33Z",
+        "completed_at": "2026-11-05T13:38:07Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388297/job/127278955787",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 42037388272,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:19Z",
+        "updated_at": "2026-11-05T13:41:41Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388272"
+      },
+      {
+        "id": 42037388297,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:19Z",
+        "updated_at": "2026-11-05T13:38:08Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388297"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 42037388272,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:19Z",
+        "updated_at": "2026-11-05T13:41:41Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388272"
+      },
+      {
+        "id": 42037388297,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:19Z",
+        "updated_at": "2026-11-05T13:38:08Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388297"
+      },
+      {
+        "id": 38964194048,
+        "name": "npm_and_yarn in / for @playwright/test, @types/node, fast-check, playwright, tsx, vitest - Update #1632159748",
+        "event": "dynamic",
+        "head_sha": "23ae82d85db2426888bbcd7cdf7e88b659efdb25",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-16T20:42:40Z",
+        "updated_at": "2026-10-16T20:44:18Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/38964194048"
+      },
+      {
+        "id": 38964190117,
+        "name": "github_actions in /. - Update #1632159549",
+        "event": "dynamic",
+        "head_sha": "23ae82d85db2426888bbcd7cdf7e88b659efdb25",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-16T20:42:38Z",
+        "updated_at": "2026-10-16T20:43:10Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/38964190117"
+      },
+      {
+        "id": 38964190499,
+        "name": "npm_and_yarn in /. - Update #1632159588",
+        "event": "dynamic",
+        "head_sha": "23ae82d85db2426888bbcd7cdf7e88b659efdb25",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-16T20:42:38Z",
+        "updated_at": "2026-10-16T20:43:27Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/38964190499"
+      },
+      {
+        "id": 38403692864,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "23ae82d85db2426888bbcd7cdf7e88b659efdb25",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-13T13:16:53Z",
+        "updated_at": "2026-10-13T13:17:30Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/38403692864"
+      },
+      {
+        "id": 37992617116,
+        "name": "github_actions in /. - Update #1619958512",
+        "event": "dynamic",
+        "head_sha": "5185ec3d2e2b83f07178d523541fa54908671582",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T21:18:15Z",
+        "updated_at": "2026-10-09T21:18:56Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/37992617116"
+      },
+      {
+        "id": 37992609964,
+        "name": "npm_and_yarn in / for @playwright/test, @types/node, fast-check, playwright, tsx, vitest - Update #1619958557",
+        "event": "dynamic",
+        "head_sha": "5185ec3d2e2b83f07178d523541fa54908671582",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T21:18:11Z",
+        "updated_at": "2026-10-09T21:19:38Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/37992609964"
+      },
+      {
+        "id": 37992610889,
+        "name": "npm_and_yarn in / for hono - Update #1619958558",
+        "event": "dynamic",
+        "head_sha": "5185ec3d2e2b83f07178d523541fa54908671582",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T21:18:11Z",
+        "updated_at": "2026-10-09T21:19:01Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/37992610889"
+      },
+      {
+        "id": 37992604493,
+        "name": "npm_and_yarn in /. - Update #1619958519",
+        "event": "dynamic",
+        "head_sha": "5185ec3d2e2b83f07178d523541fa54908671582",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T21:18:08Z",
+        "updated_at": "2026-10-09T21:18:58Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/37992604493"
+      },
+      {
+        "id": 37910264592,
+        "name": "npm_and_yarn in / for @playwright/test, @types/node, fast-check, playwright, tsx, vitest, wrangler - Update #1619057846",
+        "event": "dynamic",
+        "head_sha": "5185ec3d2e2b83f07178d523541fa54908671582",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T09:17:00Z",
+        "updated_at": "2026-10-09T09:18:27Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/37910264592"
+      },
+      {
+        "id": 37910123873,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "5185ec3d2e2b83f07178d523541fa54908671582",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T09:15:41Z",
+        "updated_at": "2026-10-09T09:16:27Z",
+        "html_url": "https://github.com/adewale/flux-search/actions/runs/37910123873"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 42037388272,
+        "workflow": "Action pinning",
+        "sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:41:35Z",
+            "completed_at": "2026-11-05T13:41:41Z",
+            "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388272/job/127278955933"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 42037388297,
+        "workflow": "CI",
+        "sha": "14b354c7eb27dc394fb16e82e2804f274ebc71d2",
+        "jobs": [
+          {
+            "name": "test",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:37:33Z",
+            "completed_at": "2026-11-05T13:38:07Z",
+            "html_url": "https://github.com/adewale/flux-search/actions/runs/42037388297/job/127278955787"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 38964194048,
+        "workflow": "npm_and_yarn in / for @playwright/test, @types/node, fast-check, playwright, tsx, vitest - Update #1632159748",
+        "sha": "23ae82d85db2426888bbcd7cdf7e88b659efdb25",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-10-16T20:42:44Z",
+            "completed_at": "2026-10-16T20:44:17Z",
+            "html_url": "https://github.com/adewale/flux-search/actions/runs/38964194048/job/117186469899"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 8,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

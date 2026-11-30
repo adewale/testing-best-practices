@@ -1,0 +1,108 @@
+Node v24.22.3
+tsx 4.23.15
+
+native | baseline | tsx --test tests/order-copy.test.ts tests/receipt.test.ts
+✔ terminal order states do not promise a future shipment (1.269725ms)
+✔ only meaningful shipment updates are visible (0.217997ms)
+✔ receipt groups repeated settings and warnings while preserving approval terms (19.259486ms)
+✔ mixed products and crop exceptions remain distinct; duplicate items aggregate accurately (1.862664ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 427.144724
+observed exit 0
+
+as-written | baseline | tsx --test focused.test.ts
+{"row":{"n":1},"originalPredicate":true,"status":"shipped","shipments":[{"id":"partial-1","status":"Shipped","tracking":{"number":"TRACK-1"}},{"id":"partial-2","status":"Shipped","tracking":{}}],"jobs":[{"id":"email-shipment:order-fixture:partial-1:TRACK-1","state":"done"},{"id":"email-shipment:order-fixture:partial-2:untracked","state":"done"}],"messages":["This shipment has no tracking number available.","Tracking: TRACK-1"]}
+✔ partial shipments retain state across late events and email each shipment once (26.570135ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 597.427158
+observed exit 0
+
+fault-as-written | fault | tsx --test focused.test.ts
+{"row":{"n":0},"originalPredicate":true,"status":"shipped","shipments":[{"id":"partial-1","status":"Shipped","tracking":{"number":"TRACK-1"}},{"id":"partial-2","status":"Shipped","tracking":{}}],"jobs":[{"id":"email-shipment:order-fixture:partial-1:TRACK-1","state":"done"}],"messages":["Tracking: TRACK-1"]}
+✔ partial shipments retain state across late events and email each shipment once (24.756263ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 640.516337
+observed exit 0
+
+counts | baseline | tsx probe.mts counts
+{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7"}},{"id":"parcel-B","status":"Shipped","tracking":{}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"},{"id":"email-shipment:order-fixture:parcel-B:untracked","state":"done"}],"messages":["This shipment has no tracking number available.","Tracking: R7"]}
+observed exit 0
+
+fault-counts | fault | tsx probe.mts counts
+{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7"}},{"id":"parcel-B","status":"Shipped","tracking":{}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"}],"messages":["Tracking: R7"]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: one queued notification per newly dispatched parcel
+
+1 !== 2
+
+    at <anonymous> (/tmp/poppy-shipment-audit-pcouzr26/fault/probe.mts:23:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 2,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+observed exit 1
+
+reordered | baseline | tsx probe.mts reordered
+{"status":"shipped","shipments":[{"id":"parcel-B","status":"Shipped","tracking":{}},{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7"}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"},{"id":"email-shipment:order-fixture:parcel-B:untracked","state":"done"}],"messages":["This shipment has no tracking number available.","Tracking: R7"]}
+observed exit 0
+
+absent | baseline | tsx probe.mts absent
+{"mode":"absent","first":{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7","url":"https://carrier.example.invalid/track/R7"}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"}],"messages":["Tracking: R7 — https://carrier.example.invalid/track/R7"]},"after":{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7","url":"https://carrier.example.invalid/track/R7"}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"}],"messages":["Tracking: R7 — https://carrier.example.invalid/track/R7"]}}
+observed exit 0
+
+empty | baseline | tsx probe.mts empty
+{"mode":"empty","first":{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7","url":"https://carrier.example.invalid/track/R7"}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"}],"messages":["Tracking: R7 — https://carrier.example.invalid/track/R7"]},"after":{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"},{"id":"email-shipment:order-fixture:parcel-A:untracked","state":"done"}],"messages":["This shipment has no tracking number available.","Tracking: R7 — https://carrier.example.invalid/track/R7"]}}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: an incomplete update must preserve available tracking
++ actual - expected
+
++ {}
+- {
+-   number: 'R7',
+-   url: 'https://carrier.example.invalid/track/R7'
+- }
+
+    at <anonymous> (/tmp/poppy-shipment-audit-pcouzr26/baseline/probe.mts:45:14) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: {},
+  expected: { number: 'R7', url: 'https://carrier.example.invalid/track/R7' },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+observed exit 1
+
+updated | baseline | tsx probe.mts updated
+{"mode":"updated","first":{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R7","url":"https://carrier.example.invalid/track/R7"}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"}],"messages":["Tracking: R7 — https://carrier.example.invalid/track/R7"]},"after":{"status":"shipped","shipments":[{"id":"parcel-A","status":"Shipped","tracking":{"number":"R8","url":"https://carrier.example.invalid/track/R8"}}],"jobs":[{"id":"email-shipment:order-fixture:parcel-A:R7","state":"done"},{"id":"email-shipment:order-fixture:parcel-A:R8","state":"done"}],"messages":["Tracking: R7 — https://carrier.example.invalid/track/R7","Tracking: R8 — https://carrier.example.invalid/track/R8"]}}
+observed exit 0

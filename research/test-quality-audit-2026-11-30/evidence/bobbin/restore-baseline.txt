@@ -1,0 +1,61 @@
++ npm run snapshot:rollback -- --config /tmp/bobbin-restore-6br27qdd/wrangler.jsonc --outdir bundles
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+> bobbin@1.0.0 snapshot:rollback
+> node scripts/export-rollback-bundle.mjs --config /tmp/bobbin-restore-6br27qdd/wrangler.jsonc --outdir bundles
+
+{
+  "kind": "rollback-bundle",
+  "generatedAt": "2026-11-30T11:04:35.153Z",
+  "gitSha": "02dffc7b1bf33b639d1fa63e34565f192ac5c6c4",
+  "target": {
+    "db": "bobbin-db",
+    "config": "/tmp/bobbin-restore-6br27qdd/wrangler.jsonc",
+    "remote": false,
+    "persistTo": null
+  },
+  "format": "table-level data-only exports",
+  "exportedTables": [
+    {
+      "name": "chunks",
+      "file": "tables/chunks.sql"
+    },
+    {
+      "name": "episodes",
+      "file": "tables/episodes.sql"
+    },
+    {
+      "name": "topics",
+      "file": "tables/topics.sql"
+    }
+  ],
+  "skippedTables": [],
+  "restoreOrder": [
+    "episodes",
+    "chunks",
+    "topics"
+  ],
+  "restoreNotes": [
+    "Restore into a fresh D1 database or an isolated clone; do not overwrite a live database in place.",
+    "Re-apply migrations before importing these data-only table exports so indexes, triggers, and FTS virtual tables are recreated from code.",
+    "Import exported table files after migrations in the dependency-safe restore order recorded in this bundle.",
+    "FTS virtual tables and reserved/internal tables are intentionally skipped and must come from migrations, not exports.",
+    "Cloudflare Worker rollbacks do not roll back D1 contents or bindings; coordinate code rollback separately.",
+    "If you need full-product rollback, pair this bundle with a captured Worker version ID and the output of scripts/audit-invariant-metrics.mjs."
+  ]
+}
+exit 0
+Generated restore.sh:
+npx wrangler d1 execute bobbin-db --config /tmp/bobbin-restore-6br27qdd/wrangler.jsonc --local --file tables/episodes.sql
+npx wrangler d1 execute bobbin-db --config /tmp/bobbin-restore-6br27qdd/wrangler.jsonc --local --file tables/chunks.sql
+npx wrangler d1 execute bobbin-db --config /tmp/bobbin-restore-6br27qdd/wrangler.jsonc --local --file tables/topics.sql
+
++ /bin/sh restore.sh
+tables/episodes.sql: imported
+tables/chunks.sql: imported
+tables/topics.sql: imported
+exit 0
+Restored row counts {"episodes": 1, "chunks": 1, "topics": 1}

@@ -1,0 +1,90 @@
+vitest 4.1.11
+fast-check 4.6.0
+pure-rand 8.0.0
+
+baseline
+$ npm run test -- --config audit.config.mjs tests/phase.test.ts
+
+> atlas@0.1.0 test
+> vitest run --config audit.config.mjs tests/phase.test.ts
+
+
+ RUN  v4.1.11 /tmp/atlas-phase-trials-6uj5dupd
+
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  11:03:19
+   Duration  1.04s (transform 321ms, setup 0ms, import 373ms, tests 191ms, environment 0ms)
+
+exit 0
+$ node threshold.mjs
+Fr at 299, 300, 301 K: [ 'solid', 'liquid', 'liquid' ]
+exit 0
+
+fault
+$ npm run test -- --config audit.config.mjs tests/phase.test.ts
+
+> atlas@0.1.0 test
+> vitest run --config audit.config.mjs tests/phase.test.ts
+
+
+ RUN  v4.1.11 /tmp/atlas-phase-trials-6uj5dupd
+
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  11:03:21
+   Duration  265ms (transform 56ms, setup 0ms, import 80ms, tests 41ms, environment 0ms)
+
+exit 0
+$ node threshold.mjs
+Fr at 299, 300, 301 K: [ 'solid', 'solid', 'liquid' ]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'solid',
++   'solid',
+    'liquid',
+-   'liquid'
+  ]
+
+    at file:///tmp/atlas-phase-trials-6uj5dupd/threshold.mjs:11:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'solid', 'solid', 'liquid' ],
+  expected: [ 'solid', 'liquid', 'liquid' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+exit 1
+
+allowed
+$ npm run test -- --config audit.config.mjs tests/phase.test.ts
+
+> atlas@0.1.0 test
+> vitest run --config audit.config.mjs tests/phase.test.ts
+
+
+ RUN  v4.1.11 /tmp/atlas-phase-trials-6uj5dupd
+
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  11:03:22
+   Duration  296ms (transform 89ms, setup 0ms, import 115ms, tests 39ms, environment 0ms)
+
+exit 0
+$ node threshold.mjs
+Fr at 299, 300, 301 K: [ 'solid', 'liquid', 'liquid' ]
+exit 0

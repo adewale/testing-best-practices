@@ -1,0 +1,1145 @@
+{
+  "repository": "adewale/rogue_planet",
+  "revision": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The CLI round-trip test passed after importing zero of three subscriptions because it read back the exporter's populated SQLite database. A second gap lets exports lose every supplied website URL while all 21 OPML package tests and six OPML command tests pass. The clean exporter preserves the link, and the clean importer writes all three subscriptions to a fresh destination.",
+  "scope": "The frozen tree contains 150 blobs and 29 Go test files. Selected the OPML interchange boundary because an export must carry the feed reader's data and a destination must reconstruct subscriptions. Inspected the package and command fixtures, both CLI handlers, test-directory setup, config-to-SQLite path and relevant specification sections. Executed all 21 top-level tests in pkg/opml and the six TestOPML command tests, plus independent controls. Remaining packages and release tiers were outside the local sample.",
+  "read": [
+    ".github/workflows/go.yml",
+    "CLAUDE.md",
+    "README.md",
+    "TESTING.md",
+    "go.mod",
+    "specs/opml-research.md",
+    "pkg/opml/opml.go",
+    "pkg/opml/opml_test.go",
+    "pkg/timeprovider/timeprovider.go",
+    "cmd/rp/opml_integration_test.go",
+    "cmd/rp/test_helpers.go",
+    "cmd/rp/cmd_export_opml.go",
+    "cmd/rp/cmd_import_opml.go",
+    "cmd/rp/cmd_add_feed.go",
+    "cmd/rp/cmd_init.go",
+    "cmd/rp/cmd_list_feeds.go",
+    "cmd/rp/cmd_helpers.go",
+    "pkg/config/config.go",
+    "pkg/repository/repository.go",
+    "pkg/crawler/crawler.go"
+  ],
+  "tiers": [
+    {
+      "name": "OPML package and wire format",
+      "entry": "go test -mod=readonly -count=1 -v ./pkg/opml. On pushes and PRs to main, .github/workflows/go.yml:60 selects this package in go test -v -race -coverprofile=coverage.out -covermode=atomic ./...",
+      "receipt": "Unmodified local package passed on Linux with Go 1.27.4. The exact-SHA November 5 Go CI run 42043193454 succeeded on Linux, macOS and Windows with Go 1.26.10 and was the latest main Go CI run in the snapshot. Later Dependabot runs are separate."
+    },
+    {
+      "name": "OPML command integration with SQLite",
+      "entry": "go test -mod=readonly -count=1 -v -run '^TestOPML' ./cmd/rp. The same three-OS Go CI job includes the command package.",
+      "receipt": "Six selected command tests passed locally on the pinned source. Hosted receipts are job-level success for the same SHA. Local controls used temporary SQLite files, the pinned module checksums and offline dependency caches."
+    }
+  ],
+  "findings": [
+    {
+      "id": "rogue_planet-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The CLI round-trip test reads the source database as its import destination",
+      "contract": "The three exported subscriptions should appear in an initially empty destination after import.",
+      "provenance": "cmd/rp/opml_integration_test.go:77 explicitly calls for a new database, and cmd/rp/opml_integration_test.go:113 checks the three original feed URLs after import. README.md:116 documents the user-facing import and export commands.",
+      "evidence": "cmd/rp/test_helpers.go:13 changes into the first temporary directory. cmd/rp/opml_integration_test.go:78 only places the second config elsewhere. Both configurations declare ./data/planet.db at cmd/rp/cmd_init.go:40 and cmd/rp/cmd_helpers.go:49 opens that relative path. Surfacing the existing command buffer showed 0 added and 3 duplicates on a passing clean test. Forcing nonempty imports into preview at cmd/rp/cmd_import_opml.go:32 still passed TestOPMLRoundTrip. TestOPMLImportRealWorldFile and TestOPMLImportDuplicateDetection failed in the same run. Changing into the destination directory produced 3/3 added on clean code and three missing-URL failures under the identical preview fault.",
+      "decision": "Give the destination its own SQLite file, establish it is empty before import and retain the three feed URL readbacks. Keep the two sibling command checks for their independent fixtures.",
+      "history": "unmatched in reviewed history. November 26 rogue_planet-01 through -03 cover conditional retries, legacy dates and discovery-time upserts. The November 29 failed-render and partial-write sections cover other owners. Neither review selected the two OPML database paths."
+    },
+    {
+      "id": "rogue_planet-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "Dropping supplied website URLs from exported OPML escapes both sampled tiers",
+      "contract": "A feed's supplied human-readable website is emitted as htmlUrl while xmlUrl still identifies the subscription.",
+      "provenance": "specs/opml-research.md:133 gives distinct literal feed and website URLs, and specs/opml-research.md:147 defines htmlUrl. cmd/rp/cmd_export_opml.go:40 supplies both from the persisted feed. The website is optional.",
+      "evidence": "pkg/opml/opml_test.go:235 supplies a website, but TestRoundTrip at pkg/opml/opml_test.go:270 compares only feed URL and title. Removing the outbound assignment at pkg/opml/opml.go:147 kept all 21 package and six command tests green. A separate standard XML reader found the Harbor feed URL intact and its website absent, and exited 1. It accepted the clean exporter and the same attributes in a different order, which specs/opml-research.md:588 permits.",
+      "decision": "Check the serialized htmlUrl and xmlUrl against independent, different literals for a known feed and ensure a feed with no known homepage gains none. Keep XML attribute order unconstrained.",
+      "history": "related mechanism. November 26 rogue_planet-03 showed a stored discovery field could regress while checks of other upsert results stayed green. This observation concerns a different field and owner, the outgoing OPML XML document."
+    },
+    {
+      "id": "rogue_planet-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The import parser independently recognizes a supplied website URL",
+      "contract": "Extracting a literal OPML outline preserves its website separately from the feed URL.",
+      "provenance": "pkg/opml/opml_test.go:526 supplies XML written by the test with different feed and website addresses.",
+      "evidence": "Dropping the incoming WebURL assignment at pkg/opml/opml.go:114 failed TestExtractFeeds_HTMLUrl at pkg/opml/opml_test.go:541 with the expected website and an empty actual value. The independent writer check still passed. Reordering the XML attributes left both the package and writer checks green.",
+      "decision": "Retain the literal incoming fixture alongside the outbound check. Each catches a loss the other direction accepts.",
+      "history": "no finding. The November 26 coverage limitations explicitly excluded an independent OPML audit."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "go test -mod=readonly -count=1 -v ./pkg/opml, frozen copy in replay.py",
+      "result": "Exit 0, all 21 top-level package tests passed.",
+      "evidence": "baseline-stock.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "go test -mod=readonly -count=1 -v -run '^TestOPML' ./cmd/rp, frozen copy in replay_cli.py",
+      "result": "Exit 0, all six selected CLI tests passed using real SQLite.",
+      "evidence": "cli-baseline.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "go test -mod=readonly -count=1 -v -run '^TestOPMLRoundTrip$' ./cmd/rp, replay_cli.py trace variant prints the existing import buffer",
+      "result": "Exit 0, 0/3 imported, all three skipped as existing.",
+      "evidence": "cli-trace.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "go test -mod=readonly -count=1 -v -run '^TestOPML' ./cmd/rp, replay_cli.py preview variant",
+      "result": "Exit 1 overall. The round-trip passed while every nonempty import took the read-only preview route. RealWorldFile and DuplicateDetection failed.",
+      "evidence": "cli-preview.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "go test -mod=readonly -count=1 -v -run '^TestOPMLRoundTrip$' ./cmd/rp, replay_cli.py isolated variant",
+      "result": "Exit 0. With its own destination working directory the import added all three feeds and the URL readbacks passed.",
+      "evidence": "cli-isolated.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "go test -mod=readonly -count=1 -v -run '^TestOPMLRoundTrip$' ./cmd/rp, replay_cli.py isolated-preview variant",
+      "result": "Exit 1. All three expected feed URLs were absent under the identical preview fault.",
+      "evidence": "cli-isolated-preview.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "go test -mod=readonly -count=1 -v ./wirecheck, independent reader in replay.py baseline variant",
+      "result": "Exit 0. Harbor had its literal homepage and Inland had no homepage.",
+      "evidence": "baseline-wire.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "go test -mod=readonly -count=1 -v ./pkg/opml, replay.py drop-export variant removes the website assignment",
+      "result": "Exit 0, all 21 package tests passed.",
+      "evidence": "drop-export-stock.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "go test -mod=readonly -count=1 -v -run '^TestOPML' ./cmd/rp, replay_cli.py drop-export variant",
+      "result": "Exit 0, all six CLI tests passed the same outbound omission.",
+      "evidence": "cli-drop-export.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "go test -mod=readonly -count=1 -v ./wirecheck, replay.py drop-export variant",
+      "result": "Exit 1, Harbor website was absent while both feed URLs remained correct.",
+      "evidence": "drop-export-wire.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "go test -mod=readonly -count=1 -v ./pkg/opml and go test -mod=readonly -count=1 -v ./wirecheck, replay.py reorder variant",
+      "result": "Both exited 0 after swapping the declarations that determine outgoing XML attribute order. See also reorder-stock.log.",
+      "evidence": "reorder-wire.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "go test -mod=readonly -count=1 -v ./pkg/opml and go test -mod=readonly -count=1 -v ./wirecheck, replay.py drop-import variant",
+      "result": "Package exit 1 at TestExtractFeeds_HTMLUrl. The writer reader exited 0 in drop-import-wire.log.",
+      "evidence": "drop-import-stock.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The test constructs both installations and can assign distinct absolute database paths, making aliasing impossible. Keep the independent destination readback. GenerateWithTimeProvider is the single owner of the Feed-to-Outline mapping at pkg/opml/opml.go:132. Its two named URL fields express separate roles. The external XML names and the reader that consumes them still warrant independent boundary checks.",
+  "proposals": [
+    {
+      "disposition": "extend",
+      "target_pr": 11,
+      "title": "Isolate the destination database in the OPML command round-trip",
+      "rationale": "The command fixture owns both environments. The clean import should add three subscriptions to an empty destination and the preview-only import should leave all three absent.",
+      "overlap": "Verified PR #11 changes command signatures and this exact test. Its frozen c2376db head still uses dir2 := t.TempDir() at line 78 and retains the same URL readback. Append the fixture correction there. Verified #9 does not change the command integration test."
+    },
+    {
+      "disposition": "create",
+      "title": "Assert homepage URLs in serialized OPML exports",
+      "rationale": "Add a focused pkg/opml test of the two wire attributes using distinct values, and keep acceptance of reordered attributes. The existing inbound fixture covers extraction separately.",
+      "overlap": "Neither verified #11 nor #9 changes pkg/opml/opml_test.go. #11 refactors extraction. The added OPML tests in #9 exercise input parsing and size limits. #15, #16 and #20 concern CI or dependency configuration."
+    }
+  ],
+  "limitations": [
+    "Local trials exercised the two selected Go tiers on Linux without the hosted race or coverage flags. CLI tests invoked the command handlers directly. The native argument dispatcher, live publishers, parser fuzzing and other packages were outside the sample.",
+    "The homepage result concerns the generated export document. The audit makes no claim that importing OPML into SQLite must persist optional website metadata."
+  ],
+  "tool_feedback": "A separate config directory can still select the same relative SQLite file. Logging the command's existing result exposed a 0/3 import behind a green identity readback. Repeating the same preview-only fault with an empty destination distinguished the faulty fixture from the healthy sibling checks.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 22,
+    "task": "r22_rogue_planet",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/go.yml",
+      "blob_sha": "d2fddeae6ff0ace037cce3be51d1ccec73435200",
+      "lines": 156,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/.github/workflows/go.yml"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "efa1d5e809968f5bb21209123038ba674e2adb87",
+      "lines": 451,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/CLAUDE.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "319d03e90319629db02b85490becf19dcf6510fb",
+      "lines": 656,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/README.md"
+    },
+    {
+      "path": "TESTING.md",
+      "blob_sha": "5036e68684948e54a7d4953aafad48a63882d725",
+      "lines": 385,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/TESTING.md"
+    },
+    {
+      "path": "go.mod",
+      "blob_sha": "e73fbf261417da36b8dd06d42140b9722914f2f6",
+      "lines": 23,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/go.mod"
+    },
+    {
+      "path": "specs/opml-research.md",
+      "blob_sha": "a581af8baf475373597993d63c479ef56422fb2b",
+      "lines": 1604,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/specs/opml-research.md"
+    },
+    {
+      "path": "pkg/opml/opml.go",
+      "blob_sha": "25ff0bdd5c451edfa452bf3aefff55de4bed786f",
+      "lines": 217,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml.go"
+    },
+    {
+      "path": "pkg/opml/opml_test.go",
+      "blob_sha": "7daf6ecc3934272fdc3d24438b32eeca811262dd",
+      "lines": 613,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml_test.go"
+    },
+    {
+      "path": "pkg/timeprovider/timeprovider.go",
+      "blob_sha": "147233d39369c9ee9239c85146510768345079bd",
+      "lines": 152,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/timeprovider/timeprovider.go"
+    },
+    {
+      "path": "cmd/rp/opml_integration_test.go",
+      "blob_sha": "d7e2e3648155d8a28626433b8ab892a145043221",
+      "lines": 444,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/opml_integration_test.go"
+    },
+    {
+      "path": "cmd/rp/test_helpers.go",
+      "blob_sha": "a5b205773c47f854c50a8c7e768e96517f455d2d",
+      "lines": 21,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/test_helpers.go"
+    },
+    {
+      "path": "cmd/rp/cmd_export_opml.go",
+      "blob_sha": "b0ea4740199ebc38184d1aedba69c385d66dd529",
+      "lines": 76,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_export_opml.go"
+    },
+    {
+      "path": "cmd/rp/cmd_import_opml.go",
+      "blob_sha": "3115e8b1ccc7fe8a5e1a69ccfe120e377df9b540",
+      "lines": 120,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_import_opml.go"
+    },
+    {
+      "path": "cmd/rp/cmd_add_feed.go",
+      "blob_sha": "462deac9aefaa75fd95d663e4d1519e49e5ff6e3",
+      "lines": 29,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_add_feed.go"
+    },
+    {
+      "path": "cmd/rp/cmd_init.go",
+      "blob_sha": "3483eff35f88e1c56e0245389f3879b312afad88",
+      "lines": 85,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_init.go"
+    },
+    {
+      "path": "cmd/rp/cmd_list_feeds.go",
+      "blob_sha": "7eb4bb88cd0ad6f9eb0ac98b40b29357664c3dfa",
+      "lines": 51,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_list_feeds.go"
+    },
+    {
+      "path": "cmd/rp/cmd_helpers.go",
+      "blob_sha": "d8d013fc73b9dcd5ce09110489184f83c6144434",
+      "lines": 334,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_helpers.go"
+    },
+    {
+      "path": "pkg/config/config.go",
+      "blob_sha": "9fb8db7dae9806da3d8d34536c960258f424920a",
+      "lines": 381,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/config/config.go"
+    },
+    {
+      "path": "pkg/repository/repository.go",
+      "blob_sha": "fbca4b60597fa27e9ef7c8607cc11cc1489c2abc",
+      "lines": 768,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/repository/repository.go"
+    },
+    {
+      "path": "pkg/crawler/crawler.go",
+      "blob_sha": "955fa2e2fee7ed3302c4065179682ea9b91f8878",
+      "lines": 499,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/crawler/crawler.go"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "cmd/rp/opml_integration_test.go",
+      "line": 77,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/opml_integration_test.go#L77"
+    },
+    {
+      "path": "cmd/rp/opml_integration_test.go",
+      "line": 113,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/opml_integration_test.go#L113"
+    },
+    {
+      "path": "cmd/rp/opml_integration_test.go",
+      "line": 78,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/opml_integration_test.go#L78"
+    },
+    {
+      "path": "cmd/rp/cmd_export_opml.go",
+      "line": 40,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_export_opml.go#L40"
+    },
+    {
+      "path": "cmd/rp/cmd_import_opml.go",
+      "line": 32,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_import_opml.go#L32"
+    },
+    {
+      "path": ".github/workflows/go.yml",
+      "line": 60,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/.github/workflows/go.yml#L60"
+    },
+    {
+      "path": "specs/opml-research.md",
+      "line": 133,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/specs/opml-research.md#L133"
+    },
+    {
+      "path": "specs/opml-research.md",
+      "line": 147,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/specs/opml-research.md#L147"
+    },
+    {
+      "path": "specs/opml-research.md",
+      "line": 588,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/specs/opml-research.md#L588"
+    },
+    {
+      "path": "cmd/rp/test_helpers.go",
+      "line": 13,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/test_helpers.go#L13"
+    },
+    {
+      "path": "pkg/opml/opml_test.go",
+      "line": 235,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml_test.go#L235"
+    },
+    {
+      "path": "pkg/opml/opml_test.go",
+      "line": 270,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml_test.go#L270"
+    },
+    {
+      "path": "pkg/opml/opml_test.go",
+      "line": 526,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml_test.go#L526"
+    },
+    {
+      "path": "pkg/opml/opml_test.go",
+      "line": 541,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml_test.go#L541"
+    },
+    {
+      "path": "cmd/rp/cmd_helpers.go",
+      "line": 49,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_helpers.go#L49"
+    },
+    {
+      "path": "cmd/rp/cmd_init.go",
+      "line": 40,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/cmd/rp/cmd_init.go#L40"
+    },
+    {
+      "path": "pkg/opml/opml.go",
+      "line": 147,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml.go#L147"
+    },
+    {
+      "path": "pkg/opml/opml.go",
+      "line": 114,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml.go#L114"
+    },
+    {
+      "path": "pkg/opml/opml.go",
+      "line": 132,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/pkg/opml/opml.go#L132"
+    },
+    {
+      "path": "README.md",
+      "line": 116,
+      "url": "https://github.com/adewale/rogue_planet/blob/569d25dc60e0b5bcdcb17a816b44e4185df2542e/README.md#L116"
+    }
+  ],
+  "evidence_files": {
+    "baseline-stock.log": {
+      "bytes": 3250,
+      "sha256": "f0be6b5d2ffe5e54ace9be643d06c5ab4ae3643c2c0e7cdf4d9e3face621ed49"
+    },
+    "baseline-wire.log": {
+      "bytes": 474,
+      "sha256": "0b74769e16313ab77fb5dc06b6a705f1efc8e17ec0e1b49276d7529680f8af1c"
+    },
+    "cli-baseline.log": {
+      "bytes": 713,
+      "sha256": "cad894819344f8bbf7ab4749dbbeff98acd33fbe9b1cf0864a40e5a915bfad8f"
+    },
+    "cli-drop-export.log": {
+      "bytes": 716,
+      "sha256": "4d67cd621b51043faf7c0f16585dd313c2975031a8f236ac4fcec99e5b9083bb"
+    },
+    "cli-isolated-preview.log": {
+      "bytes": 543,
+      "sha256": "18c1e8d59c9d15024d06653ece588d7ef23a159bacf9bbdd73c089d61f7658f3"
+    },
+    "cli-isolated.log": {
+      "bytes": 905,
+      "sha256": "89cb4d1a6ffb76c0f686e39e138015df7a6ff0d6d06cabe71d596148700587f6"
+    },
+    "cli-preview.log": {
+      "bytes": 1788,
+      "sha256": "9e11f074c8acd7492b03c92cf251452f62ca2c25ff9063abc6cbce0d3b069bb3"
+    },
+    "cli-trace.log": {
+      "bytes": 815,
+      "sha256": "7db7de140eb40444e7d4518f6b726efedfffea0b40e6f40cf5c2ca23df1cb4b1"
+    },
+    "drop-export-stock.log": {
+      "bytes": 3253,
+      "sha256": "36d9b6ca1b3317e34e984eb2207b056dfd7a3ff2ffd29cf3e2786d4281c4a50f"
+    },
+    "drop-export-wire.log": {
+      "bytes": 554,
+      "sha256": "ffe658cf46a5da32d62d0724e2e61e7a67b79d11c76e18ba738f0e79a771745e"
+    },
+    "drop-import-stock.log": {
+      "bytes": 3324,
+      "sha256": "afde324ba9afa87fd8cb289cc56888681b576252b695390eff0b15b0cd376682"
+    },
+    "drop-import-wire.log": {
+      "bytes": 477,
+      "sha256": "8ae0e8fa61b972b93fced94eb2d696dd12d0303510b4b22304aa6b4c21204cc4"
+    },
+    "reorder-stock.log": {
+      "bytes": 3249,
+      "sha256": "a007e524350a59ef7eb25d7a7228d237794ed096257e56bd2dd90fac458f68e2"
+    },
+    "reorder-wire.log": {
+      "bytes": 473,
+      "sha256": "4cc7137102b1dfee3433b265e5008d95ed556f4613683263e8311d598d9344be"
+    },
+    "replay.py": {
+      "bytes": 3666,
+      "sha256": "6c2d73f46787e8080ba98c768662d5c11170b9d8e07c468603c83f677c481b75"
+    },
+    "replay_cli.py": {
+      "bytes": 4174,
+      "sha256": "85651ada686db6a620ac883dfc671be9cda0cbcb046da457a1efb3bb46aa28db"
+    },
+    "website_wire_test.go": {
+      "bytes": 1675,
+      "sha256": "fd73e2c9af9daeee0911727d0e8bc6baaa50e6c1ef13c4fa848aee3af7d85fef"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 20,
+      "title": "Build(deps): Bump the github-actions group across 1 directory with 9 updates",
+      "url": "https://github.com/adewale/rogue_planet/pull/20",
+      "head": "ef4869e2a4f5570ba65981a9a61846c8601f000b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/go.yml"
+      ],
+      "paths_sha256": "5519021caa62c7051b307fd6dc378127ab3959ae9cf31982e86dffa9ef631696",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 16,
+      "title": "ci: remove duplicate Go caching and stale PR work",
+      "url": "https://github.com/adewale/rogue_planet/pull/16",
+      "head": "3272642e2233743f021e7586cd0251831fd2c076",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/go.yml"
+      ],
+      "paths_sha256": "5519021caa62c7051b307fd6dc378127ab3959ae9cf31982e86dffa9ef631696",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 15,
+      "title": "Use setup-go caching without a second overlapping cache",
+      "url": "https://github.com/adewale/rogue_planet/pull/15",
+      "head": "d3fff7fbe725d8508b0a25d335c69c3de605026b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/go.yml"
+      ],
+      "paths_sha256": "5519021caa62c7051b307fd6dc378127ab3959ae9cf31982e86dffa9ef631696",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 9,
+      "title": "Add comprehensive security and quality audit report",
+      "url": "https://github.com/adewale/rogue_planet/pull/9",
+      "head": "47578f84c7bed691a5320e50782ac6f664f67b46",
+      "head_verified": true,
+      "changed_files": 44,
+      "recorded_paths": 44,
+      "paths": [
+        ".github/workflows/go.yml",
+        "AUDIT.md",
+        "Makefile",
+        "cmd/rp/cmd_add_all.go",
+        "cmd/rp/cmd_add_feed.go",
+        "cmd/rp/cmd_export_opml.go",
+        "cmd/rp/cmd_fetch.go",
+        "cmd/rp/cmd_generate.go",
+        "cmd/rp/cmd_helpers.go",
+        "cmd/rp/cmd_import_opml.go",
+        "cmd/rp/cmd_init.go",
+        "cmd/rp/cmd_list_feeds.go",
+        "cmd/rp/cmd_prune.go",
+        "cmd/rp/cmd_remove_feed.go",
+        "cmd/rp/cmd_status.go",
+        "cmd/rp/cmd_update.go",
+        "cmd/rp/cmd_verify.go",
+        "cmd/rp/commands_test.go",
+        "cmd/rp/entry_spam_integration_test.go",
+        "cmd/rp/main.go",
+        "cmd/rp/realworld_integration_test.go",
+        "pkg/config/config.go",
+        "pkg/crawler/crawler.go",
+        "pkg/crawler/crawler_comprehensive_test.go",
+        "pkg/crawler/crawler_live_test.go",
+        "pkg/crawler/crawler_security_test.go",
+        "pkg/fetcher/fetcher.go",
+        "pkg/fetcher/fetcher_test.go",
+        "pkg/generator/generator.go",
+        "pkg/generator/generator_integration_test.go",
+        "pkg/generator/generator_test.go",
+        "pkg/normalizer/normalizer.go",
+        "pkg/normalizer/normalizer_futuredate_test.go",
+        "pkg/normalizer/normalizer_fuzz_test.go",
+        "pkg/normalizer/normalizer_hash_test.go",
+        "pkg/normalizer/normalizer_resolve_test.go",
+        "pkg/normalizer/normalizer_test.go",
+        "pkg/normalizer/normalizer_torture_test.go",
+        "pkg/opml/opml.go",
+        "pkg/opml/opml_fuzz_test.go",
+        "pkg/opml/opml_sizelimit_test.go",
+        "pkg/repository/repository.go",
+        "pkg/repository/repository_bench_test.go",
+        "pkg/repository/repository_test.go"
+      ],
+      "paths_sha256": "2df5da8031336c4ce331f28c7b413a1081b80461c1dded129efbfa71616aac94",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 11,
+      "title": "Refactor: Pass context to all command functions and improve error handling",
+      "url": "https://github.com/adewale/rogue_planet/pull/11",
+      "head": "c2376db0a5ff512daaeee1f530d12f8992413d4a",
+      "head_verified": true,
+      "changed_files": 34,
+      "recorded_paths": 34,
+      "paths": [
+        ".github/workflows/go.yml",
+        ".golangci.yml",
+        "cmd/rp/cmd_add_all.go",
+        "cmd/rp/cmd_add_feed.go",
+        "cmd/rp/cmd_export_opml.go",
+        "cmd/rp/cmd_fetch.go",
+        "cmd/rp/cmd_generate.go",
+        "cmd/rp/cmd_helpers.go",
+        "cmd/rp/cmd_import_opml.go",
+        "cmd/rp/cmd_init.go",
+        "cmd/rp/cmd_list_feeds.go",
+        "cmd/rp/cmd_prune.go",
+        "cmd/rp/cmd_remove_feed.go",
+        "cmd/rp/cmd_status.go",
+        "cmd/rp/cmd_update.go",
+        "cmd/rp/cmd_verify.go",
+        "cmd/rp/commands_test.go",
+        "cmd/rp/entry_spam_integration_test.go",
+        "cmd/rp/integration_test.go",
+        "cmd/rp/main.go",
+        "cmd/rp/opml_integration_test.go",
+        "go.mod",
+        "go.sum",
+        "pkg/config/config.go",
+        "pkg/crawler/crawler.go",
+        "pkg/crawler/crawler_comprehensive_test.go",
+        "pkg/crawler/crawler_user_agent_test.go",
+        "pkg/fetcher/fetcher.go",
+        "pkg/generator/generator.go",
+        "pkg/logging/logging.go",
+        "pkg/normalizer/normalizer.go",
+        "pkg/opml/opml.go",
+        "pkg/repository/repository.go",
+        "pkg/version/version.go"
+      ],
+      "paths_sha256": "d5d3ac95aabd66465de48031910b43c0479815008b4f829e7f0a2e95ff69777b",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/rogue_planet",
+    "revision": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:18.989587+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-26T01:54:24Z",
+        "completed_at": "2026-11-26T01:55:34Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738857112/job/139638620202",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-26T01:54:21Z",
+        "completed_at": "2026-11-26T01:54:50Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738853715/job/139638609519",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-19T01:54:29Z",
+        "completed_at": "2026-11-19T01:55:26Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440382070/job/135279453555",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-19T01:54:27Z",
+        "completed_at": "2026-11-19T01:54:53Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440378588/job/135279442106",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-12T01:54:29Z",
+        "completed_at": "2026-11-12T01:55:27Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/43137690713/job/130916863307",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-12T01:54:27Z",
+        "completed_at": "2026-11-12T01:54:56Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/43137686344/job/130916850481",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:18:14Z",
+        "completed_at": "2026-11-05T14:18:45Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454/job/127300664595",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:16:16Z",
+        "completed_at": "2026-11-05T14:18:37Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043211242/job/127299163379",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:15:54Z",
+        "completed_at": "2026-11-05T14:18:11Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043211799/job/127299162045",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:15:12Z",
+        "completed_at": "2026-11-05T14:15:13Z",
+        "html_url": "https://github.com/adewale/rogue_planet/runs/127299111669",
+        "app": "dependabot"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:15:26Z",
+        "completed_at": "2026-11-05T14:15:32Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193975/job/127299096439",
+        "app": "github-actions"
+      },
+      {
+        "name": "Test (windows-latest, 1.26.10)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:16:48Z",
+        "completed_at": "2026-11-05T14:17:54Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454/job/127299094993",
+        "app": "github-actions"
+      },
+      {
+        "name": "Test (macos-latest, 1.26.10)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:15:21Z",
+        "completed_at": "2026-11-05T14:15:52Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454/job/127299094927",
+        "app": "github-actions"
+      },
+      {
+        "name": "Lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:15:54Z",
+        "completed_at": "2026-11-05T14:16:13Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454/job/127299094913",
+        "app": "github-actions"
+      },
+      {
+        "name": "Test (ubuntu-latest, 1.26.10)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:15:53Z",
+        "completed_at": "2026-11-05T14:16:32Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454/job/127299094738",
+        "app": "github-actions"
+      },
+      {
+        "name": "Security Scan",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "started_at": "2026-11-05T14:16:22Z",
+        "completed_at": "2026-11-05T14:19:52Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454/job/127299094597",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45738857112,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, securego/gosec, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1731544740",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T01:54:20Z",
+        "updated_at": "2026-11-26T01:55:34Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738857112"
+      },
+      {
+        "id": 45738853715,
+        "name": "github_actions in /. - Update #1731544641",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T01:54:18Z",
+        "updated_at": "2026-11-26T01:54:50Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738853715"
+      },
+      {
+        "id": 44440382070,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, securego/gosec, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1715547209",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T01:54:25Z",
+        "updated_at": "2026-11-19T01:55:26Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440382070"
+      },
+      {
+        "id": 44440378588,
+        "name": "github_actions in /. - Update #1715547121",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T01:54:23Z",
+        "updated_at": "2026-11-19T01:54:54Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440378588"
+      },
+      {
+        "id": 43137690713,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1697225655",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T01:54:26Z",
+        "updated_at": "2026-11-12T01:55:27Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/43137690713"
+      },
+      {
+        "id": 43137686344,
+        "name": "github_actions in /. - Update #1697225574",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T01:54:24Z",
+        "updated_at": "2026-11-12T01:54:57Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/43137686344"
+      },
+      {
+        "id": 42043211799,
+        "name": "github_actions in /. - Update #1683291703",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:16Z",
+        "updated_at": "2026-11-05T14:18:12Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043211799"
+      },
+      {
+        "id": 42043211242,
+        "name": "github_actions in /. - Update #1683291664",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:16Z",
+        "updated_at": "2026-11-05T14:18:38Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043211242"
+      },
+      {
+        "id": 42043193975,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:10Z",
+        "updated_at": "2026-11-05T14:15:33Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193975"
+      },
+      {
+        "id": 42043193454,
+        "name": "Go CI",
+        "event": "push",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:10Z",
+        "updated_at": "2026-11-05T14:19:52Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45738857112,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, securego/gosec, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1731544740",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T01:54:20Z",
+        "updated_at": "2026-11-26T01:55:34Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738857112"
+      },
+      {
+        "id": 45738853715,
+        "name": "github_actions in /. - Update #1731544641",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T01:54:18Z",
+        "updated_at": "2026-11-26T01:54:50Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738853715"
+      },
+      {
+        "id": 44440382070,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, securego/gosec, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1715547209",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T01:54:25Z",
+        "updated_at": "2026-11-19T01:55:26Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440382070"
+      },
+      {
+        "id": 44440378588,
+        "name": "github_actions in /. - Update #1715547121",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T01:54:23Z",
+        "updated_at": "2026-11-19T01:54:54Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440378588"
+      },
+      {
+        "id": 43137690713,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1697225655",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T01:54:26Z",
+        "updated_at": "2026-11-12T01:55:27Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/43137690713"
+      },
+      {
+        "id": 43137686344,
+        "name": "github_actions in /. - Update #1697225574",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T01:54:24Z",
+        "updated_at": "2026-11-12T01:54:57Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/43137686344"
+      },
+      {
+        "id": 42043211799,
+        "name": "github_actions in /. - Update #1683291703",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:16Z",
+        "updated_at": "2026-11-05T14:18:12Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043211799"
+      },
+      {
+        "id": 42043211242,
+        "name": "github_actions in /. - Update #1683291664",
+        "event": "dynamic",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:16Z",
+        "updated_at": "2026-11-05T14:18:38Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043211242"
+      },
+      {
+        "id": 42043193975,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:10Z",
+        "updated_at": "2026-11-05T14:15:33Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193975"
+      },
+      {
+        "id": 42043193454,
+        "name": "Go CI",
+        "event": "push",
+        "head_sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:15:10Z",
+        "updated_at": "2026-11-05T14:19:52Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42043193454"
+      },
+      {
+        "id": 42042009062,
+        "name": "Go CI",
+        "event": "push",
+        "head_sha": "478938f486496b01ae431dd70ab76fca3c6bca92",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T14:07:46Z",
+        "updated_at": "2026-11-05T14:15:24Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/42042009062"
+      },
+      {
+        "id": 37900380306,
+        "name": "Go CI",
+        "event": "push",
+        "head_sha": "fb433257fd11e6c253f940b61e4b541aac4bdb94",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T07:40:33Z",
+        "updated_at": "2026-10-09T07:43:19Z",
+        "html_url": "https://github.com/adewale/rogue_planet/actions/runs/37900380306"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45738857112,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, securego/gosec, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1731544740",
+        "sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T01:54:24Z",
+            "completed_at": "2026-11-26T01:55:34Z",
+            "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738857112/job/139638620202"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45738853715,
+        "workflow": "github_actions in /. - Update #1731544641",
+        "sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T01:54:21Z",
+            "completed_at": "2026-11-26T01:54:50Z",
+            "html_url": "https://github.com/adewale/rogue_planet/actions/runs/45738853715/job/139638609519"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44440382070,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-go, actions/cache, codecov/codecov-action, actions/upload-artifact, golangci/golangci-lint-action, securego/gosec, aquasecurity/trivy-action, github/codeql-action/upload-sarif - Update #1715547209",
+        "sha": "569d25dc60e0b5bcdcb17a816b44e4185df2542e",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T01:54:29Z",
+            "completed_at": "2026-11-19T01:55:26Z",
+            "html_url": "https://github.com/adewale/rogue_planet/actions/runs/44440382070/job/135279453555"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 10,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

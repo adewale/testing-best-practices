@@ -1,0 +1,379 @@
+{
+  "repository": "adewale/fibonacci_durable_object",
+  "revision": "32405063ee24722dccd059a2a1ac68b7f8f365a0",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Keep the demo’s documented build check. It regenerated types, bundled the Worker and rejected a missing location field. A separate local /message replay reproduced a product defect on the 77th visit to the shared object. It returned 14472334024676220 where the exact Fibonacci term is 14472334024676221.",
+  "scope": "The complete frozen tree has 13 files, including one Worker, one browser page, zero test files and zero workflow files. Reviewed the manual build gate, the page’s request and counter display, and sequential state advancement through Worker fetch, Durable Object RPC and SQLite-backed storage. README:1 calls this a simple demonstration. Merged PR #1 explicitly selected type and bundle checks for that lifecycle.",
+  "read": [
+    "README",
+    ".nvmrc",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "wrangler.jsonc",
+    "src/index.ts",
+    "public/index.html"
+  ],
+  "tiers": [
+    {
+      "name": "Manual build verification",
+      "entry": "npm run check, maintainer-invoked. package.json:25 chains Wrangler type generation, tsc --noEmit and Wrangler’s dry-run bundle.",
+      "receipt": "Fresh copied sources, Node 20.19.6 (.nvmrc:1), lockfile versions Wrangler 4.51.0 and TypeScript 5.9.3. Clean build exited 0. Omitting a required location exited 2 at the compiler. Frozen exact-SHA check runs and workflow runs were empty. The separate recent-main workflow query also returned no runs."
+    },
+    {
+      "name": "Browser demonstration",
+      "entry": "npm run dev starts the manual demonstration (src/index.ts:6). Each page load fetches /message and displays the current counter and previous visit (public/index.html:370, public/index.html:377, public/index.html:447).",
+      "receipt": "Inspected the consumer. No checked-in behavioral test or automated browser result. The browser was outside this replay."
+    },
+    {
+      "name": "Audit-only Worker and Durable Object replay",
+      "entry": "runtime.py starts workerd test with a local service bound to the actual transpiled Worker fetch entry. wrangler.jsonc:12 and wrangler.jsonc:23 identify the SQLite class and namespace reproduced in the local configuration.",
+      "receipt": "Used native Durable Object RPC and on-disk SQLite with a fresh directory per variant. The caller supplied synthetic city metadata. The workerd 2025-11-25 lockfile binary rejected the configured 2025-12-02 compatibility date at startup. The cached 2026-10-06 binary exercised that exact date. No Cloudflare deployment or provider request."
+    }
+  ],
+  "findings": [
+    {
+      "id": "fibonacci_durable_object-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "The shared counter returns the wrong Fibonacci number on visit 77",
+      "contract": "Each GET /message advances the same named object and returns its Fibonacci counter and the previous visit. The page displays the returned number.",
+      "provenance": "package.json:5 names the Fibonacci sequence with location history, src/index.ts:63 fixes the demonstrated seed at 2, and public/index.html:377 displays the result. The oracle computes term F_(visit+2) independently as a sum of binomial coefficients in Python integer arithmetic. It compares the exact JSON value and the digits obtained after normal client JSON parsing.",
+      "evidence": "src/index.ts:68 adds two JavaScript numbers, src/index.ts:84 stores the new record and src/index.ts:127 serializes it. The public fetch path passed every term through visit 76 (8944394323791464) in one process. After reopening the same SQLite directory, the pinned source failed on visit 77, expected 14472334024676221, got 14472334024676220. A scratch alternative read the same healthy numeric prefix, computed with BigInt, and returned exact decimal strings for visits 77 through 80. The response still carried the preceding visit’s counter and city.",
+      "decision": "Repair arithmetic and choose the public representation and legacy-state policy together. Keep a focused transition across the first unrepresentable term. A regression here belongs with the behavior change to the demo.",
+      "history": "known replay. November 26, product_observations, “The counter first differs from the exact Fibonacci number on visit 77.” November 29, “Visit 77 produces the wrong integer, and visit 1,475 returns null.” This run independently used a binomial oracle and exercised a candidate against numeric state written by the pinned Worker. The later null and the browser-map finding from November 29 were outside this sample."
+    },
+    {
+      "id": "fibonacci_durable_object-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The documented build check rejects an incomplete visit record",
+      "contract": "Starting without generated Worker declarations, the manual command regenerates binding types, type-checks the source and dry-runs the bundle.",
+      "provenance": "README:5 describes the intended check. package.json:25 defines its stages, tsconfig.json:39 references the generated declarations, and wrangler.jsonc:25 binds FibonacciDurableObject.",
+      "evidence": "On Node 20 the clean command listed MY_DURABLE_OBJECT and exited 0. Removing location from the StoredData constructed at src/index.ts:72 produced TS2741 at the compiler and exit 2. The complete tree and README:5 identify zero behavioral tests.",
+      "decision": "Retain the command and the README’s description of its scope. The manual gate remains appropriate for this small example.",
+      "history": "no finding. The November 23 PR #1 catalogue cites the merged check-script repair and the November 26 retained_checks section verified it at this same revision."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 build.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules /tmp/fibonacci-current-audit-ulefa4ue/node20-runtime/node_modules/node-linux-x64/bin baseline",
+      "result": "Exit 0. With generated declarations initially absent, the command wrote worker-configuration.d.ts, reported the configured Durable Object binding and exited in dry-run mode.",
+      "evidence": "build-baseline.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 build.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules /tmp/fibonacci-current-audit-ulefa4ue/node20-runtime/node_modules/node-linux-x64/bin type-fault",
+      "result": "Exit 2. Omitting location from the constructed StoredData made tsc report TS2741 before bundling.",
+      "evidence": "build-type-fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 runtime.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@esbuild/linux-x64/bin/esbuild /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@cloudflare/workerd-linux-64/bin/workerd short",
+      "result": "Exit 1 before the test started. Locked workerd 2025-11-25 cannot accept the project’s 2025-12-02 compatibility date.",
+      "evidence": "runtime-locked.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 runtime.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@esbuild/linux-x64/bin/esbuild /tmp/gitgraph-state.TOHbDNJT/node_modules/@cloudflare/workerd-linux-64/bin/workerd short",
+      "result": "Exit 0. Three visits returned 2, 3 and 5. Previous counters were null, 2 and 3, with the preceding synthetic city and saved timestamp on the latter two requests.",
+      "evidence": "runtime-short.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 runtime.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@esbuild/linux-x64/bin/esbuild /tmp/gitgraph-state.TOHbDNJT/node_modules/@cloudflare/workerd-linux-64/bin/workerd history-fault",
+      "result": "Exit 1 on visit 2. Returning the older saved previous record in place of the displaced current record caused the audit assertion to report “visit 2: previous visit 1 is missing.”",
+      "evidence": "runtime-history-fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 runtime.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@esbuild/linux-x64/bin/esbuild /tmp/gitgraph-state.TOHbDNJT/node_modules/@cloudflare/workerd-linux-64/bin/workerd allowed",
+      "result": "Exit 0. Swapping the two numeric addends on the scratch copy preserved the three observable counters and prior visits.",
+      "evidence": "runtime-allowed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 runtime.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@esbuild/linux-x64/bin/esbuild /tmp/gitgraph-state.TOHbDNJT/node_modules/@cloudflare/workerd-linux-64/bin/workerd boundary",
+      "result": "Exit 1. Visits 1–76 passed the exact arithmetic and history assertions. On the first request after a process restart, the raw counter’s exact integer value was 14472334024676220, one below the expected value.",
+      "evidence": "runtime-boundary.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "cd /workspace/test-quality-audit-2026-11-30/evidence/public/fibonacci_durable_object && python3 runtime.py ../../../sources/fibonacci_durable_object /tmp/fibonacci-current-audit-ulefa4ue/repo/node_modules/@esbuild/linux-x64/bin/esbuild /tmp/gitgraph-state.TOHbDNJT/node_modules/@cloudflare/workerd-linux-64/bin/workerd candidate",
+      "result": "Exit 0. Starting from 76 visits written by the unmodified Worker, the scratch BigInt/decimal implementation continued at 14472334024676221 and reached 61305790721611591 on visit 80 with the matching previous records.",
+      "evidence": "runtime-candidate.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "FibonacciDurableObject.getCounter is the creation and update authority. It reads both records at src/index.ts:59, computes the next value at src/index.ts:68 and persists the pair at src/index.ts:80 and src/index.ts:84. StoredData.counter is a number at src/index.ts:29, which permits inexact integers. Exact arithmetic at this single owner plus an explicit wire and storage representation can prevent further rounding. Keep the independent JSON/client display check and the restart from existing state. Already-rounded records need a separately defined recovery policy.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve exact Fibonacci values across stored visits",
+      "rationale": "A small product change can fix the shared counter. Specify the JSON form for terms beyond the safe integer range and how to handle existing numeric records. Accept the change when a real local Durable Object resumes from the last exact pair, serves 14472334024676221 on visit 77, and preserves the preceding visit on subsequent requests. The scratch numeric-to-string transition demonstrates one option and changes the JSON field type above the boundary.",
+      "overlap": "The frozen open-PR list is empty. Merged PR #1 changed only README and package.json to add the build check. It did not change the counter or its representation."
+    }
+  ],
+  "limitations": [
+    "The local workerd replay covered sequential requests and a clean process restart. Concurrent requests, interrupted writes, hosted geolocation, map rendering and browser execution were outside the sample.",
+    "The candidate resumed from a healthy pre-boundary database. Recovery of records already affected by rounding or overflow, and compatibility with external clients that require a numeric JSON field, remain unverified."
+  ],
+  "tool_feedback": "For Workers, record the effective workerd version and compatibility date separately for a green dry-run and for a behavioral probe. Here the locked dry-run succeeded while the same lockfile’s direct runtime refused the date before executing a request.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 62,
+    "task": "r62_fibonacci_durable_object",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README",
+      "blob_sha": "273f5004f638d267931ef67e3dfff11a52aba261",
+      "lines": 6,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/README"
+    },
+    {
+      "path": ".nvmrc",
+      "blob_sha": "209e3ef4b6247ce746048d5711befda46206d235",
+      "lines": 1,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/.nvmrc"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "9cd7d5843ab1454b40cac66715679787fb1b99e1",
+      "lines": 31,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "34517d98e9c17c64f7b0bdd01478747aceb96dfb",
+      "lines": 1534,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/package-lock.json"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "019d5247daf1ab0b8de092d33ba2d3ba73213ec5",
+      "lines": 43,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/tsconfig.json"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "blob_sha": "0941e4bda667c1b2d5cb1e0006860f9bc759f7b6",
+      "lines": 63,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/wrangler.jsonc"
+    },
+    {
+      "path": "src/index.ts",
+      "blob_sha": "3f092ad464d379861d4bf3e63bab3097010a7827",
+      "lines": 134,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts"
+    },
+    {
+      "path": "public/index.html",
+      "blob_sha": "3bb5cb916eb2726906afb2ac01b9db5fe36a516a",
+      "lines": 488,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/public/index.html"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "public/index.html",
+      "line": 370,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/public/index.html#L370"
+    },
+    {
+      "path": "public/index.html",
+      "line": 377,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/public/index.html#L377"
+    },
+    {
+      "path": "public/index.html",
+      "line": 447,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/public/index.html#L447"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "line": 12,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/wrangler.jsonc#L12"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "line": 23,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/wrangler.jsonc#L23"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "line": 25,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/wrangler.jsonc#L25"
+    },
+    {
+      "path": "tsconfig.json",
+      "line": 39,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/tsconfig.json#L39"
+    },
+    {
+      "path": "package.json",
+      "line": 25,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/package.json#L25"
+    },
+    {
+      "path": "package.json",
+      "line": 5,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/package.json#L5"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 6,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L6"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 63,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L63"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 68,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L68"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 84,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L84"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 127,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L127"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 72,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L72"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 59,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L59"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 80,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L80"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 29,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/src/index.ts#L29"
+    },
+    {
+      "path": "README",
+      "line": 1,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/README#L1"
+    },
+    {
+      "path": "README",
+      "line": 5,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/README#L5"
+    },
+    {
+      "path": ".nvmrc",
+      "line": 1,
+      "url": "https://github.com/adewale/fibonacci_durable_object/blob/32405063ee24722dccd059a2a1ac68b7f8f365a0/.nvmrc#L1"
+    }
+  ],
+  "evidence_files": {
+    "build-baseline.log": {
+      "bytes": 1236,
+      "sha256": "43547c796fa0f88dba630f8be94c7109372756abc4ff84675372d45bf4864778"
+    },
+    "build-type-fault.log": {
+      "bytes": 1048,
+      "sha256": "c9d824100dd0e52219bf79df248c07a3bea2ba28bf879e680c965de1a541c451"
+    },
+    "build.py": {
+      "bytes": 2316,
+      "sha256": "8ff32bed44f07188efc58be1aae5f6317b2d43ccf7ff65769115a13cacb7605f"
+    },
+    "runtime-allowed.log": {
+      "bytes": 397,
+      "sha256": "47d29b04502e563dbd56909e3576950426573f906aff749d2e1f295194c234cb"
+    },
+    "runtime-boundary.log": {
+      "bytes": 1146,
+      "sha256": "299c3eb92ab30ad44a00d575cdcaaa94ba8df81e46d19addbedfc6919c3f21d8"
+    },
+    "runtime-candidate.log": {
+      "bytes": 963,
+      "sha256": "f5a8a6bc89cc403dd015078303836657c14adde27cb329d51cdb437fcc264cea"
+    },
+    "runtime-history-fault.log": {
+      "bytes": 692,
+      "sha256": "ae68860c44f7a29d702e9e244bddaf5fdc90881978e25f242f056e8990f4fa04"
+    },
+    "runtime-locked.log": {
+      "bytes": 272,
+      "sha256": "d900e1da13682ec464bd9861fc936127881bf562ceb9c631f0dda4f3d91fd4ec"
+    },
+    "runtime-short.log": {
+      "bytes": 394,
+      "sha256": "228d4af11a083ea76f29a19e532775bf347bf0d50b6cc0e6cdbe4306279accf9"
+    },
+    "runtime.py": {
+      "bytes": 4336,
+      "sha256": "087fddf5f4bb7e90cc40f083e9c44b43e5bdd1718b0b94cac769888cebc738d9"
+    },
+    "visits.mjs": {
+      "bytes": 2409,
+      "sha256": "fff571cde07f736a2deffa820c1ad579dbad2ba033e466e74743152284bd68c0"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/fibonacci_durable_object",
+    "revision": "32405063ee24722dccd059a2a1ac68b7f8f365a0",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:02.140591+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 1,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Add a check script: types, type-check and dry-run bundle",
+        "url": "https://github.com/adewale/fibonacci_durable_object/pull/1",
+        "shared_paths": [
+          "README"
+        ]
+      }
+    ]
+  }
+}

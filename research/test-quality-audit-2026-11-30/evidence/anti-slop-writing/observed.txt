@@ -1,0 +1,229 @@
+Python 3.12.14; frozen source /workspace/test-quality-audit-2026-11-30/sources/anti-slop-writing
+$ python3 -m unittest discover -s tests -p test_score_delta.py -v
+test_broader_family_must_keep_each_fact_pair_together (test_score_delta.GateVerdicts.test_broader_family_must_keep_each_fact_pair_together) ... ok
+test_cluster_means_have_equal_weight (test_score_delta.GateVerdicts.test_cluster_means_have_equal_weight) ... ok
+test_consistent_improvement_is_accepted (test_score_delta.GateVerdicts.test_consistent_improvement_is_accepted) ... ok
+test_consistent_regression_is_rejected (test_score_delta.GateVerdicts.test_consistent_regression_is_rejected) ... ok
+test_distinct_pair_ids_allow_legacy_case_level_scoring (test_score_delta.GateVerdicts.test_distinct_pair_ids_allow_legacy_case_level_scoring) ... ok
+test_duplicate_id_cannot_inflate_sample_size (test_score_delta.GateVerdicts.test_duplicate_id_cannot_inflate_sample_size) ... ok
+test_holdout_only_ignores_tune_gains (test_score_delta.GateVerdicts.test_holdout_only_ignores_tune_gains) ... ok
+test_missing_cluster_label_is_an_error (test_score_delta.GateVerdicts.test_missing_cluster_label_is_an_error) ... ok
+test_near_miss_distinct_ids_are_valid (test_score_delta.GateVerdicts.test_near_miss_distinct_ids_are_valid) ... ok
+test_no_holdout_records_is_an_error_not_a_pass (test_score_delta.GateVerdicts.test_no_holdout_records_is_an_error_not_a_pass) ... ok
+test_non_numeric_or_nonfinite_scores_are_errors (test_score_delta.GateVerdicts.test_non_numeric_or_nonfinite_scores_are_errors) ... ok
+test_rejects_unknown_split (test_score_delta.GateVerdicts.test_rejects_unknown_split) ... ok
+test_repeated_trials_in_two_clusters_cannot_pass (test_score_delta.GateVerdicts.test_repeated_trials_in_two_clusters_cannot_pass) ... ok
+test_sesoi_reports_equivalence_only_inside_bounds (test_score_delta.GateVerdicts.test_sesoi_reports_equivalence_only_inside_bounds) ... ok
+test_six_fact_pairs_can_pass_as_six_independent_units (test_score_delta.GateVerdicts.test_six_fact_pairs_can_pass_as_six_independent_units) ... ok
+test_small_study_requires_explicit_override (test_score_delta.GateVerdicts.test_small_study_requires_explicit_override) ... ok
+test_symmetric_noise_is_rejected (test_score_delta.GateVerdicts.test_symmetric_noise_is_rejected) ... ok
+test_three_cases_cannot_clear_the_permutation_test (test_score_delta.GateVerdicts.test_three_cases_cannot_clear_the_permutation_test) ... ok
+test_zero_delta_is_rejected (test_score_delta.GateVerdicts.test_zero_delta_is_rejected) ... ok
+test_bootstrap_interval_brackets_the_mean (test_score_delta.Statistics.test_bootstrap_interval_brackets_the_mean) ... ok
+test_bootstrap_of_constant_deltas_is_a_point (test_score_delta.Statistics.test_bootstrap_of_constant_deltas_is_a_point) ... ok
+test_sign_flip_p_value_matches_exact_tail (test_score_delta.Statistics.test_sign_flip_p_value_matches_exact_tail) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 1.442s
+
+OK
+child exit 0
+
+Independent expectation for the equivalence label: NOT SHOWN
+Binary-float subtraction for comparison: 0.04999999999999999
+upper-margin: 8 separate families, 0.20 to 0.25, exact delta 0.05
+$ python3 scripts/score_delta.py upper-margin.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    +0.0500
+95% CI:        [+0.0500, +0.0500]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [+0.0500, +0.0500]
+Equivalence:   EQUIVALENT (CI within +/-0.0500; no effect of practical size).
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Independent expectation for the equivalence label: NOT SHOWN
+Binary-float subtraction for comparison: -0.04999999999999999
+lower-margin: 8 separate families, 0.25 to 0.20, exact delta -0.05
+$ python3 scripts/score_delta.py lower-margin.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    -0.0500
+95% CI:        [-0.0500, -0.0500]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [-0.0500, -0.0500]
+Equivalence:   EQUIVALENT (CI within +/-0.0500; no effect of practical size).
+Verdict:       REJECT (regression clears the noise floor).
+child exit 1
+
+Independent expectation for the equivalence label: NOT SHOWN
+Binary-float subtraction for comparison: 0.050000000000000044
+shifted-upper-margin: 8 separate families, 0.50 to 0.55, exact delta 0.05
+$ python3 scripts/score_delta.py shifted-upper-margin.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    +0.0500
+95% CI:        [+0.0500, +0.0500]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [+0.0500, +0.0500]
+Equivalence:   NOT SHOWN (CI exceeds +/-0.0500; cannot rule out an effect this large).
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Independent expectation for the equivalence label: EQUIVALENT
+Binary-float subtraction for comparison: 0.03999999999999998
+inside-margin: 8 separate families, 0.20 to 0.24, exact delta 0.04
+$ python3 scripts/score_delta.py inside-margin.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    +0.0400
+95% CI:        [+0.0400, +0.0400]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [+0.0400, +0.0400]
+Equivalence:   EQUIVALENT (CI within +/-0.0500; no effect of practical size).
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Independent expectation for the equivalence label: NOT SHOWN
+Binary-float subtraction for comparison: 0.06
+outside-margin: 8 separate families, 0.20 to 0.26, exact delta 0.06
+$ python3 scripts/score_delta.py outside-margin.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    +0.0600
+95% CI:        [+0.0600, +0.0600]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [+0.0600, +0.0600]
+Equivalence:   NOT SHOWN (CI exceeds +/-0.0500; cannot rule out an effect this large).
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Independent expectation for the equivalence label: EQUIVALENT
+Binary-float subtraction for comparison: 0.04998999999999998
+just-inside: 8 separate families, 0.20 to 0.24999, exact delta 0.04999
+$ python3 scripts/score_delta.py just-inside.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    +0.0500
+95% CI:        [+0.0500, +0.0500]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [+0.0500, +0.0500]
+Equivalence:   EQUIVALENT (CI within +/-0.0500; no effect of practical size).
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Independent expectation for the equivalence label: NOT SHOWN
+Binary-float subtraction for comparison: 0.05001
+just-outside: 8 separate families, 0.20 to 0.25001, exact delta 0.05001
+$ python3 scripts/score_delta.py just-outside.jsonl --holdout-only --cluster-field family --sesoi 0.05
+Split:         holdout-only
+Cases:         8
+Clusters:      8 (family)
+Mean delta:    +0.0500
+95% CI:        [+0.0500, +0.0500]
+Sign-flip p:   0.0078
+SESOI:         +/-0.0500
+TOST 90% CI:   [+0.0500, +0.0500]
+Equivalence:   NOT SHOWN (CI exceeds +/-0.0500; cannot rule out an effect this large).
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Exact two-sided sign-flip tail = 2/32
+Runbook minimum of six independent units met: False
+five-default: 5 separate families, 0.50 to 0.75, exact delta 0.25
+$ python3 scripts/score_delta.py five-default.jsonl --holdout-only --cluster-field family
+Split:         holdout-only
+Cases:         5
+Clusters:      5 (family)
+Power:         UNDERPOWERED (fewer than 6 independent units).
+Verdict:       REJECT (UNDERPOWERED; N=5, clusters=5; use --allow-small to inspect).
+child exit 2
+
+Exact two-sided sign-flip tail = 2/32
+Runbook minimum of six independent units met: False
+five-inspect-default: 5 separate families, 0.50 to 0.75, exact delta 0.25
+$ python3 scripts/score_delta.py five-inspect-default.jsonl --holdout-only --cluster-field family --allow-small
+Split:         holdout-only
+Cases:         5
+Clusters:      5 (family)
+Power:         UNDERPOWERED (fewer than 6 independent units).
+Mean delta:    +0.2500
+95% CI:        [+0.2500, +0.2500]
+Sign-flip p:   0.0625
+Verdict:       REJECT (sign-flip p >= 0.05).
+child exit 1
+
+Exact two-sided sign-flip tail = 2/32
+Runbook minimum of six independent units met: False
+five-alpha10: 5 separate families, 0.50 to 0.75, exact delta 0.25
+$ python3 scripts/score_delta.py five-alpha10.jsonl --holdout-only --cluster-field family --alpha 0.10
+Split:         holdout-only
+Cases:         5
+Clusters:      5 (family)
+Power:         UNDERPOWERED (fewer than 6 independent units).
+Verdict:       REJECT (UNDERPOWERED; N=5, clusters=5; use --allow-small to inspect).
+child exit 2
+
+Exact two-sided sign-flip tail = 2/32
+Runbook minimum of six independent units met: False
+five-inspect-alpha10: 5 separate families, 0.50 to 0.75, exact delta 0.25
+$ python3 scripts/score_delta.py five-inspect-alpha10.jsonl --holdout-only --cluster-field family --allow-small --alpha 0.10
+Split:         holdout-only
+Cases:         5
+Clusters:      5 (family)
+Power:         UNDERPOWERED (fewer than 6 independent units).
+Mean delta:    +0.2500
+90% CI:        [+0.2500, +0.2500]
+Sign-flip p:   0.0625
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Exact two-sided sign-flip tail = 2/64
+Runbook minimum of six independent units met: True
+six-alpha10: 6 separate families, 0.50 to 0.75, exact delta 0.25
+$ python3 scripts/score_delta.py six-alpha10.jsonl --holdout-only --cluster-field family --alpha 0.10
+Split:         holdout-only
+Cases:         6
+Clusters:      6 (family)
+Mean delta:    +0.2500
+90% CI:        [+0.2500, +0.2500]
+Sign-flip p:   0.0312
+Verdict:       ACCEPT (improvement clears the noise floor).
+child exit 0
+
+Isolated source fault: count exactly six clusters as underpowered.
+$ python3 -m unittest discover -s tests -p test_score_delta.py -v -k six_fact_pairs_can_pass_as_six_independent_units
+test_six_fact_pairs_can_pass_as_six_independent_units (test_score_delta.GateVerdicts.test_six_fact_pairs_can_pass_as_six_independent_units) ... FAIL
+
+======================================================================
+FAIL: test_six_fact_pairs_can_pass_as_six_independent_units (test_score_delta.GateVerdicts.test_six_fact_pairs_can_pass_as_six_independent_units)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmpsz52ej2p/six-counted-as-underpowered/tests/test_score_delta.py", line 99, in test_six_fact_pairs_can_pass_as_six_independent_units
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+AssertionError: 2 != 0 : Split:         all-cases
+Cases:         12
+Clusters:      6 (pair_id)
+Power:         UNDERPOWERED (fewer than 6 independent units).
+Verdict:       REJECT (UNDERPOWERED; N=12, clusters=6; use --allow-small to inspect).
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.041s
+
+FAILED (failures=1)
+child exit 1
+

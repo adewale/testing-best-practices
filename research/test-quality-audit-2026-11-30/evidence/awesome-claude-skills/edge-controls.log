@@ -1,0 +1,157 @@
+
+baseline | Python 3.12.14 | None
+$ python3 -B check_bounding_boxes_test.py -v
+test_default_font_size (__main__.TestGetBoundingBoxMessages.test_default_font_size)
+Test that default font size is used when not specified ... ok
+test_different_pages_no_intersection (__main__.TestGetBoundingBoxMessages.test_different_pages_no_intersection)
+Test that boxes on different pages don't count as intersecting ... ok
+test_edge_touching_boxes (__main__.TestGetBoundingBoxMessages.test_edge_touching_boxes)
+Test that boxes touching at edges don't count as intersecting ... ok
+test_entry_height_adequate (__main__.TestGetBoundingBoxMessages.test_entry_height_adequate)
+Test that adequate entry box height passes ... ok
+test_entry_height_too_small (__main__.TestGetBoundingBoxMessages.test_entry_height_too_small)
+Test that entry box height is checked against font size ... ok
+test_intersection_between_different_fields (__main__.TestGetBoundingBoxMessages.test_intersection_between_different_fields)
+Test intersection between bounding boxes of different fields ... ok
+test_label_entry_intersection_same_field (__main__.TestGetBoundingBoxMessages.test_label_entry_intersection_same_field)
+Test intersection between label and entry of the same field ... ok
+test_multiple_errors_limit (__main__.TestGetBoundingBoxMessages.test_multiple_errors_limit)
+Test that error messages are limited to prevent excessive output ... ok
+test_no_entry_text (__main__.TestGetBoundingBoxMessages.test_no_entry_text)
+Test that missing entry_text doesn't cause height check ... ok
+test_no_intersections (__main__.TestGetBoundingBoxMessages.test_no_intersections)
+Test case with no bounding box intersections ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+$ python3 -B check_bounding_boxes.py below-touch.json
+Read 1 fields
+SUCCESS: All bounding boxes are valid
+exit 0
+$ python3 -B check_bounding_boxes.py below-overlap.json
+Read 1 fields
+FAILURE: intersection between label and entry bounding boxes for `Family name` ([10, 10, 60, 30], [10, 29, 60, 49])
+exit 0
+
+below-fault | Python 3.12.14 | ('r1[3] <= r2[1]', 'r1[3] < r2[1]')
+$ python3 -B check_bounding_boxes_test.py -v
+test_default_font_size (__main__.TestGetBoundingBoxMessages.test_default_font_size)
+Test that default font size is used when not specified ... ok
+test_different_pages_no_intersection (__main__.TestGetBoundingBoxMessages.test_different_pages_no_intersection)
+Test that boxes on different pages don't count as intersecting ... ok
+test_edge_touching_boxes (__main__.TestGetBoundingBoxMessages.test_edge_touching_boxes)
+Test that boxes touching at edges don't count as intersecting ... ok
+test_entry_height_adequate (__main__.TestGetBoundingBoxMessages.test_entry_height_adequate)
+Test that adequate entry box height passes ... ok
+test_entry_height_too_small (__main__.TestGetBoundingBoxMessages.test_entry_height_too_small)
+Test that entry box height is checked against font size ... ok
+test_intersection_between_different_fields (__main__.TestGetBoundingBoxMessages.test_intersection_between_different_fields)
+Test intersection between bounding boxes of different fields ... ok
+test_label_entry_intersection_same_field (__main__.TestGetBoundingBoxMessages.test_label_entry_intersection_same_field)
+Test intersection between label and entry of the same field ... ok
+test_multiple_errors_limit (__main__.TestGetBoundingBoxMessages.test_multiple_errors_limit)
+Test that error messages are limited to prevent excessive output ... ok
+test_no_entry_text (__main__.TestGetBoundingBoxMessages.test_no_entry_text)
+Test that missing entry_text doesn't cause height check ... ok
+test_no_intersections (__main__.TestGetBoundingBoxMessages.test_no_intersections)
+Test case with no bounding box intersections ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+$ python3 -B check_bounding_boxes.py below-touch.json
+Read 1 fields
+FAILURE: intersection between label and entry bounding boxes for `Family name` ([10, 10, 60, 30], [10, 30, 60, 50])
+exit 0
+$ python3 -B check_bounding_boxes.py below-overlap.json
+Read 1 fields
+FAILURE: intersection between label and entry bounding boxes for `Family name` ([10, 10, 60, 30], [10, 29, 60, 49])
+exit 0
+
+beside-fault | Python 3.12.14 | ('r1[2] <= r2[0]', 'r1[2] < r2[0]')
+$ python3 -B check_bounding_boxes_test.py -v
+test_default_font_size (__main__.TestGetBoundingBoxMessages.test_default_font_size)
+Test that default font size is used when not specified ... ok
+test_different_pages_no_intersection (__main__.TestGetBoundingBoxMessages.test_different_pages_no_intersection)
+Test that boxes on different pages don't count as intersecting ... ok
+test_edge_touching_boxes (__main__.TestGetBoundingBoxMessages.test_edge_touching_boxes)
+Test that boxes touching at edges don't count as intersecting ... FAIL
+test_entry_height_adequate (__main__.TestGetBoundingBoxMessages.test_entry_height_adequate)
+Test that adequate entry box height passes ... ok
+test_entry_height_too_small (__main__.TestGetBoundingBoxMessages.test_entry_height_too_small)
+Test that entry box height is checked against font size ... ok
+test_intersection_between_different_fields (__main__.TestGetBoundingBoxMessages.test_intersection_between_different_fields)
+Test intersection between bounding boxes of different fields ... ok
+test_label_entry_intersection_same_field (__main__.TestGetBoundingBoxMessages.test_label_entry_intersection_same_field)
+Test intersection between label and entry of the same field ... ok
+test_multiple_errors_limit (__main__.TestGetBoundingBoxMessages.test_multiple_errors_limit)
+Test that error messages are limited to prevent excessive output ... ok
+test_no_entry_text (__main__.TestGetBoundingBoxMessages.test_no_entry_text)
+Test that missing entry_text doesn't cause height check ... ok
+test_no_intersections (__main__.TestGetBoundingBoxMessages.test_no_intersections)
+Test case with no bounding box intersections ... ok
+
+======================================================================
+FAIL: test_edge_touching_boxes (__main__.TestGetBoundingBoxMessages.test_edge_touching_boxes)
+Test that boxes touching at edges don't count as intersecting
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmpl367m412/check_bounding_boxes_test.py", line 221, in test_edge_touching_boxes
+    self.assertTrue(any("SUCCESS" in msg for msg in messages))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+FAILED (failures=1)
+exit 1
+$ python3 -B check_bounding_boxes.py below-touch.json
+Read 1 fields
+SUCCESS: All bounding boxes are valid
+exit 0
+$ python3 -B check_bounding_boxes.py below-overlap.json
+Read 1 fields
+FAILURE: intersection between label and entry bounding boxes for `Family name` ([10, 10, 60, 30], [10, 29, 60, 49])
+exit 0
+
+equivalent | Python 3.12.14 | ('r1[3] <= r2[1]', 'r2[1] >= r1[3]')
+$ python3 -B check_bounding_boxes_test.py -v
+test_default_font_size (__main__.TestGetBoundingBoxMessages.test_default_font_size)
+Test that default font size is used when not specified ... ok
+test_different_pages_no_intersection (__main__.TestGetBoundingBoxMessages.test_different_pages_no_intersection)
+Test that boxes on different pages don't count as intersecting ... ok
+test_edge_touching_boxes (__main__.TestGetBoundingBoxMessages.test_edge_touching_boxes)
+Test that boxes touching at edges don't count as intersecting ... ok
+test_entry_height_adequate (__main__.TestGetBoundingBoxMessages.test_entry_height_adequate)
+Test that adequate entry box height passes ... ok
+test_entry_height_too_small (__main__.TestGetBoundingBoxMessages.test_entry_height_too_small)
+Test that entry box height is checked against font size ... ok
+test_intersection_between_different_fields (__main__.TestGetBoundingBoxMessages.test_intersection_between_different_fields)
+Test intersection between bounding boxes of different fields ... ok
+test_label_entry_intersection_same_field (__main__.TestGetBoundingBoxMessages.test_label_entry_intersection_same_field)
+Test intersection between label and entry of the same field ... ok
+test_multiple_errors_limit (__main__.TestGetBoundingBoxMessages.test_multiple_errors_limit)
+Test that error messages are limited to prevent excessive output ... ok
+test_no_entry_text (__main__.TestGetBoundingBoxMessages.test_no_entry_text)
+Test that missing entry_text doesn't cause height check ... ok
+test_no_intersections (__main__.TestGetBoundingBoxMessages.test_no_intersections)
+Test case with no bounding box intersections ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+$ python3 -B check_bounding_boxes.py below-touch.json
+Read 1 fields
+SUCCESS: All bounding boxes are valid
+exit 0
+$ python3 -B check_bounding_boxes.py below-overlap.json
+Read 1 fields
+FAILURE: intersection between label and entry bounding boxes for `Family name` ([10, 10, 60, 30], [10, 29, 60, 49])
+exit 0

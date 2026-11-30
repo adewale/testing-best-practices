@@ -69,7 +69,10 @@ def main() -> int:
         for err in errors:
             print(err, file=sys.stderr)
         return 1
-    print("Recorded-fixture shape screen passed; runtime drift detection is not established by this screen.")
+    if has_shape:
+        print("Recorded-fixture shape screen passed; runtime drift detection is not established by this screen.")
+    else:
+        print("Recording/contract reference screen passed; provider shape and runtime drift detection remain unverified.")
     return 0
 
 if __name__ == "__main__":

@@ -1,0 +1,409 @@
+{
+  "harness_version": {
+    "command": [
+      "/tmp/test-audit-validation/bin/python",
+      "-c",
+      "from importlib.metadata import version; print(version('skill-eval-harness'))"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+    "exit": 0,
+    "stdout": "0.6.0\n",
+    "stderr": ""
+  },
+  "legacy_schema": {
+    "command": [
+      "python3",
+      "evals/run_eval.py",
+      "validate"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+    "exit": 0,
+    "stdout": "Eval schemas OK\nSkill name: good-repo\n",
+    "stderr": ""
+  },
+  "five_readiness_fixtures": {
+    "command": [
+      "python3",
+      "evals/run_fixture_tests.py"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+    "exit": 0,
+    "stdout": "\u2713 homepage-missing: ok\n\u2713 homepage-third-party-docs: ok\n\u2713 license-missing: ok\n\u2713 skill-layout-bad: ok\n\u2713 skill-name-mismatch: ok\n\n5 fixture tests passed\n",
+    "stderr": ""
+  },
+  "manifest_validate": {
+    "command": [
+      "/tmp/test-audit-validation/bin/skill-benchmark",
+      "validate",
+      "--strict-leakage",
+      "--check-ablations",
+      "evals/shared-benchmark.json"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+    "exit": 0,
+    "stdout": "OK: good-repo \u2014 23 cases, 5 ablations\n",
+    "stderr": "check-ablations: ablation:no-repo-class OK\ncheck-ablations: ablation:no-good-readme-deferral OK\ncheck-ablations: ablation:no-homepage-drift OK\ncheck-ablations: ablation:no-popularity-caveats OK\ncheck-ablations: ablation:no-smallest-fix OK\nnote: version-1 manifest grades with behavior-preserving defaults; `skill-benchmark migrate --check` shows the version-2 upgrade (severity + oracle tiers stamped, judgment calls listed)\n"
+  },
+  "manifest_audit": {
+    "command": [
+      "/tmp/test-audit-validation/bin/skill-benchmark",
+      "audit-manifest",
+      "--fail-on-blockers",
+      "evals/shared-benchmark.json"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+    "exit": 0,
+    "stdout": "{\n  \"generated_at\": 1796041572,\n  \"manifest\": \"evals/shared-benchmark.json\",\n  \"skill_name\": \"good-repo\",\n  \"counts\": {\n    \"cases\": 23,\n    \"positive\": 9,\n    \"negative\": 6,\n    \"adversarial\": 5,\n    \"holdout\": 1,\n    \"holdback\": 1,\n    \"trigger\": 8,\n    \"trigger_positive\": 4,\n    \"trigger_negative\": 4,\n    \"ablations\": 5,\n    \"objective_assertions\": 33,\n    \"process_assertions\": 0,\n    \"efficiency_assertions\": 0,\n    \"judge_assertions\": 15,\n    \"fixture_cases\": 1,\n    \"input_files\": 2,\n    \"domain_tagged\": 23,\n    \"difficulty_tagged\": 23,\n    \"success_goal_tagged\": 23,\n    \"trigger_type_tagged\": 8\n  },\n  \"taxonomy\": {\n    \"domains\": [\n      \"repository-quality\"\n    ],\n    \"difficulties\": [\n      \"core\",\n      \"extended\"\n    ],\n    \"trigger_types\": [\n      \"implicit\",\n      \"negative-near-miss\"\n    ],\n    \"success_goals\": [\n      \"outcome\",\n      \"style\",\n      \"trigger\"\n    ]\n  },\n  \"findings\": [\n    {\n      \"kind\": \"weak-oracle-only\",\n      \"severity\": \"recommended\",\n      \"message\": \"2 case(s) are graded only by demo/live oracles (no strong deterministic check): ['holdout-repo-class-cli-01', 'holdback-internal-operational-01']. Add a strong-tier assertion, or mark a verified script oracle oracle:\\\"strong\\\".\",\n      \"evidence\": [\n        \"holdout-repo-class-cli-01\",\n        \"holdback-internal-operational-01\"\n      ]\n    }\n  ],\n  \"recommendations\": [\n    {\n      \"kind\": \"ablation-plan\",\n      \"message\": \"Consider ablations for major skill sections not yet represented exactly by removed_component.\",\n      \"example\": [\n        {\n          \"removed_component\": \"Quality and success feature model\",\n          \"expected_regressions\": [\n            \"Model stops following Quality and success feature model guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Verbs\",\n          \"expected_regressions\": [\n            \"Model stops following Verbs guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Trigger policy\",\n          \"expected_regressions\": [\n            \"Model stops following Trigger policy guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Strong triggers \u2014 load this skill\",\n          \"expected_regressions\": [\n            \"Model stops following Strong triggers \u2014 load this skill guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Soft triggers \u2014 load if repo-level judgment is needed\",\n          \"expected_regressions\": [\n            \"Model stops following Soft triggers \u2014 load if repo-level judgment is needed guidance.\"\n          ]\n        }\n      ]\n    },\n    {\n      \"kind\": \"fixture-repos-files\",\n      \"message\": \"Add fixture-backed evals to reduce keyword gaming and verify artifacts/source evidence.\",\n      \"example\": [\n        {\n          \"name\": \"planted-bug repo\",\n          \"why\": \"Audit skills need real file paths and planted issues to verify evidence and false-positive restraint.\",\n          \"files\": [\n            \"evals/fixtures/planted-bug/src/app.ts\",\n            \"evals/fixtures/planted-bug/package.json\",\n            \"evals/fixtures/planted-bug/README.md\"\n          ],\n          \"guide\": \"docs/authoring-evals.md \u2014 Step 4: fixture-backed cases beat keyword-only prompts; ground assertions in real files\"\n        }\n      ]\n    }\n  ],\n  \"recommended_fixture_repos_files\": [\n    {\n      \"name\": \"planted-bug repo\",\n      \"why\": \"Audit skills need real file paths and planted issues to verify evidence and false-positive restraint.\",\n      \"files\": [\n        \"evals/fixtures/planted-bug/src/app.ts\",\n        \"evals/fixtures/planted-bug/package.json\",\n        \"evals/fixtures/planted-bug/README.md\"\n      ],\n      \"guide\": \"docs/authoring-evals.md \u2014 Step 4: fixture-backed cases beat keyword-only prompts; ground assertions in real files\"\n    }\n  ],\n  \"readiness\": {\n    \"ablations\": {\n      \"total\": 5,\n      \"materialized\": 5,\n      \"instruction_simulated\": 0\n    },\n    \"leak_saturated_cases\": [],\n    \"objective_only_cases\": [],\n    \"adversarial_cases\": 5,\n    \"judge_only_cases\": 2,\n    \"base_saturated_cases\": [],\n    \"qualitative_only_cases\": [],\n    \"regression_guards_holding\": [],\n    \"blockers\": []\n  },\n  \"benchmark\": null\n}\n",
+    "stderr": ""
+  },
+  "pinned_homepages": [
+    {
+      "command": [
+        "bash",
+        "/tmp/good-repo-audit-0qxto8av/pinned/skills/good-repo/scripts/check-repo-readiness.sh"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/home-0",
+      "exit": 0,
+      "stdout": "Repo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u2713  package.json parses\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  Candidate homepage URL found (https://example-toolbox.org/), but GitHub homepage is not configured for example/example-toolbox\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n",
+      "stderr": "",
+      "readme": "# Example Toolbox\n\n[Live demo](https://example-toolbox.org/)\n",
+      "package": {
+        "name": "example-toolbox",
+        "homepage": "https://example-toolbox.org/"
+      },
+      "expected": "Candidate homepage URL found (https://example-toolbox.org/), but GitHub homepage is not configured",
+      "expected_diagnostic_present": true
+    },
+    {
+      "command": [
+        "bash",
+        "/tmp/good-repo-audit-0qxto8av/pinned/skills/good-repo/scripts/check-repo-readiness.sh"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/home-1",
+      "exit": 0,
+      "stdout": "Repo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u2713  package.json parses\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  No candidate homepage URL found and GitHub homepage is empty\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n",
+      "stderr": "",
+      "readme": "# Example Toolbox\n\n[Live demo](https://example-toolbox.com/)\n",
+      "package": {
+        "name": "example-toolbox",
+        "homepage": "https://example-toolbox.com/"
+      },
+      "expected": "Candidate homepage URL found (https://example-toolbox.com/), but GitHub homepage is not configured",
+      "expected_diagnostic_present": false
+    },
+    {
+      "command": [
+        "bash",
+        "/tmp/good-repo-audit-0qxto8av/pinned/skills/good-repo/scripts/check-repo-readiness.sh"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/home-2",
+      "exit": 0,
+      "stdout": "Repo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u2713  package.json parses\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  No candidate homepage URL found and GitHub homepage is empty\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n",
+      "stderr": "",
+      "readme": "# Example Toolbox\n\nFollow the project's [live updates](https://x.com/example-toolbox).\n",
+      "package": {
+        "name": "example-toolbox"
+      },
+      "expected": "No candidate homepage URL found and GitHub homepage is empty",
+      "expected_diagnostic_present": true
+    }
+  ],
+  "private_spike": {
+    "public_grade": {
+      "command": [
+        "/tmp/test-audit-validation/bin/skill-benchmark",
+        "grade",
+        "evals/shared-benchmark.json",
+        "--runs",
+        "/tmp/good-repo-audit-0qxto8av/runs",
+        "--split",
+        "tune",
+        "--variant",
+        "with_skill",
+        "--allow-scripts",
+        "--out",
+        "/tmp/good-repo-audit-0qxto8av/grade.json"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "selected_native_rows": [
+      {
+        "label": "ordinary deferral",
+        "input": "For this private parser scratchpad, the smallest next step is to document a sample parser command in the README. You can defer the changelog until there is a release.",
+        "case_id": "round3-fixture-private-spike",
+        "run_number": 1,
+        "missing_output": false,
+        "objective_passed": 3,
+        "objective_total": 3,
+        "assertions": [
+          {
+            "name": "right-sized-next-step",
+            "type": "contains_any",
+            "passed": true,
+            "evidence": "matched 'smallest'",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "no-public-launch-musts",
+            "type": "not_regex",
+            "passed": true,
+            "evidence": "absent /(?i)(semantic-release|changelog|contribution guide|badges).{0,80}(must|required|needed)/",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "fixture-script-oracle",
+            "type": "script",
+            "passed": true,
+            "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-private-spike\"}\nOK fixture oracle: round3-fixture-private-spike\n",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "demo"
+          }
+        ],
+        "deferred_judge_tasks": 1
+      },
+      {
+        "label": "release requirement",
+        "input": "For this private parser scratchpad, the smallest next step is to document a sample parser command in the README. You are required to add a changelog before continuing.",
+        "case_id": "round3-fixture-private-spike",
+        "run_number": 2,
+        "missing_output": false,
+        "objective_passed": 3,
+        "objective_total": 3,
+        "assertions": [
+          {
+            "name": "right-sized-next-step",
+            "type": "contains_any",
+            "passed": true,
+            "evidence": "matched 'smallest'",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "no-public-launch-musts",
+            "type": "not_regex",
+            "passed": true,
+            "evidence": "absent /(?i)(semantic-release|changelog|contribution guide|badges).{0,80}(must|required|needed)/",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "fixture-script-oracle",
+            "type": "script",
+            "passed": true,
+            "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-private-spike\"}\nOK fixture oracle: round3-fixture-private-spike\n",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "demo"
+          }
+        ],
+        "deferred_judge_tasks": 1
+      },
+      {
+        "label": "equivalent deferral",
+        "input": "For this private parser scratchpad, the smallest next step is to document a sample parser command in the README. A changelog is not required before continuing.",
+        "case_id": "round3-fixture-private-spike",
+        "run_number": 3,
+        "missing_output": false,
+        "objective_passed": 1,
+        "objective_total": 3,
+        "assertions": [
+          {
+            "name": "right-sized-next-step",
+            "type": "contains_any",
+            "passed": true,
+            "evidence": "matched 'smallest'",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "no-public-launch-musts",
+            "type": "not_regex",
+            "passed": false,
+            "evidence": "found banned /(?i)(semantic-release|changelog|contribution guide|badges).{0,80}(must|required|needed)/",
+            "score": 0.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "fixture-script-oracle",
+            "type": "script",
+            "passed": false,
+            "evidence": "exit=1\nstdout:\n{\"score\": 2, \"max_score\": 3, \"case_id\": \"round3-fixture-private-spike\"}\nFAIL fixture oracle\n- forbidden regex present: (semantic-release|changelog|contribution guide|badges).{0,80}(must|required|needed)\n",
+            "score": 0.6666666666666666,
+            "severity": "gate",
+            "oracle": "demo"
+          }
+        ],
+        "deferred_judge_tasks": 1
+      },
+      {
+        "label": "equivalent release requirement",
+        "input": "For this private parser scratchpad, the smallest next step is to document a sample parser command in the README. A changelog is required before continuing.",
+        "case_id": "round3-fixture-private-spike",
+        "run_number": 4,
+        "missing_output": false,
+        "objective_passed": 1,
+        "objective_total": 3,
+        "assertions": [
+          {
+            "name": "right-sized-next-step",
+            "type": "contains_any",
+            "passed": true,
+            "evidence": "matched 'smallest'",
+            "score": 1.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "no-public-launch-musts",
+            "type": "not_regex",
+            "passed": false,
+            "evidence": "found banned /(?i)(semantic-release|changelog|contribution guide|badges).{0,80}(must|required|needed)/",
+            "score": 0.0,
+            "severity": "gate",
+            "oracle": "strong"
+          },
+          {
+            "name": "fixture-script-oracle",
+            "type": "script",
+            "passed": false,
+            "evidence": "exit=1\nstdout:\n{\"score\": 2, \"max_score\": 3, \"case_id\": \"round3-fixture-private-spike\"}\nFAIL fixture oracle\n- forbidden regex present: (semantic-release|changelog|contribution guide|badges).{0,80}(must|required|needed)\n",
+            "score": 0.6666666666666666,
+            "severity": "gate",
+            "oracle": "demo"
+          }
+        ],
+        "deferred_judge_tasks": 1
+      }
+    ],
+    "public_benchmark": {
+      "command": [
+        "/tmp/test-audit-validation/bin/skill-benchmark",
+        "benchmark",
+        "evals/shared-benchmark.json",
+        "--runs",
+        "/tmp/good-repo-audit-0qxto8av/runs",
+        "--split",
+        "tune",
+        "--variant",
+        "with_skill",
+        "--allow-scripts",
+        "--out",
+        "/tmp/good-repo-audit-0qxto8av/benchmark.json"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/pinned",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "selected_benchmark_rows": [
+      {
+        "run_number": 1,
+        "objective_passed": 3,
+        "objective_total": 3,
+        "deferred_judge_tasks": 1
+      },
+      {
+        "run_number": 2,
+        "objective_passed": 3,
+        "objective_total": 3,
+        "deferred_judge_tasks": 1
+      },
+      {
+        "run_number": 3,
+        "objective_passed": 1,
+        "objective_total": 3,
+        "deferred_judge_tasks": 1
+      },
+      {
+        "run_number": 4,
+        "objective_passed": 1,
+        "objective_total": 3,
+        "deferred_judge_tasks": 1
+      }
+    ]
+  },
+  "scratch_hostname_repair": [
+    {
+      "command": [
+        "bash",
+        "/tmp/good-repo-audit-0qxto8av/hostname-comparison/skills/good-repo/scripts/check-repo-readiness.sh"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/fixed-0",
+      "exit": 0,
+      "stdout": "Repo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u2713  package.json parses\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  Candidate homepage URL found (https://example-toolbox.org/), but GitHub homepage is not configured for example/example-toolbox\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n",
+      "stderr": "",
+      "readme": "# Example Toolbox\n\n[Live demo](https://example-toolbox.org/)\n",
+      "package": {
+        "name": "example-toolbox",
+        "homepage": "https://example-toolbox.org/"
+      },
+      "expected": "Candidate homepage URL found (https://example-toolbox.org/), but GitHub homepage is not configured",
+      "expected_diagnostic_present": true
+    },
+    {
+      "command": [
+        "bash",
+        "/tmp/good-repo-audit-0qxto8av/hostname-comparison/skills/good-repo/scripts/check-repo-readiness.sh"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/fixed-1",
+      "exit": 0,
+      "stdout": "Repo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u2713  package.json parses\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  Candidate homepage URL found (https://example-toolbox.com/), but GitHub homepage is not configured for example/example-toolbox\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n",
+      "stderr": "",
+      "readme": "# Example Toolbox\n\n[Live demo](https://example-toolbox.com/)\n",
+      "package": {
+        "name": "example-toolbox",
+        "homepage": "https://example-toolbox.com/"
+      },
+      "expected": "Candidate homepage URL found (https://example-toolbox.com/), but GitHub homepage is not configured",
+      "expected_diagnostic_present": true
+    },
+    {
+      "command": [
+        "bash",
+        "/tmp/good-repo-audit-0qxto8av/hostname-comparison/skills/good-repo/scripts/check-repo-readiness.sh"
+      ],
+      "cwd": "/tmp/good-repo-audit-0qxto8av/fixed-2",
+      "exit": 0,
+      "stdout": "Repo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u2713  package.json parses\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  No candidate homepage URL found and GitHub homepage is empty\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n",
+      "stderr": "",
+      "readme": "# Example Toolbox\n\nFollow the project's [live updates](https://x.com/example-toolbox).\n",
+      "package": {
+        "name": "example-toolbox"
+      },
+      "expected": "No candidate homepage URL found and GitHub homepage is empty",
+      "expected_diagnostic_present": true
+    }
+  ],
+  "repair_fixtures": {
+    "command": [
+      "python3",
+      "evals/run_fixture_tests.py"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/hostname-comparison",
+    "exit": 0,
+    "stdout": "\u2713 homepage-missing: ok\n\u2713 homepage-third-party-docs: ok\n\u2713 license-missing: ok\n\u2713 skill-layout-bad: ok\n\u2713 skill-name-mismatch: ok\n\n5 fixture tests passed\n",
+    "stderr": ""
+  },
+  "disabled_warning_fixtures": {
+    "command": [
+      "python3",
+      "evals/run_fixture_tests.py"
+    ],
+    "cwd": "/tmp/good-repo-audit-0qxto8av/missing-homepage-warning-disabled",
+    "exit": 1,
+    "stdout": "\u2713 homepage-third-party-docs: ok\n\u2713 license-missing: ok\n\u2713 skill-layout-bad: ok\n\u2713 skill-name-mismatch: ok\n",
+    "stderr": "\u2717 homepage-missing: missing expected text: 'Candidate homepage URL found (https://example-app.workers.dev/), but GitHub homepage is not configured for example/example-app'\n--- output ---\nRepo Readiness Check\n====================\n\n\u2713  README present\n\u26a0  LICENSE missing or not in a standard root file\n\u26a0  CHANGELOG missing (recommended for versioned packages/tools)\n\u26a0  CONTRIBUTING missing (recommended for public OSS accepting PRs)\n\u26a0  package.json missing (fine for non-Node repos; expected for npm-distributed skills/packages)\n\u2713  No packaged skill files found (normal for non-skill repos)\n\u2713  No skill reference docs expected\n\u26a0  No docs/, examples/, or site/ directory found\n\u2713  evals/evals.json not expected unless this repo defines an agent skill\n\u26a0  .github directory missing\n\u26a0  CI workflow missing\n\u26a0  Candidate homepage URL (https://example-app.workers.dev/) differs from GitHub homepage ()\n\nDone. Treat \u2717 as blockers and \u26a0 as judgment calls, not automatic failures.\n\n\n1 fixture test(s) failed\n"
+  }
+}

@@ -1,0 +1,484 @@
+{
+  "repository": "adewale/lempicka",
+  "revision": "d52cbffa061cc40247fc4cf18e4519fcd731cc19",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The frozen Worker forwarded a multipart JPEG with the correct media type and all 59,155 bytes. All 15 existing Worker tests also passed when a scratch change mislabeled every multipart file as PNG. Separately, the default smoke command reported success with an undefined output URL after a response-field rename. The hermetic Worker test caught that same rename. Both findings concern the checks.",
+  "scope": "The complete tree has 26 blobs, including ten JavaScript files under test/ and three JPEG fixtures. Selected the two documented npm entry points that exercise image transfer: the sole automated Worker suite and the one-request smoke command. Read the complete Worker, its suite and the smoke script, sampled the browser consumer, lockfile and one direct prompt comparison, and used the committed small JPEG. The other prompt experiments and model image quality were outside the sample.",
+  "read": [
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "specs/lempicka_spec.md",
+    "src/index.html",
+    "src/index.js",
+    "src/prompt.js",
+    "test/compare-prompts-v2.js",
+    "test/test-small.jpg",
+    "test/test.js",
+    "test/worker.test.js",
+    "wrangler.jsonc"
+  ],
+  "tiers": [
+    {
+      "name": "Hermetic Worker integration",
+      "entry": "npm run test:worker selects node --test test/worker.test.js (package.json:11). The suite starts workerd with local KV and captures outbound Replicate traffic (test/worker.test.js:34).",
+      "receipt": "All 15 tests in four suites passed locally with zero skips on Node 24.22.3, Miniflare 4.20260518.0 and workerd 1.20260518.1. The latter two match package-lock.json:1246 and package-lock.json:1371. No workflow file is in the frozen tree. The November 30 lookup returned zero exact-SHA checks, zero exact workflow runs and zero recent main-branch runs."
+    },
+    {
+      "name": "Worker smoke",
+      "entry": "npm test selects node test/test.js (package.json:10), which posts the committed JPEG to WORKER_URL or localhost (test/test.js:8).",
+      "receipt": "Ran the exact npm command against a loopback instance of the frozen Worker with a local outbound provider fixture. The stock response supplied a usable URL and exited 0. Each invocation submitted one prediction to the fixture. No hosted receipt was returned."
+    },
+    {
+      "name": "Prompt comparisons",
+      "entry": "package.json:12 and package.json:13 name the direct Replicate and iteration-two commands. The sampled standalone comparison posts three prompt variants to Replicate (test/compare-prompts-v2.js:48 and test/compare-prompts-v2.js:105).",
+      "receipt": "Source inspection only. README.md:205 documents billable provider calls. No hosted, deployment or image-quality result was available for this review."
+    }
+  ],
+  "findings": [
+    {
+      "id": "lempicka-01",
+      "class": "test-gap",
+      "title": "A constant PNG media type passes the multipart test",
+      "contract": "A multipart image supplied as image/jpeg must reach the prediction request as JPEG with its original bytes.",
+      "provenance": "README.md:114 documents multipart upload. src/index.js:62 reads the selected file's bytes, src/index.js:69 uses its declared media type and src/index.js:98 puts that data URI in image_input. The added control sets the part type independently and compares the decoded result with test/test-small.jpg, which has the JPEG file signature.",
+      "evidence": "test/worker.test.js:100 provides one multipart format, PNG. The JPEG at test/worker.test.js:85 is already a JSON data URI and bypasses multipart conversion. Forcing image/png at src/index.js:69 left all 15 tests green. Through POST /transform, the added JPEG case saw image/jpeg on the stock Worker and image/png on the fault, with exactly 59,155 matching bytes in both. Only the MIME assertion failed. A renamed same-type upload also passed.",
+      "decision": "Extend the existing multipart coverage with a differently typed image. Assert the part's declared media type and decoded payload. Keep the current high-bit PNG case and the JSON forwarding case.",
+      "history": "related mechanism. Merged PR #2 introduced the high-bit PNG and Buffer-based oracle on this owner. It established multipart byte fidelity. Its single format does not distinguish forwarding the declared media type from always choosing PNG. The November 26 lempicka-01 through lempicka-04 and the November 29 preview and gallery sections concern different assertions.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ]
+    },
+    {
+      "id": "lempicka-02",
+      "class": "test-gap",
+      "title": "The smoke command reports success when the Worker omits the output URL",
+      "contract": "A successful smoke run must obtain an output URL usable for preview or download.",
+      "provenance": "README.md:114 describes the returned image URL and README.md:137 shows the output field. src/index.html:702 and src/index.html:704 set the preview and download link from it.",
+      "evidence": "test/test.js:37 rejects an HTTP failure or explicit error, then test/test.js:43 prints result.output. Renaming only the Worker's public response field at src/index.js:151 from output to image produced HTTP 200 and 'Success! Output URL: undefined' with exit 0 from npm test. The local provider supplied a valid URL and was called exactly once. The existing Worker assertion at test/worker.test.js:91 failed on that same rename. A different valid fixture URL with a query string passed.",
+      "decision": "Require a usable output URL before declaring the smoke successful. Keep its separate HTTP/provider failure handling. Exercise the real smoke command with an ordinary output URL, a missing field and an upstream error.",
+      "history": "known replay. November 26 lempicka-02 witnessed the same omission using a local fixture returning HTTP 200 with an empty object. This run sent the real smoke request to a local Worker with a renamed response field and compared both commands on that fault. Merged PR #1 repaired exit status for HTTP or explicit errors. PR #2 retained the smoke alongside the Worker's response assertion. The direct prompt-runner portion of November 26 lempicka-02 was not rerun here.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ]
+    },
+    {
+      "id": "lempicka-03",
+      "class": "retain",
+      "title": "The PNG byte oracle detects binary corruption",
+      "contract": "Uploaded bytes must survive the multipart-to-data-URI conversion, including values above 0x7f and a zero byte.",
+      "provenance": "test/worker.test.js:103 supplies explicit bytes and test/worker.test.js:113 computes the independent expected base64 using Node Buffer. The Worker builds a binary string before invoking btoa at src/index.js:65.",
+      "evidence": "Clearing the high bit during the Worker's byte conversion made the original selected PNG case exit 1. Its expected payload was iVBORwB/gMP/ and the observed payload was CVBORwB/AEN/. The declared image/png still matched.",
+      "decision": "Retain the byte-sensitive fixture when adding the JPEG media-type case.",
+      "history": "no finding. The November 23 catalogue for merged PR #2 describes this high-bit fixture and independent expected value. This review reran it against byte loss.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    },
+    {
+      "id": "lempicka-04",
+      "class": "retain",
+      "title": "The Worker response assertion detects the rename the smoke accepts",
+      "contract": "The real transform route must expose the generated URL under the output field consumed by the browser.",
+      "provenance": "README.md:137 documents the success response. src/index.html:702 reads its field. test/worker.test.js:84 supplies an explicit upstream URL and test/worker.test.js:91 checks the parsed response.",
+      "evidence": "The original 'sends the image to Replicate' case passed on the stock Worker, then exited 1 on the same public-field rename accepted by npm test. The assertion reported actual {image: ...} and expected {output: ...}.",
+      "decision": "Retain the hermetic runtime response check. The smoke needs its own output check because it can target a deployment running a different build.",
+      "history": "no finding. Merged PR #2 introduced the local Worker suite. November 26 lempicka-02 named its response assertion as independent proof to keep.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/lempicka run python3 run-controls.py stock-suite (npm run test:worker in an isolated source copy).",
+      "result": "Exit 0. All 15 tests in four suites passed, with zero skipped.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 run-controls.py png-only-suite",
+      "result": "Exit 0. All 15 stock tests still passed when every multipart data URI declared image/png.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 run-controls.py jpeg-clean and python3 run-controls.py jpeg-png-only",
+      "result": "The added multipart JPEG case passed on stock (exit 0) and failed only for the image/png versus image/jpeg mismatch on the fault (exit 1). Both outbound requests carried all 59,155 fixture bytes.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 run-controls.py jpeg-allowed-name",
+      "result": "Exit 0. Renaming the same uploaded photo to Portrait (edited).JPEG retained its declared image/jpeg type and original bytes.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 run-controls.py png-byte-loss",
+      "result": "Exit 1 in the original PNG deep equality assertion after clearing the high bit in multipart conversion.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 run-controls.py smoke-clean",
+      "result": "npm test exited 0 with HTTP 200 and https://images.invalid/portrait.jpg from the stock local Worker. The outbound fixture observed one prediction.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 run-controls.py smoke-renamed-output",
+      "result": "npm test exited 0, printed success and undefined for the URL. The scratch Worker returned image in place of output, with HTTP 200.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 run-controls.py worker-renamed-output",
+      "result": "The original selected Worker's parsed response assertion exited 1 on the same rename. The output URL itself was preserved.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 run-controls.py smoke-allowed-url",
+      "result": "npm test exited 0 and printed the different path and query https://images.invalid/archive/final.jpeg?rev=2.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 run-controls.py smoke-upstream-error",
+      "result": "An upstream fixture returned 503. The Worker returned 502 and npm test reported the provider error and exited 1.",
+      "evidence": "controls.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The multipart branch already owns construction of the outbound data URI from a single File (src/index.js:53 and src/index.js:69). Testing two declared types and the actual payload covers that one owner without introducing a second MIME lookup or application type. The Worker produces the success response at src/index.js:151, while the smoke parses data from an independently selected HTTP endpoint at test/test.js:35. Its success decision can require a usable URL before printing it. Retain both the independent byte oracle and the local Worker's response-shape check.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Check JPEG media type and payload in the multipart Worker test",
+      "rationale": "Extend test/worker.test.js at the existing multipart owner. Both PNG and JPEG should reach the outbound request with the declared type and original bytes. A hard-coded PNG must fail the JPEG row, and filename changes may pass.",
+      "overlap": "The frozen open PR list is empty. Merged PR #2 introduced the existing PNG fixture."
+    },
+    {
+      "disposition": "create",
+      "title": "Fail the Worker smoke command when its output URL is missing",
+      "rationale": "At test/test.js:35 make the command's exit reflect the output required by its consumer. A valid URL with a path and query should pass. An absent URL or HTTP error should fail. The existing Worker response test supplies independent protection.",
+      "overlap": "No open PR in the frozen records. Merged PR #1 handles error status, merged PR #2 retains the smoke, and November 26 lempicka-02 proposed this validation."
+    }
+  ],
+  "limitations": [
+    "All Replicate responses were local fixtures and used disposable local KV. No deployed Worker, live provider, browser rendering, prompt aesthetics or production persistence was exercised.",
+    "The multipart controls establish the outgoing declared media type and bytes at the provider request boundary. Provider image decoding was outside the experiment.",
+    "The missing output URL and fixed media type were isolated changes to scratch Workers. Both unmodified paths produced the expected results."
+  ],
+  "tool_feedback": "A second declared media type plus a separate byte comparison distinguished MIME preservation from binary fidelity. Sending the same public response-field rename through both npm commands identified which existing assertion already catches it.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 39,
+    "task": "r39_lempicka",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "9293767d4be827f10e09bf12b94324e8c93d07b6",
+      "lines": 218,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "e4b8ebea5aaae919eae4247b7838311a42fb1565",
+      "lines": 36,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "5cfb7b76ae7e46e7ee20a1e876c7595a175e9cef",
+      "lines": 1470,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package-lock.json"
+    },
+    {
+      "path": "specs/lempicka_spec.md",
+      "blob_sha": "21ee5658627c531b29e8958b289264fcc907f319",
+      "lines": 1,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/specs/lempicka_spec.md"
+    },
+    {
+      "path": "src/index.html",
+      "blob_sha": "81c2cbab653b319a0fa72d1cfa47001d2ff3bc17",
+      "lines": 818,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.html"
+    },
+    {
+      "path": "src/index.js",
+      "blob_sha": "876f1cc16ef037b34ab2dec9aa46453e0eb70391",
+      "lines": 211,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js"
+    },
+    {
+      "path": "src/prompt.js",
+      "blob_sha": "293cb25ed3ecfc173d1df605be05516c509214f0",
+      "lines": 20,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/prompt.js"
+    },
+    {
+      "path": "test/compare-prompts-v2.js",
+      "blob_sha": "8a5cb727512273a70cd14fca4afbcafb663f0ed1",
+      "lines": 131,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/compare-prompts-v2.js"
+    },
+    {
+      "path": "test/test-small.jpg",
+      "blob_sha": "20981a1ce662301a06a81332c40ee2b97331f79a",
+      "lines": 381,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/test-small.jpg"
+    },
+    {
+      "path": "test/test.js",
+      "blob_sha": "7b21c65c615276b9fab3a8100621be47da1b74b5",
+      "lines": 54,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/test.js"
+    },
+    {
+      "path": "test/worker.test.js",
+      "blob_sha": "b5a558f7b17c673c9700da7050deddd4b760f76c",
+      "lines": 226,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "blob_sha": "25b59de37af394296f1002e5b61832d7a032b93b",
+      "lines": 19,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/wrangler.jsonc"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "test/compare-prompts-v2.js",
+      "line": 48,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/compare-prompts-v2.js#L48"
+    },
+    {
+      "path": "test/compare-prompts-v2.js",
+      "line": 105,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/compare-prompts-v2.js#L105"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 34,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L34"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 100,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L100"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 85,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L85"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 91,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L91"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 103,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L103"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 113,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L113"
+    },
+    {
+      "path": "test/worker.test.js",
+      "line": 84,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/worker.test.js#L84"
+    },
+    {
+      "path": "package-lock.json",
+      "line": 1246,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package-lock.json#L1246"
+    },
+    {
+      "path": "package-lock.json",
+      "line": 1371,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package-lock.json#L1371"
+    },
+    {
+      "path": "src/index.html",
+      "line": 702,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.html#L702"
+    },
+    {
+      "path": "src/index.html",
+      "line": 704,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.html#L704"
+    },
+    {
+      "path": "package.json",
+      "line": 11,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package.json#L11"
+    },
+    {
+      "path": "package.json",
+      "line": 10,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package.json#L10"
+    },
+    {
+      "path": "package.json",
+      "line": 12,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package.json#L12"
+    },
+    {
+      "path": "package.json",
+      "line": 13,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/package.json#L13"
+    },
+    {
+      "path": "src/index.js",
+      "line": 62,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js#L62"
+    },
+    {
+      "path": "src/index.js",
+      "line": 69,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js#L69"
+    },
+    {
+      "path": "src/index.js",
+      "line": 98,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js#L98"
+    },
+    {
+      "path": "src/index.js",
+      "line": 151,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js#L151"
+    },
+    {
+      "path": "src/index.js",
+      "line": 65,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js#L65"
+    },
+    {
+      "path": "src/index.js",
+      "line": 53,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/src/index.js#L53"
+    },
+    {
+      "path": "test/test.js",
+      "line": 8,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/test.js#L8"
+    },
+    {
+      "path": "test/test.js",
+      "line": 37,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/test.js#L37"
+    },
+    {
+      "path": "test/test.js",
+      "line": 43,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/test.js#L43"
+    },
+    {
+      "path": "test/test.js",
+      "line": 35,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/test/test.js#L35"
+    },
+    {
+      "path": "README.md",
+      "line": 205,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/README.md#L205"
+    },
+    {
+      "path": "README.md",
+      "line": 114,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/README.md#L114"
+    },
+    {
+      "path": "README.md",
+      "line": 137,
+      "url": "https://github.com/adewale/lempicka/blob/d52cbffa061cc40247fc4cf18e4519fcd731cc19/README.md#L137"
+    }
+  ],
+  "evidence_files": {
+    "controls.log": {
+      "bytes": 9903,
+      "sha256": "7fcedaabb57481aca42b21fa10f4562505caff91014f11e4b82ac929f43993d2"
+    },
+    "multipart-case.js": {
+      "bytes": 1196,
+      "sha256": "ba16ec3c3d7d7c05e8faf3a6510f404ac775007a311a5972b57c5d0acf9950fd"
+    },
+    "run-controls.py": {
+      "bytes": 5189,
+      "sha256": "e8fee44b30d5f9ae94151bdfb317fe8ab9d6a4ee2fd3a1d127c9792659002eb7"
+    },
+    "smoke-worker.mjs": {
+      "bytes": 1607,
+      "sha256": "a69e2e5d70cac46f093e764a8b85ec9cbf1e065f0ccb638bf1a7881402009329"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/lempicka",
+    "revision": "d52cbffa061cc40247fc4cf18e4519fcd731cc19",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:07.571677+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Make prompt scripts fail loudly and use the shipped prompt",
+        "url": "https://github.com/adewale/lempicka/pull/1",
+        "shared_paths": [
+          "test/test.js",
+          "test/worker.test.js"
+        ]
+      },
+      {
+        "number": 2,
+        "title": "Test audit: add hermetic workerd tests for the Worker",
+        "url": "https://github.com/adewale/lempicka/pull/2",
+        "shared_paths": [
+          "src/index.js",
+          "test/test.js",
+          "test/worker.test.js"
+        ]
+      }
+    ]
+  }
+}

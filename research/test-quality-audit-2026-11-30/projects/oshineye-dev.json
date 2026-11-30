@@ -1,0 +1,889 @@
+{
+  "repository": "adewale/oshineye-dev",
+  "revision": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Rayner’s catalog sync successfully built a homepage card and project metadata that misquoted a $1.50 bus fare. The project introduction retained the exact amount. The existing scenario-count regression caught removal of its validation guard.",
+  "scope": "The frozen tree contains 1,152 blobs and five Bun test files. The executable sample covers the three Rayner catalog tests, the first Node step in the production build, and its two checked-in HTML inputs. Comparison stops at generated HTML. Export verification, asset staging and HTTP delivery were inspected for their separate responsibilities.",
+  "read": [
+    "CLAUDE.md",
+    "package.json",
+    ".github/workflows/ruff.yml",
+    ".github/workflows/cloudflare-preview.yml",
+    "test/rayner-catalog.test.js",
+    "tools/sync-rayner.mjs",
+    "site/projects/rayner/catalog.json",
+    "site/projects/rayner.html",
+    "site/index.html",
+    "test/rayner-curation.test.js",
+    "test/rayner-export.test.js",
+    "tools/verify-rayner-export.mjs",
+    "test/cloudflare-assets.test.js",
+    "tools/prepare-cloudflare-assets.mjs",
+    "tools/check-cloudflare-site.mjs",
+    "docs/cloudflare-assets.md"
+  ],
+  "tiers": [
+    {
+      "name": "Catalog generation",
+      "entry": "node tools/sync-rayner.mjs is the first command of the build in package.json:6. The focused Bun file in test/rayner-catalog.test.js:20 runs that command as a subprocess.",
+      "receipt": "The pinned CLI ran locally with Node 24.22.3 against the actual project and home pages. Three unchanged catalog cases also ran under a reduced Node test adapter. On the frozen main SHA, the lint job’s Bun suite and build plus handler step passed on November 16, run 43845985760. A coordinator replay with native Bun 1.4.4 passed all three pinned cases and failed the count-guard mutation with 2 passes and 1 failure."
+    },
+    {
+      "name": "Export bytes and served responses",
+      "entry": ".github/workflows/ruff.yml:29 and .github/workflows/cloudflare-preview.yml:62 select tests, export verification and the local Cloudflare handler. tools/check-cloudflare-site.mjs:49 compares the served branded page with the generated local HTML.",
+      "receipt": "Exact-SHA lint job 133226150849 and Deploy Cloudflare job 133226162004 both succeeded November 16. The latter was a workflow_dispatch. The more recent November 26 main runs were Dependabot. No local handler or live edge was exercised in this review."
+    }
+  ],
+  "findings": [
+    {
+      "id": "oshineye-dev-05",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ],
+      "title": "A literal fare amount is lost from the homepage and project metadata",
+      "contract": "Render the export’s summary verbatim as homepage card text, and its summary followed by its audience in the project introduction and description metadata.",
+      "provenance": "CLAUDE.md:33 requires grounded project descriptions. tools/sync-rayner.mjs:3 assigns copy ownership to the export. site/projects/rayner/catalog.json:5 supplies the summary. test/rayner-catalog.test.js:40 independently expects that fixture’s exact homepage text. The current landing markup illustrates both summary placements at site/projects/rayner.html:7 and site/projects/rayner.html:66.",
+      "evidence": "The three existing catalog cases passed under the reduced Node runner. Their summary literals contain no fare amounts (test/rayner-catalog.test.js:18, test/rayner-catalog.test.js:133 and test/rayner-catalog.test.js:159). On a fresh copy of the actual pages, only product.summary changed to ‘Follow a $1.50 bus fare.’ The production command exited 0. Independently parsing the HTML found card text equivalent to ‘Follow a rayner .50 bus fare.’ and a metadata description starting ‘.50 bus fare.’ The introduction matched the catalog exactly. tools/sync-rayner.mjs:29 and tools/sync-rayner.mjs:111 pass user-visible copy as part of JavaScript’s replacement string. The pinned summary and an ampersand-bearing summary passed in all three locations.",
+      "decision": "Insert catalog text as literal data, then assert the decoded card, introduction and metadata for one ordinary price-bearing summary. Keep the independent export and response-byte checks.",
+      "history": "unmatched in reviewed history. November 23 PR #12 introduced catalog regeneration and contradictory-count proof. PR #19 restored a missing toolchain section and #21 checked its placement. November 26 oshineye-dev-01 and the November 29 section ‘Rayner’s build instructions retain the previous catalog requirements’ concern an install paragraph left stale across successive catalogs. Here the first build with a new summary misquotes it in two outputs. No reviewed entry recorded this literal-copy mechanism."
+    },
+    {
+      "id": "oshineye-dev-06",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Contradictory catalog totals stop the build before either page changes",
+      "contract": "The version 2 export’s scenario total equals the sum of the scene counts. An inconsistent catalog must stop publication.",
+      "provenance": "site/projects/rayner/catalog.json:34 records the totals. test/rayner-catalog.test.js:115 sets a one-scene fixture to two scenarios, then supplies a contradictory six at test/rayner-catalog.test.js:117.",
+      "evidence": "The real 44-scene input succeeded at its declared 174 scenarios. Changing only that declared total to 175 made node tools/sync-rayner.mjs exit 1 with ‘Rayner catalog version or counts are inconsistent’. Both HTML file hashes remained unchanged. Removing only the sum comparison at tools/sync-rayner.mjs:9 in scratch made the checked-in assertion at test/rayner-catalog.test.js:119 fail on status 0 under the Node adapter. The other two cases passed.",
+      "decision": "Keep the subprocess failure and page-preservation assertions. They detect an actual guard removal at the maintained entry point.",
+      "history": "no finding. The contradictory-count check is the existing November 23 PR #12 repair. Its failure on the isolated guard removal is fresh evidence for retaining it."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py baseline",
+      "result": "Production CLI 0, comparison 0. The unmodified export’s summary matched in the homepage card, project metadata and introduction.",
+      "evidence": "catalog_copy.py",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py allowed",
+      "result": "Production CLI 0, comparison 0. ‘Compare train & bus fares.’ appeared as the correct decoded text in all three locations.",
+      "evidence": "catalog_copy.py",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py fare",
+      "result": "Production CLI 0, comparison 1. A valid $1.50 fare was dropped or misquoted in the metadata and homepage card. The project introduction remained correct.",
+      "evidence": "catalog_copy.py",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py count",
+      "result": "Production CLI 1 on total 175 versus 174 scenarios in the scene data. The error named the inconsistent totals, both page hashes held, and the comparison exited 0.",
+      "evidence": "catalog_copy.py",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py fixture",
+      "result": "Node 24.22.3 with the local three-matcher adapter executed all three unchanged cases in test/rayner-catalog.test.js. All passed, exit 0.",
+      "evidence": "bun_matchers.mjs",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py count-mutant",
+      "result": "Removing only the scenario-sum comparison in an isolated copy produced one failed, two passed, exit 1. The unchanged test expected a nonzero generator status and received 0 at test/rayner-catalog.test.js:119.",
+      "evidence": "catalog_copy.py",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py fixture --bun /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe",
+      "result": "Native Bun 1.4.4 exited 0. All three pinned catalog tests passed with the repository timezone.",
+      "evidence": "native-bun.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/oshineye-dev/catalog_copy.py count-mutant --bun /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe",
+      "result": "Native Bun 1.4.4 exited 1. Removing the scenario-total guard failed the existing contradiction case, with two siblings still green.",
+      "evidence": "native-bun.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The export owns summary text and the sync script owns HTML insertion. A replacement callback can return escaped catalog text as data in the two affected writes. Applying that rule at the writer allows ordinary currency amounts to remain literal. Keep cross-file catalog validation and the independent served-byte checks at the deployment boundary.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve literal catalog summaries in the Rayner homepage card and metadata",
+      "rationale": "Update the two replacements in sync-rayner and extend its catalog fixture. A $1.50 fare must agree across the decoded card, project introduction and description metadata while ampersands still round-trip and contradictory counts still fail.",
+      "overlap": "At its verified open head, #30 changes only test/rayner-export.test.js and tools/verify-rayner-export.mjs for generator provenance. PR #1 adds a Swiss Poster page and homepage entry. Neither changes tools/sync-rayner.mjs or its catalog tests. #23 and #27 change workflows."
+    }
+  ],
+  "limitations": [
+    "The full Bun suite, typecheck, Wrangler and production edge were outside local execution. The original three-case run used a reduced Node matcher adapter. A follow-up ran the same unmodified test file natively with cached Bun 1.4.4. The $1.50 fare is a synthetic catalog update exercised locally."
+  ],
+  "tool_feedback": "",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 27,
+    "task": "r27_oshineye_dev",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "05ed8e5dc8a40e0fa546ac99b0eefdddb3ed0957",
+      "lines": 35,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/CLAUDE.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "f4e499f90f9603e753e8a97ea709f4a4811835ed",
+      "lines": 23,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/package.json"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "blob_sha": "ac8526277bed3f3dbd5eb4c7e8b0d247e19480f7",
+      "lines": 32,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/.github/workflows/ruff.yml"
+    },
+    {
+      "path": ".github/workflows/cloudflare-preview.yml",
+      "blob_sha": "a19549b3c21038b198842f31d479fff7cb523900",
+      "lines": 85,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/.github/workflows/cloudflare-preview.yml"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "blob_sha": "df5dbf684807ba8a0f8f0485bb80d5626273a77b",
+      "lines": 165,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js"
+    },
+    {
+      "path": "tools/sync-rayner.mjs",
+      "blob_sha": "bd2f3a7439bf420bd072a57d9086e7be10f261f2",
+      "lines": 113,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/sync-rayner.mjs"
+    },
+    {
+      "path": "site/projects/rayner/catalog.json",
+      "blob_sha": "d35db4cec945316bff6e279a9a8c89f6de0d4061",
+      "lines": 878,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/projects/rayner/catalog.json"
+    },
+    {
+      "path": "site/projects/rayner.html",
+      "blob_sha": "2a608e2a08b0c196334778eb9a9c6596011c2572",
+      "lines": 238,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/projects/rayner.html"
+    },
+    {
+      "path": "site/index.html",
+      "blob_sha": "813c01dbc893a6a855e81d70373e9208677cb7e3",
+      "lines": 825,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/index.html"
+    },
+    {
+      "path": "test/rayner-curation.test.js",
+      "blob_sha": "d7df4a49eb24d0b06da60b3274012fb65b1eb406",
+      "lines": 81,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-curation.test.js"
+    },
+    {
+      "path": "test/rayner-export.test.js",
+      "blob_sha": "ff0d5d7c7934b906f3587e765ed15a3118562f5f",
+      "lines": 135,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-export.test.js"
+    },
+    {
+      "path": "tools/verify-rayner-export.mjs",
+      "blob_sha": "c5b1e1716528daf4b9464bfc2ae2652d0f7bb92a",
+      "lines": 81,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/verify-rayner-export.mjs"
+    },
+    {
+      "path": "test/cloudflare-assets.test.js",
+      "blob_sha": "b0b9ba43872a638a391747b9268a87fce8361fa0",
+      "lines": 74,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/cloudflare-assets.test.js"
+    },
+    {
+      "path": "tools/prepare-cloudflare-assets.mjs",
+      "blob_sha": "9c0054c7b65fa92a3df6e7f0ae2658d847ae55cc",
+      "lines": 53,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/prepare-cloudflare-assets.mjs"
+    },
+    {
+      "path": "tools/check-cloudflare-site.mjs",
+      "blob_sha": "e93bd7c604318918cb67c2daa331828202e0d526",
+      "lines": 97,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/check-cloudflare-site.mjs"
+    },
+    {
+      "path": "docs/cloudflare-assets.md",
+      "blob_sha": "dedb303a1ace3c7cd3eedccd5795a1dfc80e79a0",
+      "lines": 41,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/docs/cloudflare-assets.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/cloudflare-preview.yml",
+      "line": 62,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/.github/workflows/cloudflare-preview.yml#L62"
+    },
+    {
+      "path": "site/projects/rayner/catalog.json",
+      "line": 5,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/projects/rayner/catalog.json#L5"
+    },
+    {
+      "path": "site/projects/rayner/catalog.json",
+      "line": 34,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/projects/rayner/catalog.json#L34"
+    },
+    {
+      "path": "tools/check-cloudflare-site.mjs",
+      "line": 49,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/check-cloudflare-site.mjs#L49"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 20,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L20"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 40,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L40"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 18,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L18"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 133,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L133"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 159,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L159"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 115,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L115"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 117,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L117"
+    },
+    {
+      "path": "test/rayner-catalog.test.js",
+      "line": 119,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/test/rayner-catalog.test.js#L119"
+    },
+    {
+      "path": ".github/workflows/ruff.yml",
+      "line": 29,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/.github/workflows/ruff.yml#L29"
+    },
+    {
+      "path": "site/projects/rayner.html",
+      "line": 7,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/projects/rayner.html#L7"
+    },
+    {
+      "path": "site/projects/rayner.html",
+      "line": 66,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/site/projects/rayner.html#L66"
+    },
+    {
+      "path": "tools/sync-rayner.mjs",
+      "line": 3,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/sync-rayner.mjs#L3"
+    },
+    {
+      "path": "tools/sync-rayner.mjs",
+      "line": 29,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/sync-rayner.mjs#L29"
+    },
+    {
+      "path": "tools/sync-rayner.mjs",
+      "line": 111,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/sync-rayner.mjs#L111"
+    },
+    {
+      "path": "tools/sync-rayner.mjs",
+      "line": 9,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/tools/sync-rayner.mjs#L9"
+    },
+    {
+      "path": "package.json",
+      "line": 6,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/package.json#L6"
+    },
+    {
+      "path": "CLAUDE.md",
+      "line": 33,
+      "url": "https://github.com/adewale/oshineye-dev/blob/674bd9bb6676d2176b40dd95e0c2fb8d33fede07/CLAUDE.md#L33"
+    }
+  ],
+  "evidence_files": {
+    "bun_matchers.mjs": {
+      "bytes": 838,
+      "sha256": "23a4fd29c41e38854ea1fc1391a10879aa8d48bef20c092f03b336ca9cdc6bd2"
+    },
+    "catalog_copy.py": {
+      "bytes": 5725,
+      "sha256": "5822749e08a3e561235e2cb5b9d05786e33ead51e7a99e1528c51de18cfd3198"
+    },
+    "native-bun.json": {
+      "bytes": 2186,
+      "sha256": "06b14363ecb9e0582c16f28719c2ffff41024cc42cc6b5b14e031321e674c1ed"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 27,
+      "title": "Bump the github-actions group across 1 directory with 3 updates",
+      "url": "https://github.com/adewale/oshineye-dev/pull/27",
+      "head": "0988c7f70d2ad9c6e3bbe0d2478f3b70c04bf93b",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/cloudflare-preview.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "e7d8dbd752fbeb34c18bdc2906f1003fbf98f55bb32879a421bcff103cc1cdf2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 30,
+      "title": "Verify Rayner deployment bytes without freezing generator source",
+      "url": "https://github.com/adewale/oshineye-dev/pull/30",
+      "head": "b0bfc84d8878e336e35465d8fec64659434bc6b4",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "test/rayner-export.test.js",
+        "tools/verify-rayner-export.mjs"
+      ],
+      "paths_sha256": "3e80f28d61e8bfc5aa9fa4d23bf01639f0c049ec244be37930b61f88b2be5760",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 23,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/oshineye-dev/pull/23",
+      "head": "824ca1018c221747d4f53fbd424bdbd542ce7e3b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 1,
+      "title": "Add Swiss Poster Skill project page with interactive slideshow",
+      "url": "https://github.com/adewale/oshineye-dev/pull/1",
+      "head": "0fa132dabb654f13d70d1fea302c0e69cecb89eb",
+      "head_verified": true,
+      "changed_files": 19,
+      "recorded_paths": 19,
+      "paths": [
+        "site/img/posters/swiss-poster-skill/breaking-the-35.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-connect-london.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-london-landscape.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-london-onepage.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-london-poster.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-london-recap.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-london-tweets.webp",
+        "site/img/posters/swiss-poster-skill/cloudflare-london-user-group.webp",
+        "site/img/posters/swiss-poster-skill/credential-broker.webp",
+        "site/img/posters/swiss-poster-skill/durable-objects.webp",
+        "site/img/posters/swiss-poster-skill/flue.webp",
+        "site/img/posters/swiss-poster-skill/fork-the-planet.webp",
+        "site/img/posters/swiss-poster-skill/lean-into-your-weirdness.webp",
+        "site/img/posters/swiss-poster-skill/moq.webp",
+        "site/img/posters/swiss-poster-skill/slop-to-hillclimbing.webp",
+        "site/img/posters/swiss-poster-skill/ten-principles-for-bad-design.webp",
+        "site/index.html",
+        "site/projects/swiss-poster-skill.html",
+        "site/styles.css"
+      ],
+      "paths_sha256": "c9a68a9ac86d0923c799b263a72be364242222c8b51d0e217b766dc821699ea3",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/oshineye-dev",
+    "revision": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:12.298579+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-26T09:24:30Z",
+        "completed_at": "2026-11-26T09:25:25Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791669128/job/139811970831",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-26T09:24:28Z",
+        "completed_at": "2026-11-26T09:25:05Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791663477/job/139811952489",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-19T09:24:32Z",
+        "completed_at": "2026-11-19T09:25:26Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496120566/job/135463620791",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-19T09:24:30Z",
+        "completed_at": "2026-11-19T09:25:06Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496115791/job/135463605922",
+        "app": "github-actions"
+      },
+      {
+        "name": "reject-unreviewed-production",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-16T10:07:38Z",
+        "completed_at": "2026-11-16T10:07:37Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845986588/job/133226164088",
+        "app": "github-actions"
+      },
+      {
+        "name": "Deploy Cloudflare",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-16T10:07:51Z",
+        "completed_at": "2026-11-16T10:08:27Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845986588/job/133226162004",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-16T10:07:38Z",
+        "completed_at": "2026-11-16T10:07:57Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845985815/job/133226151033",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "started_at": "2026-11-16T10:07:38Z",
+        "completed_at": "2026-11-16T10:08:07Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845985760/job/133226150849",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45791669128,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1732262345",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T09:24:26Z",
+        "updated_at": "2026-11-26T09:25:26Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791669128"
+      },
+      {
+        "id": 45791663477,
+        "name": "github_actions in /. - Update #1732262245",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T09:24:24Z",
+        "updated_at": "2026-11-26T09:25:06Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791663477"
+      },
+      {
+        "id": 44496120566,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1716190328",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T09:24:28Z",
+        "updated_at": "2026-11-19T09:25:26Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496120566"
+      },
+      {
+        "id": 44496115791,
+        "name": "github_actions in /. - Update #1716190233",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T09:24:26Z",
+        "updated_at": "2026-11-19T09:25:06Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496115791"
+      },
+      {
+        "id": 43845986588,
+        "name": "Cloudflare deploy",
+        "event": "workflow_dispatch",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T10:07:36Z",
+        "updated_at": "2026-11-16T10:08:27Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845986588"
+      },
+      {
+        "id": 43845985760,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T10:07:35Z",
+        "updated_at": "2026-11-16T10:08:08Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845985760"
+      },
+      {
+        "id": 43845985815,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T10:07:35Z",
+        "updated_at": "2026-11-16T10:07:58Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845985815"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45791669128,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1732262345",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T09:24:26Z",
+        "updated_at": "2026-11-26T09:25:26Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791669128"
+      },
+      {
+        "id": 45791663477,
+        "name": "github_actions in /. - Update #1732262245",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T09:24:24Z",
+        "updated_at": "2026-11-26T09:25:06Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791663477"
+      },
+      {
+        "id": 44496120566,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1716190328",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T09:24:28Z",
+        "updated_at": "2026-11-19T09:25:26Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496120566"
+      },
+      {
+        "id": 44496115791,
+        "name": "github_actions in /. - Update #1716190233",
+        "event": "dynamic",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T09:24:26Z",
+        "updated_at": "2026-11-19T09:25:06Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496115791"
+      },
+      {
+        "id": 43845986588,
+        "name": "Cloudflare deploy",
+        "event": "workflow_dispatch",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T10:07:36Z",
+        "updated_at": "2026-11-16T10:08:27Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845986588"
+      },
+      {
+        "id": 43845985760,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T10:07:35Z",
+        "updated_at": "2026-11-16T10:08:08Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845985760"
+      },
+      {
+        "id": 43845985815,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T10:07:35Z",
+        "updated_at": "2026-11-16T10:07:58Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43845985815"
+      },
+      {
+        "id": 43842065736,
+        "name": "Cloudflare deploy",
+        "event": "workflow_dispatch",
+        "head_sha": "6d906736e809bcb911a94ef6b3010d0cbcb24274",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-16T09:41:51Z",
+        "updated_at": "2026-11-16T09:46:39Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43842065736"
+      },
+      {
+        "id": 43842056931,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "6d906736e809bcb911a94ef6b3010d0cbcb24274",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T09:41:48Z",
+        "updated_at": "2026-11-16T09:42:15Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43842056931"
+      },
+      {
+        "id": 43842056977,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "6d906736e809bcb911a94ef6b3010d0cbcb24274",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T09:41:48Z",
+        "updated_at": "2026-11-16T09:42:18Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43842056977"
+      },
+      {
+        "id": 43191188459,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1698013707",
+        "event": "dynamic",
+        "head_sha": "4b4e9ce3c2f85f972b18985b5b6809ee115f812f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T09:24:28Z",
+        "updated_at": "2026-11-12T09:25:22Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43191188459"
+      },
+      {
+        "id": 43191183713,
+        "name": "github_actions in /. - Update #1698013599",
+        "event": "dynamic",
+        "head_sha": "4b4e9ce3c2f85f972b18985b5b6809ee115f812f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T09:24:26Z",
+        "updated_at": "2026-11-12T09:25:09Z",
+        "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/43191183713"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45791669128,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1732262345",
+        "sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T09:24:30Z",
+            "completed_at": "2026-11-26T09:25:25Z",
+            "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791669128/job/139811970831"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45791663477,
+        "workflow": "github_actions in /. - Update #1732262245",
+        "sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T09:24:28Z",
+            "completed_at": "2026-11-26T09:25:05Z",
+            "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/45791663477/job/139811952489"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44496120566,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, astral-sh/setup-uv - Update #1716190328",
+        "sha": "674bd9bb6676d2176b40dd95e0c2fb8d33fede07",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T09:24:32Z",
+            "completed_at": "2026-11-19T09:25:26Z",
+            "html_url": "https://github.com/adewale/oshineye-dev/actions/runs/44496120566/job/135463620791"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 11,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 12,
+        "title": "Refresh Rayner pages and generate the gallery from its catalog",
+        "url": "https://github.com/adewale/oshineye-dev/pull/12",
+        "shared_paths": [
+          "test/rayner-catalog.test.js"
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Open Rayner gallery and cache CTA at the start of each lesson",
+        "url": "https://github.com/adewale/oshineye-dev/pull/13",
+        "shared_paths": [
+          "test/rayner-catalog.test.js"
+        ]
+      },
+      {
+        "number": 19,
+        "title": "Publish Hello World and Rayner authoring feature tour",
+        "url": "https://github.com/adewale/oshineye-dev/pull/19",
+        "shared_paths": [
+          "test/rayner-catalog.test.js",
+          "tools/sync-rayner.mjs"
+        ]
+      },
+      {
+        "number": 21,
+        "title": "Simplify the Rayner landing page: one action, useful facts, authoring links in place",
+        "url": "https://github.com/adewale/oshineye-dev/pull/21",
+        "shared_paths": [
+          "test/rayner-catalog.test.js",
+          "tools/sync-rayner.mjs"
+        ]
+      },
+      {
+        "number": 25,
+        "title": "Publish Henge and refresh the complete Rayner collection",
+        "url": "https://github.com/adewale/oshineye-dev/pull/25",
+        "shared_paths": [
+          "test/rayner-catalog.test.js"
+        ]
+      },
+      {
+        "number": 30,
+        "title": "Verify Rayner deployment bytes without freezing generator source",
+        "url": "https://github.com/adewale/oshineye-dev/pull/30",
+        "shared_paths": [
+          "tools/sync-rayner.mjs"
+        ]
+      },
+      {
+        "number": 34,
+        "title": "Publish Rayner v2 exports and the Poppy explainer page",
+        "url": "https://github.com/adewale/oshineye-dev/pull/34",
+        "shared_paths": [
+          "test/rayner-catalog.test.js"
+        ]
+      }
+    ]
+  }
+}

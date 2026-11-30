@@ -1,0 +1,817 @@
+{
+  "repository": "adewale/pda",
+  "revision": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "PDA’s upgrade dry run can credit the proposed dependency pair with checks performed against the installed pair after a manifest write fails. It also recommends an incompatible release for some npm caret ranges with a zero major version. Both failures were observed through the current CLI using offline registry fixtures. Its existing tests do catch a regression that chooses the oldest compatible release.",
+  "scope": "The complete tree contains 2,052 blobs. There are 158 first-party files named *.test.ts, *.test.tsx, *.test.mjs or test_*.py under scripts/, test/ and interop/test/, plus two separately named Node runtime and hosted checks. Selected the recent pi upgrade’s planning/reporting owner, all five of its Node tests, both CI-scope tests and the monthly caller. The similarly named test/properties/upgrade.test.ts covers Poppy protocol and stored-session upgrades. Four archived third-party kit tests are outside the first-party count.",
+  "read": [
+    "CLAUDE.md",
+    ".github/workflows/ci.yml",
+    ".github/workflows/deps.yml",
+    "package.json",
+    "package-lock.json",
+    "docs/decisions.md",
+    "docs/pi-1.6-upgrade.md",
+    "scripts/ci-scope.mjs",
+    "scripts/ci-scope.test.mjs",
+    "scripts/upgrade-dry-run.mjs",
+    "scripts/upgrade-report.ts",
+    "scripts/upgrade-report.test.mjs",
+    "test/properties/upgrade.test.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Node tooling tests",
+      "entry": "package.json:21 runs node --test scripts/*.test.mjs. CI/test runs npm run test:tooling before the dependency install on pull requests and main pushes (.github/workflows/ci.yml:42).",
+      "receipt": "Latest main run 46393491522 was also the exact revision. Job 141761521872 and its tooling, typecheck and npm test steps succeeded on November 30. Locally, Node 24.22.3 passed all seven selected cases. The hosted step receipt is ci-steps.json."
+    },
+    {
+      "name": "Advisory dependency trial",
+      "entry": "package.json:31 invokes scripts/upgrade-dry-run.mjs. Dependencies/check runs it with --typecheck-only monthly and on manual dispatch, with continue-on-error (.github/workflows/deps.yml:44).",
+      "receipt": "No exact-revision run of this workflow was found. The most recent main run, 41306993056 on November 1 at a1660aecd276448743fcf56dd222effc9c466dfe, passed its dependency check and predates the dry-run step. See previous-dependency-run.json. Local CLI probes exercised the preparation and reporting boundary."
+    }
+  ],
+  "findings": [
+    {
+      "id": "pda-01",
+      "class": "product-defect",
+      "title": "A failed manifest write can produce a passing trial report for the wrong versions",
+      "contract": "The trial’s install and typecheck results must refer to the advertised candidate. A completed informational report may exit zero and show a failed or skipped trial.",
+      "provenance": "Decision 57 calls for installing and checking the proposed pair in a throwaway worktree (docs/decisions.md:785). The public command documents that contract and its advisory exit semantics at scripts/upgrade-dry-run.mjs:3 and scripts/upgrade-dry-run.mjs:17. package-lock.json:1245 and package-lock.json:4334 establish the installed versions.",
+      "evidence": "scripts/upgrade-dry-run.mjs:97 discards npm pkg set’s status. With an isolated worktree temporarily read-only, real npm returned EACCES (243). The subsequent install and typecheck doubles observed ~1.6.1 / 0.34.1. The CLI’s candidate row said 1.7.0 / 0.35.0 and both steps printed passed. The same doubles saw the candidate pair after a successful write. scripts/upgrade-report.test.mjs:101 supplies finished steps directly to the renderer, so its assertion at line 107 never observes the preparation failure.",
+      "decision": "Make preparation a recorded trial step. On failure, report its diagnostic and end the trial before install. Add an offline command-boundary regression and retain the existing report-format and typecheck-diagnostic assertions.",
+      "history": "related mechanism — The November 27 R05/E79 controls showed a full caller swallowing a rejected check. The dependency CLI likewise ignores a subordinate failure and reports success for the wrong prepared input. PDA’s three earlier repository repairs were for attachment export bytes, the unresolved-call cap and push-key renewal. None repaired the candidate manifest step. November 26 pda-01 through pda-05 cover interop routing, photo bytes, export cursors, wire spelling and waiver order. The November 29 PDA sections on device registration and failed card delivery concern different effects and owners.",
+      "reviewer_history": "unmatched in reviewed history. November 26 pda-01 through pda-05 cover interop routing, photo bytes, export cursors, wire spelling and waiver order. The November 29 PDA sections on device registration and failed card delivery concern different effects and owners.",
+      "modes": [
+        "product-behavior"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "pda-02",
+      "class": "product-defect",
+      "title": "A caret peer range with a zero major version can admit an incompatible candidate",
+      "contract": "A proposed agents release must accept the selected pi version under npm’s semantics for the supported peer range.",
+      "provenance": "scripts/upgrade-dry-run.mjs:5 and scripts/upgrade-report.test.mjs:5 promise npm-compatible matching. The independent oracle is npm’s installed semver 7.8.5. The frozen current agents release actually declares ~1.6.1 at package-lock.json:4360. The caret cases are valid test metadata, without a claim that a published release declares them.",
+      "evidence": "The zero-major branch at scripts/upgrade-report.ts:36 checks only the minor after the lower bound. The native row at scripts/upgrade-report.test.mjs:13 varies the minor within major zero. In a full --no-install CLI run, the fixture’s ^0.7.2 advertised 1.7.0 / 0.35.0 as compatible. npm rejects 1.7.0, and both implementations accept 0.7.3. The helper also accepted 0.0.4 against ^0.0.3, which npm rejects. A scratch repair produced no compatible release and agreed on all four accepted/rejected oracle rows.",
+      "decision": "Use the leftmost nonzero component as the caret boundary, or reuse npm-compatible semver handling while preserving the pre-install tooling entry. Extend the current table with both rejected ranges and allowed neighbors, and verify one incompatible peer through the planner.",
+      "history": "unmatched in reviewed history — The November 27 PDA native controls compared reconstructed photo bytes, isolated one budget guard and verified post-renewal delivery. They did not exercise npm caret selection. November 26 pda-04 concerns wire-member names in normative quotations. None of pda-01 through pda-05, or the November 29 registration and card-delivery sections, examines npm peer selection.",
+      "reviewer_history": "unmatched in reviewed history. November 26 pda-04 concerns wire-member names in normative quotations. None of pda-01 through pda-05, or the November 29 registration and card-delivery sections, examines npm peer selection.",
+      "modes": [
+        "product-behavior"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "pda-03",
+      "class": "retain",
+      "title": "Keep the newest-compatible-release assertions",
+      "contract": "Select the highest compatible stable agents version at or above the installed release.",
+      "provenance": "Decision 57 at docs/decisions.md:785 and the explicit peer table at scripts/upgrade-report.test.mjs:18.",
+      "evidence": "The independent expected version at scripts/upgrade-report.test.mjs:27 rejected an oldest-first fault, returning 0.28.1 where 0.34.1 was expected. An equivalent implementation sorted descending and selected the first member. All five native tests passed that form.",
+      "decision": "Retain the hand-specified ranking cases when extending the peer-range coverage.",
+      "history": "no finding — The three earlier PDA larger-suite repairs did not select the dependency compatibility owner. The November 26 retained tests cover deletion recovery, archive digests and blocked waivers. This is a separate positive decision.",
+      "reviewer_history": "no finding. The November 26 retained tests cover deletion recovery, archive digests and blocked waivers. This is a separate positive decision.",
+      "modes": [
+        "positive-control"
+      ],
+      "evidence_grade": "retained"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From sources/pda, node --test scripts/upgrade-report.test.mjs scripts/ci-scope.test.mjs",
+      "result": "Exit 0. Seven passed, zero skipped.",
+      "evidence": "native.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From audit root, python3 evidence/public/pda/trial.py healthy",
+      "result": "Witness and CLI exited 0. Real git and npm pkg set created the candidate manifest. Both controlled follow-on commands observed ~1.7.0 / 0.35.0.",
+      "evidence": "healthy.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From audit root, python3 evidence/public/pda/trial.py read-only",
+      "result": "Witness exited 1, CLI 0. Real npm reported EACCES and exited 243. The report still credited both controlled downstream checks to the candidate despite their reading the installed pair.",
+      "evidence": "read-only.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From audit root, python3 evidence/public/pda/trial.py repaired",
+      "result": "Witness and CLI exited 0 under the identical write failure. In the guarded scratch copy the report identified the failed preparation, exit 243. Neither follow-on command ran.",
+      "evidence": "repaired.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From audit root, python3 evidence/public/pda/trial.py skip",
+      "result": "Witness and CLI exited 0. --no-install recorded the intentional skip and called no trial commands.",
+      "evidence": "skip.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From audit root, python3 evidence/public/pda/trial.py caret",
+      "result": "Witness exited 1, pinned CLI 0. The report recommended the npm-incompatible pair. Two disallowed ranges diverged from semver and two neighboring allowed cases matched.",
+      "evidence": "caret.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From audit root, python3 evidence/public/pda/trial.py caret-repaired",
+      "result": "Witness and CLI exited 0. The scratch range repair left the candidate without a compatible agents release and all four comparisons matched npm.",
+      "evidence": "caret-repaired.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From audit root, python3 evidence/public/pda/native-selection.py oldest",
+      "result": "Native Node suite exited 1. Four passed, one failed at the expected version assertion, 0.28.1 versus 0.34.1.",
+      "evidence": "oldest.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From audit root, python3 evidence/public/pda/native-selection.py descending",
+      "result": "Native Node suite exited 0. Descending sort with first-member selection passed all five cases.",
+      "evidence": "descending.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root: python evidence/public/pda/state-check/replay.py. This invokes the pinned experimental check-state-map.py on a finite map and traces derived from the original CLI receipts.",
+      "result": "Healthy preparation and the isolated failed-write repair together exited 0 (checked). The original failed-write CLI trace exited 1 with two invariant violations: preparation failed and the recorded manifest differed from the credited candidate. Dropping downstream telemetry from the healthy recording exited 3 (incomplete). The manifest was observed by an install/typecheck double; these controls make no claim about a real installation.",
+      "evidence": "state-check/receipt.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "trial() owns the transition from a candidate plan to a prepared worktree (scripts/upgrade-dry-run.mjs:83). Create the executable trial only after its manifest write succeeds. Preserve separate receipts for install and typecheck because those commands can independently fail. agentsFor() owns pair selection (scripts/upgrade-report.ts:51). Construct the reported pair only from a peer accepted by the range matcher. npm’s independently specified ranges and the real subprocess outcomes still need boundary checks. A finite state-map check compared the printed candidate with the manifest recorded by the downstream command and the real preparation exit status. The original failure, healthy/repair controls and deliberately missing telemetry produced distinct verdicts.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Make the dependency dry run verify candidate compatibility and preparation",
+      "rationale": "One tooling owner controls pair selection and the subsequent trial. Preserve the report’s advisory exit behavior. Acceptance requires that the two invalid caret combinations are rejected, adjacent valid versions still pass, and a failed manifest write is visible with no downstream trial credited. Keep the existing newest-release and renderer tests.",
+      "overlap": "Open #85 rebases #74’s Google Gemini provider against pi 1.6.1. Their descriptions and changed paths were inspected at the frozen PR heads. Both change provider code and tests. Neither changes the upgrade planner, dry-run CLI or its test module. Closing read at 12:29 UTC: #85 had merged and main moved to 24f35623. The dry-run CLI, upgrade planner and planner test have identical Git blobs at that revision and at enrollment. The recorded native controls ran on the enrollment revision."
+    }
+  ],
+  "limitations": [
+    "The local CLI witnesses used the pinned manifest and lock, actual Git worktrees, an actual npm manifest write and synthetic registry metadata. Install and typecheck were recording doubles. No package was installed and no claim is made about a published incompatible peer, a real build’s outcome or a production failure.",
+    "Workers, durability, UI, interop, property, Python, hosted and provider-wire tiers were outside the local sample. The pinned hosted CI receipt confirms step status, without individual case results."
+  ],
+  "tool_feedback": "Checking the exact revision and the scheduled job’s individual historical steps distinguished a genuinely green tooling run from a successful older monthly run that never invoked the new dry run. A real npm metadata write plus recording downstream commands gave a bounded command-boundary witness without an install.",
+  "additional_history_checked_by": "Portfolio coordinator",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 2,
+    "task": "r02_pda",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "24ea82e96a542a60b74f24f0ba90b7efb85d56a8",
+      "lines": 51,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/CLAUDE.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "8a7efeefb253a6501194c7e9125a42f7cbf9ef42",
+      "lines": 122,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/deps.yml",
+      "blob_sha": "4b1e3860a0450e5233f1d784cc30e5f4b903dc15",
+      "lines": 48,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/.github/workflows/deps.yml"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "e7776245821421b5018c8c0beeba7951676c853c",
+      "lines": 90,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "6a72597ae5f7838f7a5d66aaf81ffc5e5099f2c2",
+      "lines": 8945,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package-lock.json"
+    },
+    {
+      "path": "docs/decisions.md",
+      "blob_sha": "824ebb2e1cc4704e82f95404e0282c3948536269",
+      "lines": 806,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/docs/decisions.md"
+    },
+    {
+      "path": "docs/pi-1.6-upgrade.md",
+      "blob_sha": "c5ac0b81faaf5792d0b676351696295357c01ae6",
+      "lines": 81,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/docs/pi-1.6-upgrade.md"
+    },
+    {
+      "path": "scripts/ci-scope.mjs",
+      "blob_sha": "b73b5600d9835a0eeec9ba1a9c6dc100291c7453",
+      "lines": 29,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/ci-scope.mjs"
+    },
+    {
+      "path": "scripts/ci-scope.test.mjs",
+      "blob_sha": "0f11cbab6448ad6066dbac1ef12d0f5b1d892510",
+      "lines": 16,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/ci-scope.test.mjs"
+    },
+    {
+      "path": "scripts/upgrade-dry-run.mjs",
+      "blob_sha": "dd18758977ca5ee6f25d606b5f8d774d0b101575",
+      "lines": 146,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-dry-run.mjs"
+    },
+    {
+      "path": "scripts/upgrade-report.ts",
+      "blob_sha": "efff7f4b9d4c34c9267b9f0f2c0d5046af910f93",
+      "lines": 189,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.ts"
+    },
+    {
+      "path": "scripts/upgrade-report.test.mjs",
+      "blob_sha": "5a787eb2f70abcd33ca2de23953f58b280c9d231",
+      "lines": 112,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.test.mjs"
+    },
+    {
+      "path": "test/properties/upgrade.test.ts",
+      "blob_sha": "734ec023a610fed07ef707365dce1c724a29287f",
+      "lines": 167,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/test/properties/upgrade.test.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "scripts/upgrade-report.test.mjs",
+      "line": 101,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.test.mjs#L101"
+    },
+    {
+      "path": "scripts/upgrade-report.test.mjs",
+      "line": 5,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.test.mjs#L5"
+    },
+    {
+      "path": "scripts/upgrade-report.test.mjs",
+      "line": 13,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.test.mjs#L13"
+    },
+    {
+      "path": "scripts/upgrade-report.test.mjs",
+      "line": 18,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.test.mjs#L18"
+    },
+    {
+      "path": "scripts/upgrade-report.test.mjs",
+      "line": 27,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.test.mjs#L27"
+    },
+    {
+      "path": "scripts/upgrade-dry-run.mjs",
+      "line": 3,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-dry-run.mjs#L3"
+    },
+    {
+      "path": "scripts/upgrade-dry-run.mjs",
+      "line": 17,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-dry-run.mjs#L17"
+    },
+    {
+      "path": "scripts/upgrade-dry-run.mjs",
+      "line": 97,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-dry-run.mjs#L97"
+    },
+    {
+      "path": "scripts/upgrade-dry-run.mjs",
+      "line": 5,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-dry-run.mjs#L5"
+    },
+    {
+      "path": "scripts/upgrade-dry-run.mjs",
+      "line": 83,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-dry-run.mjs#L83"
+    },
+    {
+      "path": ".github/workflows/deps.yml",
+      "line": 44,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/.github/workflows/deps.yml#L44"
+    },
+    {
+      "path": "scripts/upgrade-report.ts",
+      "line": 36,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.ts#L36"
+    },
+    {
+      "path": "scripts/upgrade-report.ts",
+      "line": 51,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/scripts/upgrade-report.ts#L51"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 42,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/.github/workflows/ci.yml#L42"
+    },
+    {
+      "path": "package-lock.json",
+      "line": 1245,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package-lock.json#L1245"
+    },
+    {
+      "path": "package-lock.json",
+      "line": 4334,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package-lock.json#L4334"
+    },
+    {
+      "path": "package-lock.json",
+      "line": 4360,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package-lock.json#L4360"
+    },
+    {
+      "path": "docs/decisions.md",
+      "line": 785,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/docs/decisions.md#L785"
+    },
+    {
+      "path": "package.json",
+      "line": 21,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package.json#L21"
+    },
+    {
+      "path": "package.json",
+      "line": 31,
+      "url": "https://github.com/adewale/pda/blob/87f986a7501cc6f6fba1974a25d0ed9dcb4324fb/package.json#L31"
+    }
+  ],
+  "evidence_files": {
+    "caret-repaired.txt": {
+      "bytes": 696,
+      "sha256": "1c014ac6eca8d37272142c9f03b2f4e02967bc1f1af1a6fa927fa6fde0579c66"
+    },
+    "caret.txt": {
+      "bytes": 1101,
+      "sha256": "b275d8139d86d9f00b94192d57f1febec134831ae8e63834d3f36888cbafb215"
+    },
+    "ci-steps.json": {
+      "bytes": 1878,
+      "sha256": "09b89d589009fa97e06eee1795e9c7c41c472339670f76881167041049ae9de1"
+    },
+    "closing-owner-check.json": {
+      "bytes": 1134,
+      "sha256": "e98885c4ac6610081de3fa3cd16d31d58681d7573b1ee47a3002fb432b776b6e"
+    },
+    "descending.txt": {
+      "bytes": 645,
+      "sha256": "40a0159e7961438a41ab7fedf4474f49d4dd21e4cebb53815b603ffe72eb2157"
+    },
+    "healthy.txt": {
+      "bytes": 621,
+      "sha256": "e8a914fe5209425cde56443f8136932826b194c4e5371fa169cf4b71e9ebee66"
+    },
+    "native-selection.py": {
+      "bytes": 1018,
+      "sha256": "68c5bb09ee591d6d2ad9405e4cdba27ff3bb47f08156fafc170eba6c95830d12"
+    },
+    "native.txt": {
+      "bytes": 867,
+      "sha256": "eec8d4205b8b0c1d98268b6c15c69c4512f11341c890339a458f9f87fea12bd6"
+    },
+    "npm-fixture.py": {
+      "bytes": 2110,
+      "sha256": "0e701ffe30eb6907730fad6741f377fdd0a916ab7dfb7941f5063be22bfdaf5a"
+    },
+    "oldest.txt": {
+      "bytes": 1559,
+      "sha256": "de9686ae1ec71cafc6403e2d082af97ce56649ae79afa60146ec77f19ff5ecf3"
+    },
+    "pr-74.json": {
+      "bytes": 3248,
+      "sha256": "cb972e0b2fb59b3d71b373c8dd2ff7f08881bd35efea450a4c045e84c643c643"
+    },
+    "pr-85.json": {
+      "bytes": 3191,
+      "sha256": "483f2e9d7f524fec0ead588f28e9ba037caef9335c529d23222ac41b7676ea9f"
+    },
+    "previous-dependency-run.json": {
+      "bytes": 680,
+      "sha256": "89292a356d1f441c36ee059a9faad161949126c6712e4f0a74848254f47fbdc1"
+    },
+    "read-only.txt": {
+      "bytes": 1034,
+      "sha256": "de78ad44acbfc8129d1e8d2465af55d6e462de048fabde4d2c063414b3a08ded"
+    },
+    "repaired.txt": {
+      "bytes": 428,
+      "sha256": "7626f4006764414f8637c27ce6a100f09699ae6493b6d71164b100c4e0c9165b"
+    },
+    "skip.txt": {
+      "bytes": 247,
+      "sha256": "cff793897f13822aedc699892fcc1223e84a9123f4e71cbd278e9e9f73b378eb"
+    },
+    "state-check/checker.blob": {
+      "bytes": 41,
+      "sha256": "b4639a9a46fabd40ec68e93dae31bdf78ad9fffc22089ff8ce2f3e4666a29777"
+    },
+    "state-check/failed-preparation-verdict.json": {
+      "bytes": 2440,
+      "sha256": "a436f7f770a6decc9f4739ecbdcf6130a7bb6bbb29cd78172b71783b3b72fa35"
+    },
+    "state-check/healthy-and-repaired-verdict.json": {
+      "bytes": 1850,
+      "sha256": "ce706841a02f0b3eb82aec5112f21a18716119bf4422cac34e2bf5f998f181d5"
+    },
+    "state-check/healthy.json": {
+      "bytes": 558,
+      "sha256": "9e3dc0971971183649765846beecb5ed7109130ffc2c685b03595507577ab93e"
+    },
+    "state-check/map.json": {
+      "bytes": 1403,
+      "sha256": "8d68886c892f2b9f0e0d350f2d9a3890611651faa70dc048c7b8990f19f8f1be"
+    },
+    "state-check/missing-observation.json": {
+      "bytes": 438,
+      "sha256": "fa3af554384620f75d55376afb8f2bbd00d2c49343fa6fc1549b46e045f19d5a"
+    },
+    "state-check/missing-telemetry-verdict.json": {
+      "bytes": 1331,
+      "sha256": "9a1e2812502e699c8796cd31bf71489f9ce7057cfed82f14713e38a438605ce7"
+    },
+    "state-check/read-only.json": {
+      "bytes": 561,
+      "sha256": "9ca43dd39648416c6d714d0393f93588c9a18ca55c38e41d68c90dc86a5b3444"
+    },
+    "state-check/receipt.log": {
+      "bytes": 274,
+      "sha256": "6f8eff46534bd2efda1f96f2021dcd31f097933eacc37fc65d6b10058a990451"
+    },
+    "state-check/repaired.json": {
+      "bytes": 484,
+      "sha256": "f003d55b730dab90cabc52742165a54ba8bf37ff6fdec1f27d37635b9913923b"
+    },
+    "state-check/replay.py": {
+      "bytes": 4420,
+      "sha256": "507db6f2cbf1d7bc396e7f3f0ac2fb3b78261b184ffebd3e758491ec8e64c7b8"
+    },
+    "trial.py": {
+      "bytes": 5319,
+      "sha256": "b581c3bdc606d4a24389e69fcaba27f662c62ea1b62c5e8fbbfabe7f65763763"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 85,
+      "title": "Add Google Gemini as a third own-key provider, on pi 1.6.1",
+      "url": "https://github.com/adewale/pda/pull/85",
+      "head": "eca30036d79b91749750c76afb5749da15411f73",
+      "head_verified": true,
+      "changed_files": 29,
+      "recorded_paths": 29,
+      "paths": [
+        "README.md",
+        "docs/capabilities.md",
+        "docs/decisions.md",
+        "docs/deployment-tasks.md",
+        "docs/setup.md",
+        "docs/using.md",
+        "env.d.ts",
+        "pda-spec.md",
+        "scripts/node-runtime.check.mjs",
+        "scripts/record-wire.mjs",
+        "src/agent.ts",
+        "src/config.ts",
+        "src/log.ts",
+        "src/model-catalog.ts",
+        "src/model-keys.ts",
+        "src/model-router.ts",
+        "src/privacy.ts",
+        "src/ui/model.tsx",
+        "test/contracts/fixtures/gemini-generate-content.json",
+        "test/contracts/wire.test.ts",
+        "test/fake-models.ts",
+        "test/gemini-lane.test.ts",
+        "test/hosted/README.md",
+        "test/hosted/pda.wrangler.jsonc",
+        "test/model-access.test.ts",
+        "test/model-catalog.test.ts",
+        "test/ui/workspace.test.tsx",
+        "test/wrangler.jsonc",
+        "wrangler.jsonc"
+      ],
+      "paths_sha256": "98b541fdb232f159351015fdcf0e68ae311634532024ef44b7b5bd7ce38cdabd",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 74,
+      "title": "Add Google Gemini as a third own-key provider",
+      "url": "https://github.com/adewale/pda/pull/74",
+      "head": "7bfd5d953035f85e1e39b020e6f886bcbefe57af",
+      "head_verified": true,
+      "changed_files": 23,
+      "recorded_paths": 23,
+      "paths": [
+        "README.md",
+        "docs/capabilities.md",
+        "docs/decisions.md",
+        "docs/deployment-tasks.md",
+        "docs/setup.md",
+        "docs/using.md",
+        "env.d.ts",
+        "pda-spec.md",
+        "src/agent.ts",
+        "src/config.ts",
+        "src/log.ts",
+        "src/model-keys.ts",
+        "src/model-router.ts",
+        "src/privacy.ts",
+        "src/ui/model.tsx",
+        "test/fake-models.ts",
+        "test/gemini-lane.test.ts",
+        "test/hosted/README.md",
+        "test/hosted/pda.wrangler.jsonc",
+        "test/model-access.test.ts",
+        "test/ui/workspace.test.tsx",
+        "test/wrangler.jsonc",
+        "wrangler.jsonc"
+      ],
+      "paths_sha256": "c1e695c3508f130302f337f35fb641113af61fee660339d62151f0d8a70d5dad",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/pda",
+    "revision": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:12.060351+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "started_at": "2026-11-30T09:45:09Z",
+        "completed_at": "2026-11-30T09:45:17Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46393491764/job/141761522150",
+        "app": "github-actions"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "started_at": "2026-11-30T09:45:10Z",
+        "completed_at": "2026-11-30T09:51:33Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46393491522/job/141761521872",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 46393491764,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T09:45:07Z",
+        "updated_at": "2026-11-30T09:45:17Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46393491764"
+      },
+      {
+        "id": 46393491522,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T09:45:07Z",
+        "updated_at": "2026-11-30T09:51:33Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46393491522"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 46393491764,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T09:45:07Z",
+        "updated_at": "2026-11-30T09:45:17Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46393491764"
+      },
+      {
+        "id": 46393491522,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-30T09:45:07Z",
+        "updated_at": "2026-11-30T09:51:33Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46393491522"
+      },
+      {
+        "id": 46199179845,
+        "name": "Interop",
+        "event": "push",
+        "head_sha": "85a1d2842f9bb8a22fe248b2d7f83b9c24d345fe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T22:57:09Z",
+        "updated_at": "2026-11-29T07:15:02Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46199179845"
+      },
+      {
+        "id": 46199179892,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "85a1d2842f9bb8a22fe248b2d7f83b9c24d345fe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T22:57:09Z",
+        "updated_at": "2026-11-29T07:17:45Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46199179892"
+      },
+      {
+        "id": 46199179863,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "85a1d2842f9bb8a22fe248b2d7f83b9c24d345fe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T22:57:09Z",
+        "updated_at": "2026-11-28T22:57:21Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46199179863"
+      },
+      {
+        "id": 46015373841,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "ddbe4b41a1bd619805755efc17493a3b64b38809",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T14:22:40Z",
+        "updated_at": "2026-11-27T14:28:51Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46015373841"
+      },
+      {
+        "id": 46015373952,
+        "name": "Interop",
+        "event": "push",
+        "head_sha": "ddbe4b41a1bd619805755efc17493a3b64b38809",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T14:22:40Z",
+        "updated_at": "2026-11-27T14:26:02Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46015373952"
+      },
+      {
+        "id": 46015374022,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "ddbe4b41a1bd619805755efc17493a3b64b38809",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T14:22:40Z",
+        "updated_at": "2026-11-27T14:22:55Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/46015374022"
+      },
+      {
+        "id": 45923977865,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "aec1373a1ec3ad1953c3421f4134ba51101de521",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T01:41:14Z",
+        "updated_at": "2026-11-27T01:48:21Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/45923977865"
+      },
+      {
+        "id": 45923977969,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "aec1373a1ec3ad1953c3421f4134ba51101de521",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T01:41:14Z",
+        "updated_at": "2026-11-27T01:41:24Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/45923977969"
+      },
+      {
+        "id": 45923734742,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "de120f8400e425684bb5cb4dcf6551a967a3396f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T01:38:43Z",
+        "updated_at": "2026-11-27T01:38:56Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/45923734742"
+      },
+      {
+        "id": 45923734749,
+        "name": "Interop",
+        "event": "push",
+        "head_sha": "de120f8400e425684bb5cb4dcf6551a967a3396f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T01:38:43Z",
+        "updated_at": "2026-11-27T01:41:23Z",
+        "html_url": "https://github.com/adewale/pda/actions/runs/45923734749"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 46393491764,
+        "workflow": "Action pinning",
+        "sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-30T09:45:09Z",
+            "completed_at": "2026-11-30T09:45:17Z",
+            "html_url": "https://github.com/adewale/pda/actions/runs/46393491764/job/141761522150"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 46393491522,
+        "workflow": "CI",
+        "sha": "87f986a7501cc6f6fba1974a25d0ed9dcb4324fb",
+        "jobs": [
+          {
+            "name": "test",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-30T09:45:10Z",
+            "completed_at": "2026-11-30T09:51:33Z",
+            "html_url": "https://github.com/adewale/pda/actions/runs/46393491522/job/141761521872"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 46199179845,
+        "workflow": "Interop",
+        "sha": "85a1d2842f9bb8a22fe248b2d7f83b9c24d345fe",
+        "jobs": [
+          {
+            "name": "interop",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T07:11:48Z",
+            "completed_at": "2026-11-29T07:15:01Z",
+            "html_url": "https://github.com/adewale/pda/actions/runs/46199179845/job/141264726065"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 35,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

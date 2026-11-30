@@ -1,0 +1,1053 @@
+{
+  "repository": "adewale/atlas",
+  "revision": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "At 273 K, Phase Landscape tells readers 105 elements are solid while its ruler reports 90 solid and 15 unknown. The pinned data contains 15 elements with neither threshold. Separately, all 19 phase tests accepted a fault that leaves francium solid at its documented melting point when its boiling point is missing. The clean classifier handled that transition correctly.",
+  "scope": "The frozen tree contains 1,201 files, including 55 Vitest test files and 37 Playwright specs under tests/. Sampled the phase classifier, its real grid input, and the desktop Phase Landscape explanation and ruler. The two boundaries connect a documented single-threshold fallback to a temperature users can select, and published element counts to the records readers see.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "data/generated/elements.json",
+    "data/generated/grid-elements.json",
+    "package-lock.json",
+    "package.json",
+    "playwright.config.ts",
+    "src/components/IntroBlock.tsx",
+    "src/components/PeriodicTableGrid.tsx",
+    "src/components/PretextSvg.tsx",
+    "src/hooks/useFontsReady.ts",
+    "src/hooks/useIsMobile.ts",
+    "src/hooks/usePretextLines.ts",
+    "src/lib/data.ts",
+    "src/lib/grid.ts",
+    "src/lib/gridColors.ts",
+    "src/lib/measurement-cache.ts",
+    "src/lib/phase.ts",
+    "src/lib/pretext.ts",
+    "src/lib/theme.ts",
+    "src/lib/transitions.ts",
+    "src/lib/types.ts",
+    "src/pages/PhaseLandscape.tsx",
+    "tests/e2e/fixtures.ts",
+    "tests/e2e/temperature-slider.spec.ts",
+    "tests/e2e/visualization-pages.spec.ts",
+    "tests/fonts/index.ts",
+    "tests/phase.test.ts",
+    "tests/setup.ts",
+    "vitest.config.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Phase examples and generated properties",
+      "entry": ".github/workflows/ci.yml:45 runs npm run test -- --exclude tests/performance.test.ts on main pushes and pull requests. package.json:15 invokes Vitest and vitest.config.ts:15 includes the phase file.",
+      "receipt": "The exact main SHA's CI push run 42037201638 completed successfully on November 5, as did check job 127278317043. Local Vitest 4.1.11 ran the unchanged 19-test file using a reduced Node configuration and cached fast-check 4.6.0."
+    },
+    {
+      "name": "Desktop Chromium interaction",
+      "entry": ".github/workflows/ci.yml:64 selects the desktop Playwright project. playwright.config.ts:14 serves Wrangler's built preview in CI. tests/e2e/temperature-slider.spec.ts:87 selects the iron cell before and after a real pointer click.",
+      "receipt": "Same green exact-SHA main job. The unchanged iron-cell case ran with Playwright 1.58.2 and Chromium 156 against an isolated page containing the real intro, ruler, phase calculation, 118 records and grid. It passed with both versions of the intro and failed at line 104 when the grid classification stayed at 273 K."
+    }
+  ],
+  "findings": [
+    {
+      "id": "atlas-01",
+      "class": "product-defect",
+      "title": "The STP introduction and ruler give different solid counts",
+      "contract": "Readers should be able to reconcile the introductory STP explanation with the classifications displayed at the default 273 K. Atlas assigns unknown when neither physical threshold is available.",
+      "provenance": "src/lib/phase.ts:9 defines the missing-data policy. src/lib/data.ts:13 supplies the actual grid records. Independently counting records where both fields are null in data/generated/grid-elements.json:1 gives 15, from Rf through Og. This establishes missing data in Atlas and makes no physical phase claim about those elements.",
+      "evidence": "src/pages/PhaseLandscape.tsx:89 sets the introductory total to 105 solid. The same component initializes 273 K at line 110, classifies each record at line 124, and renders the tally at line 265 and the intro at line 381. Chromium rendered the actual introductory SVG and ruler. Its agreement check exited 1 on 105 versus 90, with 2 liquid, 11 gas and 15 unknown. Changing only the intro in memory to report 90 solid and 15 unknown made the same check pass. tests/e2e/visualization-pages.spec.ts:22 asserts the 118 cells. That count remains meaningful independently of the four phase counts.",
+      "decision": "Make any numeric claims about the chart use its STP classification, or explain in words how missing measurements affect the display. Keep grid enrollment and the pointer-driven colour check. The latter failed at tests/e2e/temperature-slider.spec.ts:104 when iron's fill stayed #0f0f0f after a click. A component acceptance case can verify a missing-data example and the displayed totals while allowing different wording.",
+      "history": "unmatched in reviewed history. November 26 atlas-01 covered visual-baseline selection and atlas-03 covered payload composition. November 29's Atlas report reproduced the landmark-drag reset on this page. Those mechanisms do not explain disagreement between editorial counts and measured records.",
+      "modes": [
+        "product-behavior"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "atlas-02",
+      "class": "test-gap",
+      "title": "The melting-only case omits the transition temperature",
+      "contract": "If only the melting point is known, the model uses solid below that point and liquid at or above it. Francium in the actual grid has a melting point of 300 K and no boiling point.",
+      "provenance": "tests/phase.test.ts:42 explicitly states the inclusive fallback. The independent test values come from the Fr record in data/generated/grid-elements.json:1. The page's 10 K pointer increments can select 300 K at src/pages/PhaseLandscape.tsx:169.",
+      "evidence": "tests/phase.test.ts:25 pins equality with both values present. The melting-only rows at tests/phase.test.ts:43 use 100 and 600 around 500. The generated checks at lines 95, 105 and 125 check the phase vocabulary or use both thresholds. Changing only the melting-only comparison at src/lib/phase.ts:33 from < to <= left all 19 tests green. A separate check at 299, 300 and 301 K observed solid/solid/liquid and failed. The clean classifier and an equivalent if/return rewrite both yielded solid/liquid/liquid.",
+      "decision": "Add the exact melting point to the existing partial-data table. Retain the two-threshold equality examples and interior progression property. The failing variant was seeded in a scratch copy. The pinned classifier returned the documented phase.",
+      "history": "unmatched in reviewed history. November 26 listed tests/phase.test.ts in its scope without a finding for this boundary. Its atlas-03 concerned bundle imports. November 29's landmark-drag finding concerns how the slider commits input, independently of phase equality.",
+      "modes": [
+        "missed-fault"
+      ],
+      "evidence_grade": "witnessed"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, node evidence/public/atlas/stp-summary.cjs baseline",
+      "result": "Exit 1 on the clean page. Chromium observed 105 solids in the introductory text against 90 solids in the tally. A separate record count confirmed all 15 missing-threshold entries.",
+      "evidence": "stp-baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, node evidence/public/atlas/stp-summary.cjs control",
+      "result": "Exit 0 after the in-memory intro said 90 solid and 15 unknown. The classifier, shipped data, ruler and text renderer were identical.",
+      "evidence": "stp-control.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/atlas/phase-trials.py, baseline trial",
+      "result": "Unchanged tests/phase.test.ts passed 19/19, exit 0. The independent three-temperature francium check exited 0.",
+      "evidence": "phase-trials.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/atlas/phase-trials.py, fault trial",
+      "result": "The melting-only <= comparison passed 19/19, exit 0. The independent francium check exited 1 at 300 K, where the result was solid and the expected phase was liquid.",
+      "evidence": "phase-trials.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root, python3 evidence/public/atlas/phase-trials.py, allowed trial",
+      "result": "An equivalent two-return branch passed 19/19 and the independent three-temperature check, both exit 0.",
+      "evidence": "phase-trials.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/atlas/slider-test.py, baseline and control trials",
+      "result": "The unchanged Playwright case clicking ruler changes cell colours passed on the clean page and the corrected-copy variant, exit 0 for each.",
+      "evidence": "slider-test.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/atlas/slider-test.py, grid-fault trial",
+      "result": "Forcing the element map to classify at 273 K after a click made the same native case fail at line 104, exit 1. Iron retained its original #0f0f0f fill. The outer controller exited 0 after observing the expected three statuses.",
+      "evidence": "slider-test.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "PhaseLandscape owns publication of both the introductory explanation and the live annotation. Its existing phase map and per-phase counts can also construct the STP data summary. Compute that summary at the default temperature so dragging the ruler does not silently redefine STP. Retain an independent check for missing source measurements, a literal expectation at the melting threshold, and a browser click through to the grid colour.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Align Phase Landscape’s STP explanation and pin the melting-only transition",
+      "rationale": "Keep the changes with the Phase Landscape and its classifier. Acceptance is an internally consistent STP explanation, preserved unknowns, a passing Fr example at 300 K, and a failing assertion for the <= fault. The existing desktop ruler-to-cell colour test should continue to pass.",
+      "overlap": "All four frozen open PR heads and complete path lists were checked. #46 changes drop-cap and grid bundle tests, including tests/regression.test.ts. #41 changes visual baselines and their spec. #42 changes the Ruff workflow and #45 updates action pins. The proposed changes belong to the phase classifier, its unit test and the phase page."
+    }
+  ],
+  "limitations": [
+    "Local Vitest used the pinned 4.1.11 runner and test source with Node 24, fast-check 4.6.0 and a Node-only config. The project locks fast-check 3.23.2 and uses jsdom, React plugin setup and node-canvas. The full CI configuration was not rerun locally.",
+    "The browser harness executed the desktop page with real intro text, grid and ruler. It substituted page chrome, list view, navigation and title hooks. The full Wrangler route, mobile touch, full Playwright suite and visual baselines were outside this sample."
+  ],
+  "tool_feedback": "An observation at an exact threshold must also be paired with the metadata shape that selects its branch. The existing equality example and 900 generated runs per invocation left the reachable 300 K francium transition unchecked.",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 14,
+    "task": "r14_atlas",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "033a8fd6b7a8114dc46a7cce24b61058aad7c5dd",
+      "lines": 96,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/.github/workflows/ci.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "1fd0b10bc6cbe8d963b802f4bf196e5bcc6147a8",
+      "lines": 140,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/README.md"
+    },
+    {
+      "path": "data/generated/elements.json",
+      "blob_sha": "3267634c77832e2b3058d7b2826261f9d857666b",
+      "lines": 4720,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/data/generated/elements.json"
+    },
+    {
+      "path": "data/generated/grid-elements.json",
+      "blob_sha": "61d48366624d1b7f9c6f389048d2303160048cba",
+      "lines": 1,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/data/generated/grid-elements.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "3bc4e2e4db4084770424799e1f30d1735a31cd9c",
+      "lines": 6617,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/package-lock.json"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "739e7026edd9cbfc7a7360954a7601e6fafac6d2",
+      "lines": 64,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/package.json"
+    },
+    {
+      "path": "playwright.config.ts",
+      "blob_sha": "747b5b9ff878f7685a6657a4255368be930f8b82",
+      "lines": 45,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/playwright.config.ts"
+    },
+    {
+      "path": "src/components/IntroBlock.tsx",
+      "blob_sha": "7d83f7733d2ea778711c3ea2c36760bebb84196a",
+      "lines": 49,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/components/IntroBlock.tsx"
+    },
+    {
+      "path": "src/components/PeriodicTableGrid.tsx",
+      "blob_sha": "a60fbf05a926be26a7361a38948091aff16abc30",
+      "lines": 245,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/components/PeriodicTableGrid.tsx"
+    },
+    {
+      "path": "src/components/PretextSvg.tsx",
+      "blob_sha": "76ad2013ef6b2abb0ae0e93d46b1421a235edb36",
+      "lines": 241,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/components/PretextSvg.tsx"
+    },
+    {
+      "path": "src/hooks/useFontsReady.ts",
+      "blob_sha": "b6d2386a72b4a3fd4aa3efda0c5da8171826887a",
+      "lines": 77,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/hooks/useFontsReady.ts"
+    },
+    {
+      "path": "src/hooks/useIsMobile.ts",
+      "blob_sha": "dd016ef2a7cde6bfe597dacd13ebbecb59028dc2",
+      "lines": 25,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/hooks/useIsMobile.ts"
+    },
+    {
+      "path": "src/hooks/usePretextLines.ts",
+      "blob_sha": "969c54ac5fe7b7b43932c412f465895e9ec8ece6",
+      "lines": 183,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/hooks/usePretextLines.ts"
+    },
+    {
+      "path": "src/lib/data.ts",
+      "blob_sha": "d2cbd1f93283fb1443b949a30b5c596fc7bdd5e6",
+      "lines": 45,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/data.ts"
+    },
+    {
+      "path": "src/lib/grid.ts",
+      "blob_sha": "7d3b54dbb8d7dbf60b582171baf86d696eae2359",
+      "lines": 161,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/grid.ts"
+    },
+    {
+      "path": "src/lib/gridColors.ts",
+      "blob_sha": "391920fc8114112239bbc37f7ff1e3ec0c1c2d7e",
+      "lines": 50,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/gridColors.ts"
+    },
+    {
+      "path": "src/lib/measurement-cache.ts",
+      "blob_sha": "050023420ba12b3c3c6cdbdd822353b42d58bdc0",
+      "lines": 74,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/measurement-cache.ts"
+    },
+    {
+      "path": "src/lib/phase.ts",
+      "blob_sha": "e7eeae66a4d6a00d1f4bbec2f81c9fb579a96b2a",
+      "lines": 38,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/phase.ts"
+    },
+    {
+      "path": "src/lib/pretext.ts",
+      "blob_sha": "c6ad65a3f1005b1f202781aab3bf929d7d415f0f",
+      "lines": 168,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/pretext.ts"
+    },
+    {
+      "path": "src/lib/theme.ts",
+      "blob_sha": "3e9c5628509c11ec52b90a7d7a63816dfffea2fe",
+      "lines": 147,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/theme.ts"
+    },
+    {
+      "path": "src/lib/transitions.ts",
+      "blob_sha": "65a706599a01ae80c2df4d548187727625765776",
+      "lines": 53,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/transitions.ts"
+    },
+    {
+      "path": "src/lib/types.ts",
+      "blob_sha": "144a911a295b96628dc5eecc016f2be35e6ca0da",
+      "lines": 146,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/types.ts"
+    },
+    {
+      "path": "src/pages/PhaseLandscape.tsx",
+      "blob_sha": "8bdf0992f05ef7e459b662d054296d96c4f9b3c9",
+      "lines": 411,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/pages/PhaseLandscape.tsx"
+    },
+    {
+      "path": "tests/e2e/fixtures.ts",
+      "blob_sha": "d7dea68600fa1e1c87dc9c92d698fff2054441f0",
+      "lines": 50,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/e2e/fixtures.ts"
+    },
+    {
+      "path": "tests/e2e/temperature-slider.spec.ts",
+      "blob_sha": "8eac4a7e25b95cbbe4a804a13a10936bdaa89f37",
+      "lines": 121,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/e2e/temperature-slider.spec.ts"
+    },
+    {
+      "path": "tests/e2e/visualization-pages.spec.ts",
+      "blob_sha": "69a470273c7d43721a3715599825fc833d67941d",
+      "lines": 540,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/e2e/visualization-pages.spec.ts"
+    },
+    {
+      "path": "tests/fonts/index.ts",
+      "blob_sha": "ebe72fe593f3c42db0cdf26d643054826ae9e7ac",
+      "lines": 44,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/fonts/index.ts"
+    },
+    {
+      "path": "tests/phase.test.ts",
+      "blob_sha": "45ab55e0722e70ab3dc7aa6c51c5d1bd7dfee326",
+      "lines": 135,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/phase.test.ts"
+    },
+    {
+      "path": "tests/setup.ts",
+      "blob_sha": "b510a4f4b8ee08777baa4fbfe74e3efea2443289",
+      "lines": 32,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/setup.ts"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "6f74119c3d5a34dcb28474e6b459f26da8cc0a23",
+      "lines": 17,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/vitest.config.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "tests/e2e/visualization-pages.spec.ts",
+      "line": 22,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/e2e/visualization-pages.spec.ts#L22"
+    },
+    {
+      "path": "tests/e2e/temperature-slider.spec.ts",
+      "line": 87,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/e2e/temperature-slider.spec.ts#L87"
+    },
+    {
+      "path": "tests/e2e/temperature-slider.spec.ts",
+      "line": 104,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/e2e/temperature-slider.spec.ts#L104"
+    },
+    {
+      "path": "data/generated/grid-elements.json",
+      "line": 1,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/data/generated/grid-elements.json#L1"
+    },
+    {
+      "path": "src/pages/PhaseLandscape.tsx",
+      "line": 89,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/pages/PhaseLandscape.tsx#L89"
+    },
+    {
+      "path": "src/pages/PhaseLandscape.tsx",
+      "line": 169,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/pages/PhaseLandscape.tsx#L169"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 45,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/.github/workflows/ci.yml#L45"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 64,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/.github/workflows/ci.yml#L64"
+    },
+    {
+      "path": "playwright.config.ts",
+      "line": 14,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/playwright.config.ts#L14"
+    },
+    {
+      "path": "tests/phase.test.ts",
+      "line": 42,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/phase.test.ts#L42"
+    },
+    {
+      "path": "tests/phase.test.ts",
+      "line": 25,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/phase.test.ts#L25"
+    },
+    {
+      "path": "tests/phase.test.ts",
+      "line": 43,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/tests/phase.test.ts#L43"
+    },
+    {
+      "path": "src/lib/phase.ts",
+      "line": 9,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/phase.ts#L9"
+    },
+    {
+      "path": "src/lib/phase.ts",
+      "line": 33,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/phase.ts#L33"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 15,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/vitest.config.ts#L15"
+    },
+    {
+      "path": "src/lib/data.ts",
+      "line": 13,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/src/lib/data.ts#L13"
+    },
+    {
+      "path": "package.json",
+      "line": 15,
+      "url": "https://github.com/adewale/atlas/blob/5a20e31b0adcb83f0958fa27043e73e9b435da81/package.json#L15"
+    }
+  ],
+  "evidence_files": {
+    "phase-trials.py": {
+      "bytes": 3003,
+      "sha256": "a25149b6f7257b8f3687aaaea234f8a1ad03b883316d99730aa33b18cebc2bee"
+    },
+    "phase-trials.txt": {
+      "bytes": 2134,
+      "sha256": "078e8ee7789aed9bf871e174c582bae6903cd89890e069e79c9ef5ab1da2d7f5"
+    },
+    "slider-test.py": {
+      "bytes": 2489,
+      "sha256": "c162cda7fef8f1c5ecef17a2672574b521e6a07bedb633f42e2314ac8e9df71b"
+    },
+    "slider-test.txt": {
+      "bytes": 3827,
+      "sha256": "6570cad54c02250616ab993fed6ac29f52a0311a9a4495297123ee5a4798bcf8"
+    },
+    "stp-baseline.txt": {
+      "bytes": 789,
+      "sha256": "b9543244e0268d5055e5583c544cb1a938a536fe663941050139747ad9574d71"
+    },
+    "stp-control.txt": {
+      "bytes": 424,
+      "sha256": "04c111de030dee8f086e34f95f993321228a4dff94561e89b2a038aeabd7e581"
+    },
+    "stp-summary.cjs": {
+      "bytes": 4761,
+      "sha256": "800b87f8e1ad53030b8f2a374734e7cdcbe3007badc61ec523802368a99701fc"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 45,
+      "title": "Bump the github-actions group with 4 updates",
+      "url": "https://github.com/adewale/atlas/pull/45",
+      "head": "276795b67ff0bb48a6b7d9a23226fd725ed64eab",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ruff.yml",
+        ".github/workflows/safari-dropcap.yml"
+      ],
+      "paths_sha256": "bce80c7af6935372872c181c33ef42100f09a553c6744ec1f7d11b67cff83130",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 46,
+      "title": "Test drop-cap rendering and grid payloads through their real owners",
+      "url": "https://github.com/adewale/atlas/pull/46",
+      "head": "ff64aee089d743722373d1c60ee3f1c82c4c5303",
+      "head_verified": true,
+      "changed_files": 4,
+      "recorded_paths": 4,
+      "paths": [
+        "tests/components/PretextSvg.test.tsx",
+        "tests/grid-bundle.test.ts",
+        "tests/grid-elements-suitability.test.ts",
+        "tests/regression.test.ts"
+      ],
+      "paths_sha256": "428c546f0f7dec6b3270b5b7917964eb51beff14f797c28933a4cfae7f9e9939",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 42,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/atlas/pull/42",
+      "head": "2f202d3beb9efc7a46b8d60078c864dabc2ab99b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 41,
+      "title": "Commit the Linux visual baselines rendered by CI",
+      "url": "https://github.com/adewale/atlas/pull/41",
+      "head": "f3e35215c65e2630b6a125a7eae8084dc07754f0",
+      "head_verified": true,
+      "changed_files": 9,
+      "recorded_paths": 9,
+      "paths": [
+        "tests/e2e/visual-regression.spec.ts",
+        "tests/e2e/visual-regression.spec.ts-snapshots/era-1700s-discoverers-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/folio-Fe-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/folio-H-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/folio-Og-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/periodic-table-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/plate-block-d-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/plate-group-8-desktop-desktop-linux.png",
+        "tests/e2e/visual-regression.spec.ts-snapshots/plate-noble-gas-desktop-desktop-linux.png"
+      ],
+      "paths_sha256": "8d57b9676200111819fd16a558eacb0355e2c5c1079344499b7c7cc2285c9df3",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/atlas",
+    "revision": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:24:57.673610+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-26T21:54:24Z",
+        "completed_at": "2026-11-26T21:55:06Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/45901274432/job/140187367650",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-26T21:54:25Z",
+        "completed_at": "2026-11-26T21:54:45Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/45901274539/job/140187367640",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-19T21:54:30Z",
+        "completed_at": "2026-11-19T21:55:02Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/44623419543/job/135910818636",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-19T21:54:28Z",
+        "completed_at": "2026-11-19T21:54:55Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/44623414857/job/135910802388",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-12T21:54:33Z",
+        "completed_at": "2026-11-12T21:55:23Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/43314828617/job/131519979587",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-12T21:54:31Z",
+        "completed_at": "2026-11-12T21:54:56Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/43314825346/job/131519969350",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T21:54:31Z",
+        "completed_at": "2026-11-05T21:55:06Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42116835948/job/127558606113",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T21:54:29Z",
+        "completed_at": "2026-11-05T21:54:58Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42116831810/job/127558593521",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T13:38:18Z",
+        "completed_at": "2026-11-05T13:38:37Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037214549/job/127278365310",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T13:36:56Z",
+        "completed_at": "2026-11-05T13:38:01Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037213455/job/127278360437",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T13:36:07Z",
+        "completed_at": "2026-11-05T13:36:08Z",
+        "html_url": "https://github.com/adewale/atlas/runs/127278329235",
+        "app": "dependabot"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T13:36:37Z",
+        "completed_at": "2026-11-05T13:36:44Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201633/job/127278317396",
+        "app": "github-actions"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T13:36:09Z",
+        "completed_at": "2026-11-05T13:48:09Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201638/job/127278317043",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "started_at": "2026-11-05T13:36:28Z",
+        "completed_at": "2026-11-05T13:36:35Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201642/job/127278316225",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45901274432,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1733447514",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:54:21Z",
+        "updated_at": "2026-11-26T21:55:06Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/45901274432"
+      },
+      {
+        "id": 45901274539,
+        "name": "github_actions in /. - Update #1733447439",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:54:21Z",
+        "updated_at": "2026-11-26T21:54:46Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/45901274539"
+      },
+      {
+        "id": 44623419543,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1717320302",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:54:26Z",
+        "updated_at": "2026-11-19T21:55:02Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/44623419543"
+      },
+      {
+        "id": 44623414857,
+        "name": "github_actions in /. - Update #1717320194",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:54:24Z",
+        "updated_at": "2026-11-19T21:54:55Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/44623414857"
+      },
+      {
+        "id": 43314828617,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1699320612",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:54:28Z",
+        "updated_at": "2026-11-12T21:55:23Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/43314828617"
+      },
+      {
+        "id": 43314825346,
+        "name": "github_actions in /. - Update #1699320468",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:54:27Z",
+        "updated_at": "2026-11-12T21:54:57Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/43314825346"
+      },
+      {
+        "id": 42116835948,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1684021994",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:54:27Z",
+        "updated_at": "2026-11-05T21:55:07Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42116835948"
+      },
+      {
+        "id": 42116831810,
+        "name": "github_actions in /. - Update #1684021908",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:54:26Z",
+        "updated_at": "2026-11-05T21:54:59Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42116831810"
+      },
+      {
+        "id": 42037214549,
+        "name": "github_actions in /. - Update #1683218383",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:10Z",
+        "updated_at": "2026-11-05T13:38:38Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037214549"
+      },
+      {
+        "id": 42037213455,
+        "name": "github_actions in /. - Update #1683218364",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:09Z",
+        "updated_at": "2026-11-05T13:38:01Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037213455"
+      },
+      {
+        "id": 42037201633,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:05Z",
+        "updated_at": "2026-11-05T13:36:44Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201633"
+      },
+      {
+        "id": 42037201638,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:05Z",
+        "updated_at": "2026-11-05T13:48:10Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201638"
+      },
+      {
+        "id": 42037201642,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:05Z",
+        "updated_at": "2026-11-05T13:36:36Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201642"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45901274432,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1733447514",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:54:21Z",
+        "updated_at": "2026-11-26T21:55:06Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/45901274432"
+      },
+      {
+        "id": 45901274539,
+        "name": "github_actions in /. - Update #1733447439",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:54:21Z",
+        "updated_at": "2026-11-26T21:54:46Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/45901274539"
+      },
+      {
+        "id": 44623419543,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1717320302",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:54:26Z",
+        "updated_at": "2026-11-19T21:55:02Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/44623419543"
+      },
+      {
+        "id": 44623414857,
+        "name": "github_actions in /. - Update #1717320194",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:54:24Z",
+        "updated_at": "2026-11-19T21:54:55Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/44623414857"
+      },
+      {
+        "id": 43314828617,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1699320612",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:54:28Z",
+        "updated_at": "2026-11-12T21:55:23Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/43314828617"
+      },
+      {
+        "id": 43314825346,
+        "name": "github_actions in /. - Update #1699320468",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:54:27Z",
+        "updated_at": "2026-11-12T21:54:57Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/43314825346"
+      },
+      {
+        "id": 42116835948,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1684021994",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:54:27Z",
+        "updated_at": "2026-11-05T21:55:07Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42116835948"
+      },
+      {
+        "id": 42116831810,
+        "name": "github_actions in /. - Update #1684021908",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:54:26Z",
+        "updated_at": "2026-11-05T21:54:59Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42116831810"
+      },
+      {
+        "id": 42037214549,
+        "name": "github_actions in /. - Update #1683218383",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:10Z",
+        "updated_at": "2026-11-05T13:38:38Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037214549"
+      },
+      {
+        "id": 42037213455,
+        "name": "github_actions in /. - Update #1683218364",
+        "event": "dynamic",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:09Z",
+        "updated_at": "2026-11-05T13:38:01Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037213455"
+      },
+      {
+        "id": 42037201633,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:05Z",
+        "updated_at": "2026-11-05T13:36:44Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201633"
+      },
+      {
+        "id": 42037201638,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:05Z",
+        "updated_at": "2026-11-05T13:48:10Z",
+        "html_url": "https://github.com/adewale/atlas/actions/runs/42037201638"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45901274432,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1733447514",
+        "sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T21:54:24Z",
+            "completed_at": "2026-11-26T21:55:06Z",
+            "html_url": "https://github.com/adewale/atlas/actions/runs/45901274432/job/140187367650"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45901274539,
+        "workflow": "github_actions in /. - Update #1733447439",
+        "sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T21:54:25Z",
+            "completed_at": "2026-11-26T21:54:45Z",
+            "html_url": "https://github.com/adewale/atlas/actions/runs/45901274539/job/140187367640"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44623419543,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact, astral-sh/setup-uv - Update #1717320302",
+        "sha": "5a20e31b0adcb83f0958fa27043e73e9b435da81",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T21:54:30Z",
+            "completed_at": "2026-11-19T21:55:02Z",
+            "html_url": "https://github.com/adewale/atlas/actions/runs/44623419543/job/135910818636"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 17,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 28,
+        "title": "Add accessibility, keyboard nav, and view toggle features",
+        "url": "https://github.com/adewale/atlas/pull/28",
+        "shared_paths": [
+          "tests/e2e/temperature-slider.spec.ts",
+          "tests/e2e/visualization-pages.spec.ts"
+        ]
+      }
+    ]
+  }
+}

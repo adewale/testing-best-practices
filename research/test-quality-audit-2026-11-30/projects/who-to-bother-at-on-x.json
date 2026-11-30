@@ -1,0 +1,511 @@
+{
+  "repository": "adewale/who-to-bother-at-on-x",
+  "revision": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The fork's only unique commit maintains GitHub Actions. Its pin check and the inherited company-data validator both passed on the frozen commit. In an offline replay, validation correctly rejected a missing description and accepted reformatted JSON. The sitemap generator silently dropped two valid synthetic company files and exited successfully. This reproduces an inherited publication defect previously reported on the same commit.",
+  "scope": "The complete tree has 158 entries, including 133 blobs, two workflows and 36 eligible company JSON filenames. It has no conventional test or spec files and package.json:5 defines no test script. The sample covered both workflow selections, the validator, generated-schema ownership and the sitemap producer. Local application runs used synthetic records. The November 26 saved upstream comparison for this exact fork head places it one commit ahead of kulterryan/who-to-bother-at-on-x and 21 behind at that comparison. The unique commit changed only .github/workflows/action-pinning.yml, .github/workflows/validate.yml and .github/dependabot.yml. The November 30 frozen inventory records an unarchived fork, one merged PR and zero open PRs.",
+  "read": [
+    "AGENTS.md",
+    "README.md",
+    "CONTRIBUTING.md",
+    ".github/dependabot.yml",
+    ".github/workflows/action-pinning.yml",
+    ".github/workflows/validate.yml",
+    "package.json",
+    "pnpm-lock.yaml",
+    "tsconfig.json",
+    "src/app/$company.tsx",
+    "src/data/companies/schema.ts",
+    "src/data/companies/schema.json",
+    "src/types/company.ts",
+    "src/scripts/generate-json-schema.ts",
+    "src/scripts/validate-companies.ts",
+    "src/scripts/generate-sitemap.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Fork-maintained action pins",
+      "entry": "Check action pins runs on pull requests, pushes, merge groups and manual dispatch. The job runs zizmor 1.32.0 offline against .github/workflows, selects unpinned-uses from its JSON and propagates the result at .github/workflows/action-pinning.yml:33 and .github/workflows/action-pinning.yml:46.",
+      "receipt": "Exact main push 42038106618, job 127281441050, succeeded November 5. It is also the latest branch receipt in the frozen input. The unchanged enforcement step ran locally against both frozen workflows and returned 0 with zero selected findings."
+    },
+    {
+      "name": "Company file validation",
+      "entry": "The Validate workflow runs pnpm validate on pull requests and pushes to main and dev at .github/workflows/validate.yml:4 and .github/workflows/validate.yml:49. Its package entry at package.json:14 selects the runtime Valibot validator.",
+      "receipt": "Exact main push 42038106624, job 127281440900, succeeded November 5. The saved job steps include successful dependency installation and Run validation. It is the latest branch receipt for this workflow. Local package-script controls observed both exit 0 and the expected field-specific exit 1."
+    },
+    {
+      "name": "Generated sitemap membership",
+      "entry": "package.json:6 and package.json:8 invoke the sitemap writer before development and builds. package.json:10 exposes generate-sitemap directly. The Validate job ends after the data validator.",
+      "receipt": "The frozen input contains no exact-head CI result for sitemap generation or XML membership. The real generator wrote public/sitemap.xml in disposable directories. An independent XML read observed the missing paths and their recovery."
+    }
+  ],
+  "findings": [
+    {
+      "id": "who-to-bother-at-on-x-01",
+      "class": "product-defect",
+      "title": "Valid company filenames disappear from the generated sitemap",
+      "contract": "A conforming company JSON file contributes its matching company path to the sitemap. Only metadata files should be ignored.",
+      "provenance": "CONTRIBUTING.md:106 promises automatic discovery of all company JSON files and identifies the filename stem as the route path. src/scripts/generate-sitemap.ts:23 describes enumerating all company IDs, and src/scripts/generate-sitemap.ts:61 renders a URL for each. The three expected paths came directly from synthetic filename/ID pairs. The membership assertion ignores XML element order, dates and unrelated paths.",
+      "evidence": "The validator selects exact exclusions at src/scripts/validate-companies.ts:13 and src/scripts/validate-companies.ts:99. The sitemap instead excludes every basename containing template or schema at src/scripts/generate-sitemap.ts:29. On the unmodified sources, all three records passed validation. The generator exited 0 and emitted /fixture-control but omitted /schema-lab and /template-lab. The independent XML check exited 1. With only the sitemap filter changed in a scratch copy to exclude the exact metadata filename, the same records yielded all three paths and the XML check exited 0. The company-detail reader has a similar filter at src/app/$company.tsx:24. Its runtime behavior was outside this replay.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "gate-selection"
+      ],
+      "decision": "Keep input validation. Have the publisher's owner align filename discovery and check the resulting membership through the emitted artifact. A successful schema check or generator process alone cannot certify which URLs were written.",
+      "history": "known replay. November 26 finding who-to-bother-at-on-x-01 and the November 29 section “a valid company filename is treated as schema metadata” identified the same substring filter on this SHA. This replay covers both slug words and an isolated repair through the sitemap. Earlier API and page-loader observations are historical. The November 23 catalogue identifies merged #1 as workflow maintenance."
+    },
+    {
+      "id": "who-to-bother-at-on-x-02",
+      "class": "retain",
+      "title": "The company validator reports the missing field and accepts JSON reformatting",
+      "contract": "Every company needs a description. Changing only object-key order and whitespace preserves validity.",
+      "provenance": "CONTRIBUTING.md:85 and CONTRIBUTING.md:93 specify a schema check and explicitly list description as required. src/data/companies/schema.ts:59 owns the runtime requirement, and src/data/companies/schema.json:91 publishes it for editors.",
+      "evidence": "src/scripts/validate-companies.ts:49 parses JSON and applies CompanySchema, then src/scripts/validate-companies.ts:83 turns a failed record into exit 1. With one description removed, the CLI accepted two peers, named widget-lab.json and description, reported one failure and exited 1. Restored inputs passed 3/3 with sorted keys and changed indentation. The frozen schema.json was present in every fixture and excluded from the three validated records.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "decision": "Retain the runtime boundary and its failing exit code for hand-authored files. The sitemap needs an independent membership assertion.",
+      "history": "no finding. The November 26 retained company-input-validation section exercised a different invalid field and an empty input directory. This replay added a missing description and an allowed formatting change."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From /workspace/test-quality-audit-2026-11-30, run python3 evidence/public/who-to-bother-at-on-x/check.py fork-workflows",
+      "result": "The unmodified final shell step from the fork's pinning workflow ran against both frozen workflows with cached zizmor 1.32.0. It reported zero selected findings and exited 0.",
+      "evidence": "controls.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/who-to-bother-at-on-x/check.py plain",
+      "result": "npm --offline --silent run validate accepted 3/3. npm --offline --silent run generate-sitemap wrote all three expected synthetic company paths. Both package scripts and the XML check exited 0.",
+      "evidence": "controls.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/who-to-bother-at-on-x/check.py missing-description",
+      "result": "The other two files passed. widget-lab.json reported “description: Invalid key: Expected \"description\" but received undefined”. The validator and probe exited 1.",
+      "evidence": "controls.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/who-to-bother-at-on-x/check.py reformatted",
+      "result": "Reordering keys and reindenting all three valid records preserved 3/3 validation and the three company paths. Both scripts and the XML check exited 0.",
+      "evidence": "controls.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/who-to-bother-at-on-x/check.py slug-words",
+      "result": "On the clean source, matching file/ID pairs schema-lab and template-lab passed validation alongside fixture-control. The generator found one company and exited 0. Both expected paths were absent from the written XML and the probe exited 1.",
+      "evidence": "controls.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/who-to-bother-at-on-x/check.py scratch-repair",
+      "result": "With exact metadata exclusion in the scratch copy of the sitemap writer, all three files passed again and their three paths appeared. Both package scripts and the same XML probe exited 0.",
+      "evidence": "controls.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "A contributor creates a JSON file at CONTRIBUTING.md:8. CompanySchema at src/data/companies/schema.ts:48 owns record shape, supplies the Company type through src/data/companies/schema.ts:75 and src/types/company.ts:2, and feeds editor-schema generation at src/scripts/generate-json-schema.ts:20. A valid record still has no authority over file discovery. Give catalog membership one filename-selection rule shared by the validator and publishing readers. Keep runtime parsing for manually contributed files, a result-level membership check for published artifacts, and the independent fork workflow pin policy.",
+  "proposals": [
+    {
+      "disposition": "defer",
+      "title": "Preserve valid company filenames in catalog discovery",
+      "rationale": "The application behavior is inherited. Defer a fork PR to the upstream application owner or a fork maintainer who takes on application changes. A repair should select the exact metadata filename and show the ordinary, schema-lab and template-lab fixture paths in the written sitemap while preserving field-error propagation. Other readers sharing the selection rule need their own integration proof.",
+      "overlap": "The frozen November 30 fork snapshot lists zero open PRs. Its only historical PR, merged #1, changed the two workflow files and .github/dependabot.yml. It did not change the application or its validator command. The upstream repository's current PR state was outside scope."
+    }
+  ],
+  "limitations": [
+    "The package scripts ran under Node 24.22.3 and npm 11.19.1 with copied lockfile versions of tsx 4.20.6 and Valibot 1.1.0. CI uses Node 22 and pnpm. The checks exercised synthetic inputs through the native scripts. No current directory record contents, browser routes, contribution services or full production build were exercised.",
+    "The locally executed pinning step used the cached scanner. CI supplies the separate successful installation receipt. The fork's recorded divergence is from the saved November 26 comparison at this same head. Current upstream deployments and maintenance priorities were outside the review."
+  ],
+  "tool_feedback": "",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 66,
+    "task": "r66_who_to_bother_at_on_x",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "c8b39065830480ddd69236ca7cbc769287c69ef0",
+      "lines": 123,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/AGENTS.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "3484c882e24c3b424ceb3419513f8ab68f0dbfb9",
+      "lines": 97,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/README.md"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "6764c4e60048055fbe67fcfe00041d4414e8445a",
+      "lines": 140,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/CONTRIBUTING.md"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "blob_sha": "2116e8c63076282a18ae2169be0f3165fcad7d13",
+      "lines": 11,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/dependabot.yml"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "blob_sha": "5253bb11413c9c3ecae8d3323025789dfc594b92",
+      "lines": 49,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/workflows/validate.yml"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "d4b2b780c523abf5f2d313600452226f526aeceb",
+      "lines": 101,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/package.json"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "blob_sha": "dea7623bb026d8564ad4856034435034ac138a93",
+      "lines": 6705,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/pnpm-lock.yaml"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "3c125f75f5c08ea2dc96a3f690dc56e77f8db29e",
+      "lines": 23,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/tsconfig.json"
+    },
+    {
+      "path": "src/app/$company.tsx",
+      "blob_sha": "e455e597442fcb5c7ddca8044d960857da845c8d",
+      "lines": 134,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/app/%24company.tsx"
+    },
+    {
+      "path": "src/data/companies/schema.ts",
+      "blob_sha": "e4076d202f2fc5a6d0392ccc7dd51c04ba70a00f",
+      "lines": 75,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/data/companies/schema.ts"
+    },
+    {
+      "path": "src/data/companies/schema.json",
+      "blob_sha": "d482ecefcbbf6fb0010db2622026ef3cc155956e",
+      "lines": 92,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/data/companies/schema.json"
+    },
+    {
+      "path": "src/types/company.ts",
+      "blob_sha": "01b99c1cb8f22385fff516d6824e30c4afbaca27",
+      "lines": 11,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/types/company.ts"
+    },
+    {
+      "path": "src/scripts/generate-json-schema.ts",
+      "blob_sha": "ef0d4ee2d0e4ae1b7f9ca700dbf1cd8cfdf2677b",
+      "lines": 50,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/generate-json-schema.ts"
+    },
+    {
+      "path": "src/scripts/validate-companies.ts",
+      "blob_sha": "18d0f1ac9a60afb1bd413e298f37458f6b6de466",
+      "lines": 118,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/validate-companies.ts"
+    },
+    {
+      "path": "src/scripts/generate-sitemap.ts",
+      "blob_sha": "3dccddb8e79e36be7fda824021c5c0e5be3b33c3",
+      "lines": 113,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/generate-sitemap.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "line": 33,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/workflows/action-pinning.yml#L33"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "line": 46,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/workflows/action-pinning.yml#L46"
+    },
+    {
+      "path": "src/scripts/generate-json-schema.ts",
+      "line": 20,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/generate-json-schema.ts#L20"
+    },
+    {
+      "path": "src/scripts/validate-companies.ts",
+      "line": 13,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/validate-companies.ts#L13"
+    },
+    {
+      "path": "src/scripts/validate-companies.ts",
+      "line": 99,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/validate-companies.ts#L99"
+    },
+    {
+      "path": "src/scripts/validate-companies.ts",
+      "line": 49,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/validate-companies.ts#L49"
+    },
+    {
+      "path": "src/scripts/validate-companies.ts",
+      "line": 83,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/validate-companies.ts#L83"
+    },
+    {
+      "path": "src/scripts/generate-sitemap.ts",
+      "line": 23,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/generate-sitemap.ts#L23"
+    },
+    {
+      "path": "src/scripts/generate-sitemap.ts",
+      "line": 61,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/generate-sitemap.ts#L61"
+    },
+    {
+      "path": "src/scripts/generate-sitemap.ts",
+      "line": 29,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/scripts/generate-sitemap.ts#L29"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "line": 4,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/workflows/validate.yml#L4"
+    },
+    {
+      "path": ".github/workflows/validate.yml",
+      "line": 49,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/.github/workflows/validate.yml#L49"
+    },
+    {
+      "path": "src/data/companies/schema.json",
+      "line": 91,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/data/companies/schema.json#L91"
+    },
+    {
+      "path": "src/data/companies/schema.ts",
+      "line": 59,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/data/companies/schema.ts#L59"
+    },
+    {
+      "path": "src/data/companies/schema.ts",
+      "line": 48,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/data/companies/schema.ts#L48"
+    },
+    {
+      "path": "src/data/companies/schema.ts",
+      "line": 75,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/data/companies/schema.ts#L75"
+    },
+    {
+      "path": "src/app/$company.tsx",
+      "line": 24,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/app/%24company.tsx#L24"
+    },
+    {
+      "path": "src/types/company.ts",
+      "line": 2,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/src/types/company.ts#L2"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "line": 106,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/CONTRIBUTING.md#L106"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "line": 85,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/CONTRIBUTING.md#L85"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "line": 93,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/CONTRIBUTING.md#L93"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "line": 8,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/CONTRIBUTING.md#L8"
+    },
+    {
+      "path": "package.json",
+      "line": 5,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/package.json#L5"
+    },
+    {
+      "path": "package.json",
+      "line": 14,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/package.json#L14"
+    },
+    {
+      "path": "package.json",
+      "line": 6,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/package.json#L6"
+    },
+    {
+      "path": "package.json",
+      "line": 8,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/package.json#L8"
+    },
+    {
+      "path": "package.json",
+      "line": 10,
+      "url": "https://github.com/adewale/who-to-bother-at-on-x/blob/ef84617122516fce7f09c26da9c5783bd55fe40e/package.json#L10"
+    }
+  ],
+  "evidence_files": {
+    "check.py": {
+      "bytes": 6990,
+      "sha256": "9a382f5ac0faed539862dd011cb52bdbb86f3f8544cda1aec207a106f372e87d"
+    },
+    "controls.txt": {
+      "bytes": 4199,
+      "sha256": "987b5a99035a15b41d8e61804f7aefd42019f82648ddc9b337c328d502de37f6"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/who-to-bother-at-on-x",
+    "revision": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:26.524894+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "started_at": "2026-11-05T13:48:57Z",
+        "completed_at": "2026-11-05T13:49:02Z",
+        "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106618/job/127281441050",
+        "app": "github-actions"
+      },
+      {
+        "name": "validate",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "started_at": "2026-11-05T13:50:17Z",
+        "completed_at": "2026-11-05T13:50:41Z",
+        "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106624/job/127281440900",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 42038106618,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:13Z",
+        "updated_at": "2026-11-05T13:49:03Z",
+        "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106618"
+      },
+      {
+        "id": 42038106624,
+        "name": "Validate",
+        "event": "push",
+        "head_sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:13Z",
+        "updated_at": "2026-11-05T13:50:42Z",
+        "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106624"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 42038106618,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:13Z",
+        "updated_at": "2026-11-05T13:49:03Z",
+        "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106618"
+      },
+      {
+        "id": 42038106624,
+        "name": "Validate",
+        "event": "push",
+        "head_sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:13Z",
+        "updated_at": "2026-11-05T13:50:42Z",
+        "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106624"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 42038106618,
+        "workflow": "Action pinning",
+        "sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:48:57Z",
+            "completed_at": "2026-11-05T13:49:02Z",
+            "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106618/job/127281441050"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 42038106624,
+        "workflow": "Validate",
+        "sha": "ef84617122516fce7f09c26da9c5783bd55fe40e",
+        "jobs": [
+          {
+            "name": "validate",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:50:17Z",
+            "completed_at": "2026-11-05T13:50:41Z",
+            "html_url": "https://github.com/adewale/who-to-bother-at-on-x/actions/runs/42038106624/job/127281440900"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

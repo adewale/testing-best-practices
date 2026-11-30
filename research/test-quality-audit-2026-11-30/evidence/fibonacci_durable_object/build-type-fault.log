@@ -1,0 +1,34 @@
+case=type-fault, generated types initially present=False
+v20.19.6
+npm run check
+
+> fibonacci-durable-object@1.0.0 check
+> wrangler types && tsc --noEmit && wrangler deploy --dry-run
+
+Proxy environment variables detected. We'll use your proxy for fetch requests.
+Generating project types...
+
+declare namespace Cloudflare {
+	interface GlobalProps {
+		mainModule: typeof import("./src/index");
+		durableNamespaces: "FibonacciDurableObject";
+	}
+	interface Env {
+		MY_DURABLE_OBJECT: DurableObjectNamespace<import("./src/index").FibonacciDurableObject>;
+	}
+}
+interface Env extends Cloudflare.Env {}
+
+Generating runtime types...
+
+Runtime types generated.
+
+
+✨ Types written to worker-configuration.d.ts
+
+📖 Read about runtime types
+https://developers.cloudflare.com/workers/languages/typescript/#generate-types
+📣 Remember to rerun 'wrangler types' after you change your wrangler.json file.
+
+src/index.ts(72,9): error TS2741: Property 'location' is missing in type '{ counter: number; timestamp: number; }' but required in type 'StoredData'.
+exit=2

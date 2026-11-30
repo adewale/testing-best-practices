@@ -1,0 +1,888 @@
+{
+  "repository": "adewale/rayner",
+  "revision": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Rayner accepts a page at each published size limit and rejects the next byte. Its focused budget test catches a removed gzip check, but it also passes when a unit conversion makes both limits too strict and rejects valid pages.",
+  "scope": "The frozen tree has 1,748 blobs and 324 files ending in .test.ts. The ordinary npm test globs select 171 root test files, 30 browser files and 95 authored-scene files. This review sampled the portable HTML size gate, its focused assertion, its build-receipt caller and the separate catalog measurement. Local execution used one named native test plus four independent boundary cases.",
+  "read": [
+    "test/AGENTS.md",
+    "README.md",
+    "docs/REFERENCE.md",
+    "docs/TESTING.md",
+    "package.json",
+    ".github/workflows/ci.yml",
+    ".github/workflows/properties.yml",
+    "test/page-budget.test.ts",
+    "test/page-size.test.ts",
+    "tools/lib/page-budget.ts",
+    "tools/lib/explain-build.ts",
+    "tools/repo/page-budgets.ts",
+    "app/embed-snapshots.ts",
+    "app/embed-snapshot-codec.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Portable-page budget test",
+      "entry": "package.json:9 includes test/page-budget.test.ts. The full CI check selects the root tests at .github/workflows/ci.yml:133. The scheduled properties job selects the same files at .github/workflows/properties.yml:64.",
+      "receipt": "At the frozen revision, push CI run 46150598104 skipped the full check. Scheduled properties run 46269091671 succeeded November 29. The local Node 24.22.3 run of the named page-budget test passed."
+    },
+    {
+      "name": "Built catalog and startup timing",
+      "entry": ".github/workflows/ci.yml:162 builds the catalog and .github/workflows/ci.yml:163 runs check:budgets. tools/repo/page-budgets.ts:23 selects four pages, verifies built inputs and receipt hashes, then measures startup in Chromium.",
+      "receipt": "The catalog job was skipped in frozen push run 46150598104. The receipt inventory supplies no earlier catalog job result. The local audit did not build or time the catalog."
+    }
+  ],
+  "findings": [
+    {
+      "id": "rayner-04",
+      "class": "test-gap",
+      "title": "The page-size test accepts a binary-to-decimal unit error",
+      "contract": "A complete HTML document may occupy 1,572,864 raw bytes or 460,800 gzip bytes when the other measure also fits. One additional byte on either measure must fail the build.",
+      "provenance": "The public page reference gives 1.5 MiB and 450 KiB and describes what happens when a page exceeds either limit at docs/REFERENCE.md:989. README.md:279 repeats those values.",
+      "evidence": "test/page-budget.test.ts:10 derives the raw rejection input from PAGE_BUDGET. Its compressed fixture at test/page-budget.test.ts:11 lies well above both the documented and decimal limits. In an isolated copy, changing both multipliers in tools/lib/page-budget.ts:3 from 1,024 to 1,000 left the named test green. An independent probe then saw the gate wrongly refuse an exact-limit raw page (1,572,864 raw, 1,609 gzip) and an exact-limit gzip page (611,744 raw, 460,800 gzip). All four boundary cases passed on the clean source.",
+      "decision": "Extend the existing test with expectations taken from the public units, including acceptance at the limits. Keep its UTF-8 case and the under-raw-limit, over-gzip fixture at test/page-budget.test.ts:14. Removing only the gzip comparison made that existing assertion fail.",
+      "history": "unmatched in reviewed history. The November 26 rayner-01, rayner-02 and rayner-03 findings concern live-oracle enrollment, rendered contrast and prose-only CI. The November 29 state review covered retrying a teaching-step trace.",
+      "modes": [
+        "missed-fault"
+      ],
+      "evidence_grade": "witnessed"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/rayner/compare.py baseline. It runs node --test --test-reporter=spec --test-name-pattern='page budgets count' test/page-budget.test.ts and node --test --test-reporter=spec documented-limits.test.mjs in a clean temporary copy.",
+      "result": "Native 1/1 and independent 4/4, both exit 0. The gate accepted 1,572,864 raw and 460,800 gzip bytes, rejected 1,572,865 and 460,801 respectively, and returned the measured raw and gzip lengths for accepted pages.",
+      "evidence": "results.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/rayner/compare.py decimal-kilobytes, using the same two Node commands with decimal multipliers in the policy constants.",
+      "result": "Native 1/1, exit 0. Independent 2/4, exit 1. Both valid endpoints failed because the limits moved to 1,536,000 raw and 450,000 gzip bytes.",
+      "evidence": "results.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, python3 evidence/public/rayner/compare.py dropped-compressed-check, removing only the gzip comparison.",
+      "result": "Native 0/1 and independent 3/4, both exit 1. Each reported a missing expected exception for a compressed excess while raw size was within budget.",
+      "evidence": "results.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root, python3 evidence/public/rayner/compare.py equivalent-UTF8-measurement, measuring raw bytes with TextEncoder.",
+      "result": "Native 1/1 and independent 4/4, both exit 0. The helper preserved both reported byte counts and both boundaries.",
+      "evidence": "results.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "tools/lib/page-budget.ts:6 owns both measurements and validates the final HTML string. The builder calls it while constructing the receipt at tools/lib/explain-build.ts:176, before writing the page at tools/lib/explain-build.ts:189. A single policy owner already excludes over-budget documents on this path. The catalog's hash check at tools/repo/page-budgets.ts:28 and browser timing at tools/repo/page-budgets.ts:37 cover distinct artifact and startup failures.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Test portable pages at the documented raw and gzip limits",
+      "rationale": "Extend the page-budget unit test using published numeric limits. Exercise acceptance at each ceiling and rejection one byte above, keeping the other measure in range. A units change must fail this test and a byte-equivalent measurement refactor must pass. The build already satisfies these examples.",
+      "overlap": "Verified open PR #100 changes rendered contrast and diagram-capture provenance in five files. Draft #36 covers video export, pacing and filmstrip review and touches the reference manual among its 62 files. Neither changes the size-policy owner or its focused test."
+    }
+  ],
+  "limitations": [
+    "The local checks reach the same pageSize function that the builder uses. They do not bundle a scene or exercise receipt writing, catalog timing, browser rendering, cross-platform compatibility, package installation or publication.",
+    "The fault result establishes what the named native assertion misses. The full suite was not rerun against the altered copies."
+  ],
+  "tool_feedback": "For a published limit measured in two ways, test each endpoint with the other measurement demonstrably in range. Here the independent endpoint fixtures distinguished a wrong unit conversion from a missing comparison, faults the existing test treated differently.",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 7,
+    "task": "r07_rayner",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "test/AGENTS.md",
+      "blob_sha": "ab2135d978b91b374469f38df3f2c5cd9d9aa281",
+      "lines": 31,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/test/AGENTS.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "eb564165135166eee6b3b8e00d2775b6a1a7b294",
+      "lines": 298,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/README.md"
+    },
+    {
+      "path": "docs/REFERENCE.md",
+      "blob_sha": "6aff007e1024e3c778a4bb735ab833751aa72ca5",
+      "lines": 1141,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/docs/REFERENCE.md"
+    },
+    {
+      "path": "docs/TESTING.md",
+      "blob_sha": "9c12a24b370f3643f2c895ac3b5192c8f5135627",
+      "lines": 198,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/docs/TESTING.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "40ea0b953a3fd7217b87f86459c0c6ed563afd46",
+      "lines": 141,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/package.json"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "9a36e55d7aa172428c61c0c4b088c5afa2420308",
+      "lines": 379,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/properties.yml",
+      "blob_sha": "4bc3a021aebab429e987d344e1b61d0f8367c52d",
+      "lines": 77,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/.github/workflows/properties.yml"
+    },
+    {
+      "path": "test/page-budget.test.ts",
+      "blob_sha": "e21268059c14b361a1ed4d656802d080d5ee091f",
+      "lines": 28,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/test/page-budget.test.ts"
+    },
+    {
+      "path": "test/page-size.test.ts",
+      "blob_sha": "e8b4b832456429b01c9c66e94e249dd2d4e3795e",
+      "lines": 103,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/test/page-size.test.ts"
+    },
+    {
+      "path": "tools/lib/page-budget.ts",
+      "blob_sha": "7d6f61876312a81e2c56b16cff8696b6b1956b26",
+      "lines": 12,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/lib/page-budget.ts"
+    },
+    {
+      "path": "tools/lib/explain-build.ts",
+      "blob_sha": "26f7715ffe0e32b4e050f2214e6cd362da1c2c46",
+      "lines": 226,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/lib/explain-build.ts"
+    },
+    {
+      "path": "tools/repo/page-budgets.ts",
+      "blob_sha": "09d4937eb0ceeac9c78ebe9e7ce8554854906a00",
+      "lines": 39,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/repo/page-budgets.ts"
+    },
+    {
+      "path": "app/embed-snapshots.ts",
+      "blob_sha": "e2982be7e9e1ad380074d14697da17020ae8226e",
+      "lines": 9,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/app/embed-snapshots.ts"
+    },
+    {
+      "path": "app/embed-snapshot-codec.ts",
+      "blob_sha": "8df904248be1916e3ff88216da765ee30710817f",
+      "lines": 41,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/app/embed-snapshot-codec.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/properties.yml",
+      "line": 64,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/.github/workflows/properties.yml#L64"
+    },
+    {
+      "path": "tools/lib/explain-build.ts",
+      "line": 176,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/lib/explain-build.ts#L176"
+    },
+    {
+      "path": "tools/lib/explain-build.ts",
+      "line": 189,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/lib/explain-build.ts#L189"
+    },
+    {
+      "path": "tools/repo/page-budgets.ts",
+      "line": 23,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/repo/page-budgets.ts#L23"
+    },
+    {
+      "path": "tools/repo/page-budgets.ts",
+      "line": 28,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/repo/page-budgets.ts#L28"
+    },
+    {
+      "path": "tools/repo/page-budgets.ts",
+      "line": 37,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/repo/page-budgets.ts#L37"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 133,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/.github/workflows/ci.yml#L133"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 162,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/.github/workflows/ci.yml#L162"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 163,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/.github/workflows/ci.yml#L163"
+    },
+    {
+      "path": "test/page-budget.test.ts",
+      "line": 10,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/test/page-budget.test.ts#L10"
+    },
+    {
+      "path": "test/page-budget.test.ts",
+      "line": 11,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/test/page-budget.test.ts#L11"
+    },
+    {
+      "path": "test/page-budget.test.ts",
+      "line": 14,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/test/page-budget.test.ts#L14"
+    },
+    {
+      "path": "tools/lib/page-budget.ts",
+      "line": 3,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/lib/page-budget.ts#L3"
+    },
+    {
+      "path": "tools/lib/page-budget.ts",
+      "line": 6,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/tools/lib/page-budget.ts#L6"
+    },
+    {
+      "path": "docs/REFERENCE.md",
+      "line": 989,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/docs/REFERENCE.md#L989"
+    },
+    {
+      "path": "package.json",
+      "line": 9,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/package.json#L9"
+    },
+    {
+      "path": "README.md",
+      "line": 279,
+      "url": "https://github.com/adewale/rayner/blob/f8afc79d3060ad88ad40bb713dfe55a784bec242/README.md#L279"
+    }
+  ],
+  "evidence_files": {
+    "compare.py": {
+      "bytes": 2689,
+      "sha256": "9ef80f2fea37d725cd4112ed2fb6ebaa20d7228b7d8e9ec98b2760d1f73b459b"
+    },
+    "documented-limits.test.mjs": {
+      "bytes": 2420,
+      "sha256": "40ea3f0e9bbbb2b39acbb6992b7296e01881b19eabd0b018a7079403e17638c3"
+    },
+    "results.log": {
+      "bytes": 7079,
+      "sha256": "454c08b314c2ff42c6aea956af5f189f1c062f3e5a5fb7a054f84923c716cc5d"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 100,
+      "title": "Verify rendered contrast and diagram use without freezing source hashes",
+      "url": "https://github.com/adewale/rayner/pull/100",
+      "head": "0c9fec500243dd66be60e64949e86675bf81e9f3",
+      "head_verified": true,
+      "changed_files": 5,
+      "recorded_paths": 5,
+      "paths": [
+        "docs/TESTING.md",
+        "test/browser/embed-tint.test.ts",
+        "test/embed-tint.test.ts",
+        "test/snapshot-freshness.test.ts",
+        "tools/lib/explain-project.ts"
+      ],
+      "paths_sha256": "67c32b147ccf2080c190330cb49af8a9e2d3220ebf988145b66769cec7a8dd79",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 36,
+      "title": "0.3: video export, pacing and filmstrip review",
+      "url": "https://github.com/adewale/rayner/pull/36",
+      "head": "3edb3dc3fb1c41a77d8a35b033bb5f2b49273b2c",
+      "head_verified": true,
+      "changed_files": 62,
+      "recorded_paths": 62,
+      "paths": [
+        ".github/workflows/ci.yml",
+        "CHANGELOG.md",
+        "README.md",
+        "docs/ENGINE.md",
+        "docs/LETTERING.md",
+        "docs/PUBLISHING.md",
+        "docs/REFERENCE.md",
+        "docs/RELEASING.md",
+        "docs/evidence/video-0.3/all-case-pacing.json",
+        "docs/evidence/video-0.3/audit-media.mjs",
+        "docs/evidence/video-0.3/catalog-fork-filmstrip.png",
+        "docs/evidence/video-0.3/catalog-review.json",
+        "docs/evidence/video-0.3/fork-filmstrip.png",
+        "docs/evidence/video-0.3/history/README.md",
+        "docs/evidence/video-0.3/history/after-fork-video.png",
+        "docs/evidence/video-0.3/history/before-fork-video.png",
+        "docs/evidence/video-0.3/render-catalog.mjs",
+        "docs/evidence/video-0.3/story-review.json",
+        "docs/evidence/video-0.3/validation.md",
+        "explain/film.ts",
+        "package-lock.json",
+        "package.json",
+        "scenes/explainers/catalog.ts",
+        "scenes/explainers/fork/scene.snapshots/81888eded2625713.json",
+        "scenes/explainers/fork/scene.snapshots/index.json",
+        "scenes/explainers/fork/scene.ts",
+        "scenes/explainers/glyph/scene.snapshots/5bd17b42b485421d.json",
+        "scenes/explainers/glyph/scene.snapshots/cafc552ee012ff03.json",
+        "scenes/explainers/glyph/scene.snapshots/index.json",
+        "scenes/explainers/glyph/scene.ts",
+        "scenes/explainers/lantern/scene.snapshots/30179d8e698418b2.json",
+        "scenes/explainers/lantern/scene.snapshots/9a14b9d338276619.json",
+        "scenes/explainers/lantern/scene.snapshots/index.json",
+        "scenes/explainers/lantern/scene.ts",
+        "skills/rayner-explainers/SKILL.md",
+        "specs/rayner.md",
+        "src/svg.ts",
+        "test/explain-fidelity.test.ts",
+        "test/explain-gates.test.ts",
+        "test/explain-gnome-files.test.ts",
+        "test/explain-lang.test.ts",
+        "test/explain-stage-tools.test.ts",
+        "test/explain-tools.property.test.ts",
+        "test/explain-video.test.ts",
+        "test/fixtures/lettering/scene.lettering.json",
+        "test/lettering-baseline.json",
+        "test/lettering-rtl.test.ts",
+        "test/lettering.test.ts",
+        "test/lettering/hebrew/scene.lettering.json",
+        "test/lettering/matching/scene.lettering.json",
+        "test/lettering/style/scene.lettering.json",
+        "tools/explain-demos.ts",
+        "tools/explain-package-smoke.ts",
+        "tools/explain-review.ts",
+        "tools/explain-site.ts",
+        "tools/explain.ts",
+        "tools/lib/explain-check.ts",
+        "tools/lib/explain-project.ts",
+        "tools/lib/explain-raster.ts",
+        "tools/lib/explain-serve.ts",
+        "tools/lib/explain-shots.ts",
+        "tools/lib/explain-video.ts"
+      ],
+      "paths_sha256": "29b8fcfb55207e930e8f6cbd37cfc38f3431b6abcb37d7133db3fe90b3d0a357",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/rayner",
+    "revision": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:19.105334+00:00",
+    "exact_check_runs": [
+      {
+        "name": "properties",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-29T13:45:02Z",
+        "completed_at": "2026-11-29T14:10:10Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46269091671/job/141365696097",
+        "app": "github-actions"
+      },
+      {
+        "name": "ci-status",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:51Z",
+        "completed_at": "2026-11-28T13:38:51Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996332149",
+        "app": "github-actions"
+      },
+      {
+        "name": "compatibility",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:45Z",
+        "completed_at": "2026-11-28T13:38:45Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996306074",
+        "app": "github-actions"
+      },
+      {
+        "name": "story-part",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:45Z",
+        "completed_at": "2026-11-28T13:38:45Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305810",
+        "app": "github-actions"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:45Z",
+        "completed_at": "2026-11-28T13:38:45Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305787",
+        "app": "github-actions"
+      },
+      {
+        "name": "catalog",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:45Z",
+        "completed_at": "2026-11-28T13:38:45Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305591",
+        "app": "github-actions"
+      },
+      {
+        "name": "package",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:45Z",
+        "completed_at": "2026-11-28T13:38:45Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305172",
+        "app": "github-actions"
+      },
+      {
+        "name": "story",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:47Z",
+        "completed_at": "2026-11-28T13:38:51Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304634",
+        "app": "github-actions"
+      },
+      {
+        "name": "compatibility (macos-26, 24)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:47Z",
+        "completed_at": "2026-11-28T13:38:49Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304219",
+        "app": "github-actions"
+      },
+      {
+        "name": "compatibility (ubuntu-24.04, 24)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:48Z",
+        "completed_at": "2026-11-28T13:38:53Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304170",
+        "app": "github-actions"
+      },
+      {
+        "name": "compatibility (macos-15-intel, 24.0.0)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:48Z",
+        "completed_at": "2026-11-28T13:38:52Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304167",
+        "app": "github-actions"
+      },
+      {
+        "name": "compatibility (macos-15-intel, 24)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:46Z",
+        "completed_at": "2026-11-28T13:38:49Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304166",
+        "app": "github-actions"
+      },
+      {
+        "name": "compatibility (ubuntu-24.04, 24.0.0)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:47Z",
+        "completed_at": "2026-11-28T13:38:50Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304164",
+        "app": "github-actions"
+      },
+      {
+        "name": "scope",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:17Z",
+        "completed_at": "2026-11-28T13:38:44Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996181333",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "started_at": "2026-11-28T13:38:16Z",
+        "completed_at": "2026-11-28T13:38:26Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598158/job/140996181284",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 46269091671,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-29T13:44:59Z",
+        "updated_at": "2026-11-29T14:10:11Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46269091671"
+      },
+      {
+        "id": 46150598158,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T13:38:14Z",
+        "updated_at": "2026-11-28T13:38:27Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598158"
+      },
+      {
+        "id": 46150598104,
+        "name": "ci",
+        "event": "push",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T13:38:14Z",
+        "updated_at": "2026-11-28T13:38:53Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 46269091671,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-29T13:44:59Z",
+        "updated_at": "2026-11-29T14:10:11Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46269091671"
+      },
+      {
+        "id": 46150598158,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T13:38:14Z",
+        "updated_at": "2026-11-28T13:38:27Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598158"
+      },
+      {
+        "id": 46150598104,
+        "name": "ci",
+        "event": "push",
+        "head_sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T13:38:14Z",
+        "updated_at": "2026-11-28T13:38:53Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104"
+      },
+      {
+        "id": 46150281638,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "6d5ac374654b3c55e75fabeaacdf21c9bb9bc0f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T13:34:25Z",
+        "updated_at": "2026-11-28T14:14:26Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46150281638"
+      },
+      {
+        "id": 46091900097,
+        "name": "ci",
+        "event": "push",
+        "head_sha": "6d5ac374654b3c55e75fabeaacdf21c9bb9bc0f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T01:12:12Z",
+        "updated_at": "2026-11-28T02:10:18Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46091900097"
+      },
+      {
+        "id": 46091900168,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "6d5ac374654b3c55e75fabeaacdf21c9bb9bc0f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-28T01:12:12Z",
+        "updated_at": "2026-11-28T01:12:22Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46091900168"
+      },
+      {
+        "id": 46014625198,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "e91e430dfa063a8b9b05d62775e7acfa25dcec3f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-27T14:17:44Z",
+        "updated_at": "2026-11-27T14:47:47Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/46014625198"
+      },
+      {
+        "id": 45838782378,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "e91e430dfa063a8b9b05d62775e7acfa25dcec3f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T14:25:00Z",
+        "updated_at": "2026-11-26T15:04:36Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/45838782378"
+      },
+      {
+        "id": 45639246463,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "e91e430dfa063a8b9b05d62775e7acfa25dcec3f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-25T14:54:48Z",
+        "updated_at": "2026-11-25T15:24:53Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/45639246463"
+      },
+      {
+        "id": 45423259734,
+        "name": "properties",
+        "event": "schedule",
+        "head_sha": "e91e430dfa063a8b9b05d62775e7acfa25dcec3f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T15:14:50Z",
+        "updated_at": "2026-11-24T15:56:15Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/45423259734"
+      },
+      {
+        "id": 45372439960,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "e91e430dfa063a8b9b05d62775e7acfa25dcec3f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T10:11:50Z",
+        "updated_at": "2026-11-24T10:12:04Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/45372439960"
+      },
+      {
+        "id": 45372440257,
+        "name": "ci",
+        "event": "push",
+        "head_sha": "e91e430dfa063a8b9b05d62775e7acfa25dcec3f",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-24T10:11:50Z",
+        "updated_at": "2026-11-24T10:12:17Z",
+        "html_url": "https://github.com/adewale/rayner/actions/runs/45372440257"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 46269091671,
+        "workflow": "properties",
+        "sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "jobs": [
+          {
+            "name": "properties",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T13:45:02Z",
+            "completed_at": "2026-11-29T14:10:10Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46269091671/job/141365696097"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 46150598158,
+        "workflow": "Action pinning",
+        "sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:16Z",
+            "completed_at": "2026-11-28T13:38:26Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598158/job/140996181284"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 46150598104,
+        "workflow": "ci",
+        "sha": "f8afc79d3060ad88ad40bb713dfe55a784bec242",
+        "jobs": [
+          {
+            "name": "scope",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:17Z",
+            "completed_at": "2026-11-28T13:38:44Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996181333"
+          },
+          {
+            "name": "compatibility (ubuntu-24.04, 24.0.0)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:47Z",
+            "completed_at": "2026-11-28T13:38:50Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304164"
+          },
+          {
+            "name": "compatibility (macos-15-intel, 24)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:46Z",
+            "completed_at": "2026-11-28T13:38:49Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304166"
+          },
+          {
+            "name": "compatibility (macos-15-intel, 24.0.0)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:48Z",
+            "completed_at": "2026-11-28T13:38:52Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304167"
+          },
+          {
+            "name": "compatibility (ubuntu-24.04, 24)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:48Z",
+            "completed_at": "2026-11-28T13:38:53Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304170"
+          },
+          {
+            "name": "compatibility (macos-26, 24)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:47Z",
+            "completed_at": "2026-11-28T13:38:49Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304219"
+          },
+          {
+            "name": "story",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-28T13:38:47Z",
+            "completed_at": "2026-11-28T13:38:51Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996304634"
+          },
+          {
+            "name": "package",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T13:38:45Z",
+            "completed_at": "2026-11-28T13:38:45Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305172"
+          },
+          {
+            "name": "catalog",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T13:38:45Z",
+            "completed_at": "2026-11-28T13:38:45Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305591"
+          },
+          {
+            "name": "check",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T13:38:45Z",
+            "completed_at": "2026-11-28T13:38:45Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305787"
+          },
+          {
+            "name": "story-part",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T13:38:45Z",
+            "completed_at": "2026-11-28T13:38:45Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996305810"
+          },
+          {
+            "name": "compatibility",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T13:38:45Z",
+            "completed_at": "2026-11-28T13:38:45Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996306074"
+          },
+          {
+            "name": "ci-status",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-28T13:38:51Z",
+            "completed_at": "2026-11-28T13:38:51Z",
+            "html_url": "https://github.com/adewale/rayner/actions/runs/46150598104/job/140996332149"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 57,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

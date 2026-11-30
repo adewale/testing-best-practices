@@ -1,0 +1,211 @@
+{
+  "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+  "pytest": "9.0.2",
+  "requests": "2.32.3",
+  "source_blobs": {
+    "pyproject.toml": "febac14d1f52c916fcebdc148dbf48100d6a2ff5",
+    "tests/conftest.py": "233ec9b90d6033c1788ab9b0f68f90ba3a353bf9",
+    "tests/test_examples.py": "c1af7192db4ebc214fe937e5e599f6604c867b60"
+  },
+  "observations": [
+    {
+      "name": "collection",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-collection",
+        "--collect-only",
+        "tests/test_examples.py"
+      ],
+      "exit": 0,
+      "project_summary": [],
+      "pytest_output": "tests/test_examples.py::test_2_fastapi_r2_streaming\ntests/test_examples.py::test_3_httpx_headers\ntests/test_examples.py::test_5_sync_http_libraries\ntests/test_examples.py::test_4a_streaming_truncation\ntests/test_examples.py::test_4b_memory_crash_probe\ntests/test_examples.py::test_4c_diagnostics\n\n6 tests collected in 0.08s\n"
+    },
+    {
+      "name": "healthy-and-confirmed",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-healthy-and-confirmed",
+        "tests/report_cases.py::test_healthy",
+        "tests/report_cases.py::test_confirmed"
+      ],
+      "exit": 0,
+      "project_summary": [
+        "CONFIRMED  local status example",
+        "PASSED     test_healthy"
+      ],
+      "pytest_output": ".x                                                                       [100%]\n=================================== Results ====================================\n  CONFIRMED  local status example\n  PASSED     test_healthy\n1 passed, 1 xfailed in 0.10s\n"
+    },
+    {
+      "name": "allowed-reordering",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-allowed-reordering",
+        "tests/report_cases.py::test_confirmed",
+        "tests/report_cases.py::test_healthy"
+      ],
+      "exit": 0,
+      "project_summary": [
+        "CONFIRMED  local status example",
+        "PASSED     test_healthy"
+      ],
+      "pytest_output": "x.                                                                       [100%]\n=================================== Results ====================================\n  CONFIRMED  local status example\n  PASSED     test_healthy\n1 passed, 1 xfailed in 0.09s\n"
+    },
+    {
+      "name": "mixed-failures",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-mixed-failures",
+        "tests/report_cases.py::test_healthy",
+        "tests/report_cases.py::test_resolved",
+        "tests/report_cases.py::test_other_failure"
+      ],
+      "exit": 1,
+      "project_summary": [
+        "PASSED     test_healthy",
+        "NOT REPRODUCED  test_resolved: the platform bug may be fixed upstream; move it to Resolved Issues and remove its xfail marker",
+        "FAILED     test_other_failure"
+      ],
+      "pytest_output": ".FF                                                                      [100%]\n=================================== FAILURES ===================================\n________________________________ test_resolved _________________________________\n[XPASS(strict)] local status example\n______________________________ test_other_failure ______________________________\ntests/report_cases.py:16: in test_other_failure\n    raise ValueError(\"unrelated example failure\")\nE   ValueError: unrelated example failure\n=================================== Results ====================================\n  PASSED     test_healthy\n  NOT REPRODUCED  test_resolved: the platform bug may be fixed upstream; move it to Resolved Issues and remove its xfail marker\n  FAILED     test_other_failure\n=========================== short test summary info ============================\nFAILED tests/report_cases.py::test_resolved - [XPASS(strict)] local status ex...\nFAILED tests/report_cases.py::test_other_failure - ValueError: unrelated exam...\n2 failed, 1 passed in 0.09s\n"
+    },
+    {
+      "name": "strict-xpass-alone",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-strict-xpass-alone",
+        "tests/report_cases.py::test_resolved"
+      ],
+      "exit": 1,
+      "project_summary": [],
+      "pytest_output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________________________ test_resolved _________________________________\n[XPASS(strict)] local status example\n=========================== short test summary info ============================\nFAILED tests/report_cases.py::test_resolved - [XPASS(strict)] local status ex...\n1 failed in 0.08s\n"
+    },
+    {
+      "name": "fixture-error-with-pass",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-fixture-error-with-pass",
+        "tests/report_cases.py::test_healthy",
+        "tests/fixture_case/issue_case.py::test_5_sync_http_libraries"
+      ],
+      "exit": 1,
+      "project_summary": [
+        "PASSED     test_healthy"
+      ],
+      "pytest_output": ".E                                                                       [100%]\n==================================== ERRORS ====================================\n_________________ ERROR at setup of test_5_sync_http_libraries _________________\ntests/fixture_case/conftest.py:5: in dev_server\n    return (tmp_path / \"missing-local-fixture\").read_bytes()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.13/pathlib/_abc.py:625: in read_bytes\n    with self.open(mode='rb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.13/pathlib/_local.py:539: in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-report-controls-ul_9oyyb/.tmp-fixture-error-with-pass/test_5_sync_http_libraries0/missing-local-fixture'\n=================================== Results ====================================\n  PASSED     test_healthy\n=========================== short test summary info ============================\nERROR tests/fixture_case/issue_case.py::test_5_sync_http_libraries - FileNotF...\n1 passed, 1 error in 0.12s\n"
+    },
+    {
+      "name": "repair-strict-xpass-alone",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-repair-strict-xpass-alone",
+        "tests/report_cases.py::test_resolved"
+      ],
+      "exit": 1,
+      "project_summary": [
+        "NOT REPRODUCED  test_resolved: the platform bug may be fixed upstream; move it to Resolved Issues and remove its xfail marker"
+      ],
+      "pytest_output": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________________________ test_resolved _________________________________\n[XPASS(strict)] local status example\n=================================== Results ====================================\n  NOT REPRODUCED  test_resolved: the platform bug may be fixed upstream; move it to Resolved Issues and remove its xfail marker\n=========================== short test summary info ============================\nFAILED tests/report_cases.py::test_resolved - [XPASS(strict)] local status ex...\n1 failed in 0.13s\n"
+    },
+    {
+      "name": "repair-fixture-error-with-pass",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-repair-fixture-error-with-pass",
+        "tests/report_cases.py::test_healthy",
+        "tests/fixture_case/issue_case.py::test_5_sync_http_libraries"
+      ],
+      "exit": 1,
+      "project_summary": [
+        "PASSED     test_healthy",
+        "ERROR      test_5_sync_http_libraries (setup)"
+      ],
+      "pytest_output": ".E                                                                       [100%]\n==================================== ERRORS ====================================\n_________________ ERROR at setup of test_5_sync_http_libraries _________________\ntests/fixture_case/conftest.py:5: in dev_server\n    return (tmp_path / \"missing-local-fixture\").read_bytes()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.13/pathlib/_abc.py:625: in read_bytes\n    with self.open(mode='rb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.13/pathlib/_local.py:539: in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-report-controls-ul_9oyyb/.tmp-repair-fixture-error-with-pass/test_5_sync_http_libraries0/missing-local-fixture'\n=================================== Results ====================================\n  PASSED     test_healthy\n  ERROR      test_5_sync_http_libraries (setup)\n=========================== short test summary info ============================\nERROR tests/fixture_case/issue_case.py::test_5_sync_http_libraries - FileNotF...\n1 passed, 1 error in 0.16s\n"
+    },
+    {
+      "name": "repair-healthy-and-confirmed",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "--color=no",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=.tmp-repair-healthy-and-confirmed",
+        "tests/report_cases.py::test_healthy",
+        "tests/report_cases.py::test_confirmed"
+      ],
+      "exit": 0,
+      "project_summary": [
+        "CONFIRMED  local status example",
+        "PASSED     test_healthy"
+      ],
+      "pytest_output": ".x                                                                       [100%]\n=================================== Results ====================================\n  CONFIRMED  local status example\n  PASSED     test_healthy\n1 passed, 1 xfailed in 0.11s\n"
+    }
+  ]
+}

@@ -1,0 +1,1167 @@
+{
+  "repository": "adewale/vaders",
+  "revision": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "A referral query can select matchmaking without a matchmake parameter. Separately, all 17 room API tests passed a client change that sent matchmaking to a nonexistent route. One of those tests rejected an explicit GET that returned the correct room through the pinned Worker. Both findings concern the browser’s matchmaking entry. The registry and multiplayer convergence tests cover different behavior worth keeping.",
+  "scope": "The complete frozen tree contains 606 tracked blobs. Of 125 files named *.test.ts, *.test.tsx or *.spec.ts, 50 are web unit files, 16 are browser specs, 12 are Worker files, 29 are terminal-client files, 13 are client-core files and five are shared. Selection follows one user action from URL parsing to the HTTP adapter, Worker dispatcher and existing-room lookup. Local execution covered all 17 room API examples, the nine parseRoute examples and six Worker GET /find examples. The browser routing and matchmaking specs were read for their assertions. Larger specs, App and Worker dependencies were inspected only at the relevant routing, registration, fixture or import sections.",
+  "read": [
+    "CLAUDE.md",
+    "README.md",
+    ".github/workflows/ci.yml",
+    "package.json",
+    "specs/web-frontend-spec.md",
+    "specs/vaders-spec.md",
+    "web/package.json",
+    "web/vite.config.ts",
+    "web/vitest.global-setup.mjs",
+    "web/playwright.config.ts",
+    "web/src/App.tsx",
+    "web/src/hooks/useRoute.ts",
+    "web/src/router.ts",
+    "web/src/router.test.ts",
+    "web/src/api/roomApi.ts",
+    "web/src/api/roomApi.test.ts",
+    "web/e2e/url-routing.spec.ts",
+    "web/e2e/matchmake-multiplayer.spec.ts",
+    "worker/package.json",
+    "worker/vitest.config.ts",
+    "worker/src/index.ts",
+    "worker/src/Matchmaker.ts",
+    "worker/src/Matchmaker.test.ts",
+    "worker/src/matchmaking.pbt.test.ts",
+    "worker/src/test-utils.ts",
+    "worker/src/mocks/cloudflare-workers.ts",
+    "worker/src/GameRoom.ts",
+    "worker/src/env.ts",
+    "worker/src/logger.ts",
+    "worker/src/game/reducer.ts",
+    "worker/src/game/scaling.ts",
+    "shared/protocol.ts",
+    "shared/state-defaults.ts",
+    "shared/types.ts",
+    "scripts/write-build-info.mjs"
+  ],
+  "tiers": [
+    {
+      "name": "Web unit tests",
+      "entry": "Pushes and pull requests targeting main or master run cd web && npx vitest run at .github/workflows/ci.yml:70. web/vite.config.ts:15 selects jsdom and web/src unit files. The local Vitest 4.1.11 selection used Node for the DOM-independent HTTP and parseRoute functions.",
+      "receipt": "The frozen main push on November 5 ran CI 42038083056. Job 127281359191 succeeded. Its retained log records 650 web tests across 50 files. The latest main branch run in the frozen list was Dependabot on November 26. Locally 17/17 room API and 9/9 selected router tests passed at baseline."
+    },
+    {
+      "name": "Worker registry lookup",
+      "entry": "The same CI job runs cd worker && bun run test at .github/workflows/ci.yml:67. worker/package.json:13 invokes Vitest. worker/vitest.config.ts:17 maps cloudflare:workers to the repository’s Node shim. The local selection was src/Matchmaker.test.ts -t 'GET /find' with that config.",
+      "receipt": "Exact-revision CI job 127281359191 succeeded, with 563 Worker tests across 12 files in its retained log. Locally all six selected registry tests passed, with 24 other examples excluded by the name filter."
+    },
+    {
+      "name": "Chromium matchmaking",
+      "entry": "The post-build main push job at .github/workflows/ci.yml:136 runs npx playwright test --project=chromium. web/playwright.config.ts:35 starts local Wrangler and Vite. web/e2e/matchmake-multiplayer.spec.ts:417 uses the actual matchmaking link.",
+      "receipt": "Exact-revision E2E job 127287529329 succeeded November 5 with 26 passed and four skipped. The visual scenario at web/e2e/matchmake-multiplayer.spec.ts:319 skips CI. The membership checks at web/e2e/matchmake-multiplayer.spec.ts:431 and web/e2e/matchmake-multiplayer.spec.ts:442 run in the nonvisual player-count cases. Local trials exercised the parser and HTTP boundary only."
+    }
+  ],
+  "findings": [
+    {
+      "id": "vaders-06",
+      "class": "product-defect",
+      "title": "An unrelated referral value selects the matchmaking route",
+      "contract": "The launch URL starts matchmaking when the named matchmake query parameter has value true. An unrelated referral value does not opt the visitor into matchmaking.",
+      "provenance": "specs/web-frontend-spec.md:472 gives the launch-screen default and specs/web-frontend-spec.md:475 assigns automatic matchmaking to /?matchmake=true. The platform URL parser decodes both referral examples to the same single key ref and value matchmake=true. web/src/hooks/useRoute.ts:16 supplies the location to the parser on mount.",
+      "evidence": "web/src/router.ts:7 scans the raw query for a substring. On the unmodified parser /?ref=matchmake%3Dtrue returned launch and /?ref=matchmake=true returned matchmake, although both decode to the same referral and contain no matchmake key. web/src/router.test.ts:33 checks the positive example and web/src/router.test.ts:69 checks a pathname. All nine native parseRoute examples passed. web/src/App.tsx:69 calls the room API when this route is selected. The parser result was observed locally. The React mount was inspected.",
+      "decision": "Read the named parameter at parseRoute. Add both equivalent referral spellings to its table and retain positive cases with the named flag before or after another parameter. A scratch change using URLSearchParams passed both the old parser examples and the new boundary cases.",
+      "history": "unmatched in reviewed history. November 26 vaders-05 concerned invitation membership and vaders-02 concerned network reconnection. The November 29 report’s “Where the formation is lost” section concerned restoring wave entities. The November 27 larger-suite record has no Vaders subject. None of these entries identified raw query scanning.",
+      "modes": [
+        "product-behavior"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "vaders-07",
+      "class": "test-gap",
+      "title": "The matchmaking request test accepts a wrong path and rejects an equivalent GET",
+      "contract": "A matchmaking request to the configured server uses GET /matchmake and returns the room code and WebSocket URL for the room the server selected. Fetch supports both implicit and explicit GET.",
+      "provenance": "specs/vaders-spec.md:582 names the endpoint. worker/src/index.ts:214 matches its exact pathname and worker/src/index.ts:229 returns the selected room code. web/src/api/roomApi.ts:19 owns the browser request. The independent local fixture registered CLUB42 with one waiting player via worker/src/Matchmaker.ts:126.",
+      "evidence": "web/src/api/roomApi.test.ts:6 returns a response regardless of which path was requested. Its “calls GET /matchmake” example checks substring membership at web/src/api/roomApi.test.ts:76 and an absent options argument at web/src/api/roomApi.test.ts:78. A scratch change to /matchmake/lobby passed all 17 tests. The actual Worker handler returned 404 on that path without an assets binding. Explicit GET failed only line 78, yet the handler received GET /matchmake, returned 200 and the client produced CLUB42 and ws://game.example/room/CLUB42/ws with either GET spelling.",
+      "decision": "Normalize the intercepted input and options with Request and assert the effective method and complete configured URL. Substituting that assertion in scratch passed all 17 clean cases, rejected /matchmake/lobby at the exact URL comparison and passed all 17 with explicit GET. Keep the selected room and WebSocket URL assertions, the controlled 502 at web/src/api/roomApi.test.ts:81 and the real multi-client flow.",
+      "history": "related mechanism. November 26 vaders-04 showed a menu sound source matcher accepting reversed behavior and rejecting equivalent source. Here a fetch spy checks a substring and the absence of options. The earlier work did not compare browser HTTP requests with Worker dispatch.",
+      "modes": [
+        "missed-fault",
+        "rejected-allowed-change"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "vaders-08",
+      "class": "retain",
+      "title": "Keep the registry eligibility and browser convergence checks",
+      "contract": "An open room can be matched while full, stale or already-playing rooms are ineligible. Multiple browser clients following the matchmaking link should reach the same room.",
+      "provenance": "worker/src/Matchmaker.ts:191 enrolls waiting rooms with one to three players. worker/src/Matchmaker.ts:227 looks up an eligible room. The public game supports co-op for two to four players at README.md:64.",
+      "evidence": "worker/src/Matchmaker.test.ts:276 seeds one stale and one fresh room, checks the selected code FRESH1 and the removal from storage. Other selected rows at worker/src/Matchmaker.test.ts:308 and worker/src/Matchmaker.test.ts:319 cover playing and full rooms. All six GET /find rows passed locally. web/e2e/matchmake-multiplayer.spec.ts:431 checks lobby size for each client and web/e2e/matchmake-multiplayer.spec.ts:442 checks each address against the first room. These browser assertions were inspected, with a hosted job receipt only.",
+      "decision": "Keep the registry cases and nonvisual browser player-count cases. A request-shape assertion cannot see which room was selected for two browsers or whether a stale entry was removed from storage.",
+      "history": "no finding. November 26 vaders-05 retained matchmaking as a separate contract when evaluating invitation tests. Its keeper followed a minted invitation. The browser cases inspected here independently start each client through matchmaking.",
+      "modes": [
+        "positive-control"
+      ],
+      "evidence_grade": "retained"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root run python3 evidence/public/vaders/replay.py baseline. The script copies the pinned files and existing dependencies, generates build metadata, runs the selected Vitest files and invokes the public parser through route-query.mjs controls.",
+      "result": "All child processes exited 0. Room API 17/17, parser 9/9, Worker lookup 6/6. Six direct query controls passed. The local client-to-Worker test returned GET /matchmake, 200, CLUB42 and ws://game.example/room/CLUB42/ws. Replacing just the fetch assertion in the scratch unit file also passed all 17.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/vaders/replay.py unrelated-query runs route-query.mjs equivalent-ref on a fresh pinned router.",
+      "result": "The Node assertion exited 1. Both URLs decoded to just ref=matchmake=true. The escaped form opened launch. The unescaped referral value selected matchmake.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/vaders/replay.py wrong-path changes only the scratch client endpoint to /matchmake/lobby, then runs the checked-in API file and http-roundtrip.test.ts. It then runs the same 17 cases with the proposed normalized Request assertion.",
+      "result": "The 17 checked-in tests exited 0. The Worker round trip exited 1 with GET /matchmake/lobby, HTTP 404 and “Failed to matchmake: 404”. With the replacement assertion, the unit file exited 1 at the effective URL comparison, with the other 16 cases green.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/vaders/replay.py explicit-get passes { method: 'GET' } to the same client call and runs the same two files. It also repeats the full API file with the replacement assertion.",
+      "result": "The checked-in file exited 1 with 16 passes and one failure at web/src/api/roomApi.test.ts:78. The independent Worker test exited 0 with the same GET, path, 200, room code and WebSocket URL as the pinned baseline. The replacement assertion admitted explicit GET, 17/17 and exit 0.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/vaders/replay.py query-repair changes only the scratch query predicate to read URLSearchParams.get('matchmake') and repeats the parser checks.",
+      "result": "Nine checked-in parser cases, six healthy controls and both equivalent referral spellings exited 0. A true flag worked on either side of another parameter.",
+      "evidence": "observed.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "parseRoute is the creation point for the Route union consumed by useRoute. Reading the named field once with URLSearchParams excludes ordinary text matches in another parameter before a matchmaking route can be constructed. The Worker’s independent HTTP route and the registry’s eligibility checks still protect distinct inputs. At the fetch test boundary, Request already represents the effective method and URL. No new production HTTP abstraction is needed for that assertion.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Read the matchmaking flag as a named query parameter",
+      "rationale": "The web router owns the opt-in decision. Change its predicate and add two equivalent referral spellings alongside the supported true flag with unrelated parameters in either order. The paired referral case should fail before the change and pass afterwards.",
+      "overlap": "Frozen PR #7 changes difficulty tuning, simulation, shared state and a game-state surface check across 36 verified paths. PR #17 changes only GitHub Actions pins in .github/workflows/ci.yml. Neither changes the web router or its tests."
+    },
+    {
+      "disposition": "create",
+      "title": "Test the effective HTTP request for web matchmaking",
+      "rationale": "The browser API test owns request construction. Assert the complete URL and normalized GET while retaining the response and error checks. The case should fail for /matchmake/lobby and pass both GET spellings. Keep browser convergence and Worker room eligibility as independent tests.",
+      "overlap": "Frozen PR #7 does not touch web/src/api/roomApi.test.ts or worker/src/index.ts. Its Worker changes concern balance and simulation. PR #17 is limited to CI action versions. Both frozen PR file lists are verified and complete."
+    }
+  ],
+  "limitations": [
+    "The local web selection used Node 24.22.3 and Vitest 4.1.11. The cached dependencies omit jsdom, React and the Vite React plugin. The checked-in web config, its global setup, the 11 navigateTo examples and a full local Chromium/Wrangler game were outside the executed selection.",
+    "The local Worker used the repository’s Durable Object shim, in-memory storage and namespace routing to a real Matchmaker instance. No static-assets binding was provided. Its 404 is specific to that fallback. The wrong path misses the matchmaking handler in either configuration. Browser behavior for the referral input is inferred from the mounted caller after the observed parser result."
+  ],
+  "tool_feedback": "The same wrong path and explicit GET distinguished the old unit assertion, its replacement, and the Worker’s actual response. Including the independently configured origin made the repaired test report the exact wrong URL. This comparison fit a focused run without replaying multiplayer gameplay.",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 12,
+    "task": "r12_vaders",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "2354e85bf7140b3f41e0f5054e0e7bf9c02c7874",
+      "lines": 166,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/CLAUDE.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "24624af7ac6f3d60d28d86a457f3974095236f42",
+      "lines": 130,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/README.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "97f28f516c99ace21bd51c489b9b9e523482c855",
+      "lines": 191,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/.github/workflows/ci.yml"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "865665d983803227b40c317d0df7c00e759307bb",
+      "lines": 73,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/package.json"
+    },
+    {
+      "path": "specs/web-frontend-spec.md",
+      "blob_sha": "153a1c1981ee895bbfde815fe5ad945aa26445ec",
+      "lines": 985,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/specs/web-frontend-spec.md"
+    },
+    {
+      "path": "specs/vaders-spec.md",
+      "blob_sha": "7aa3ae530634b2f9ffcea954a89cb313664cf150",
+      "lines": 3399,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/specs/vaders-spec.md"
+    },
+    {
+      "path": "web/package.json",
+      "blob_sha": "f0f3ee1242bb2cd2831e16ce44bf01247b70711e",
+      "lines": 40,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/package.json"
+    },
+    {
+      "path": "web/vite.config.ts",
+      "blob_sha": "4a3b0b2b9079b2e694773108f7b2e698ab06e696",
+      "lines": 22,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/vite.config.ts"
+    },
+    {
+      "path": "web/vitest.global-setup.mjs",
+      "blob_sha": "ee5e81401888f284f67b78d4761171b6375c7bd2",
+      "lines": 27,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/vitest.global-setup.mjs"
+    },
+    {
+      "path": "web/playwright.config.ts",
+      "blob_sha": "84d9c0108c1af643c5425b2e24dca0807f2f0b54",
+      "lines": 47,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/playwright.config.ts"
+    },
+    {
+      "path": "web/src/App.tsx",
+      "blob_sha": "7dbbba464b6be3ef65cb026010a1f36eccb4fda5",
+      "lines": 626,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/App.tsx"
+    },
+    {
+      "path": "web/src/hooks/useRoute.ts",
+      "blob_sha": "a9ea7cc2ea3747211214ad612b2d3fc4b58f8e2e",
+      "lines": 23,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/hooks/useRoute.ts"
+    },
+    {
+      "path": "web/src/router.ts",
+      "blob_sha": "ce24913768838d344edb1951c5517a7fa6bdef8e",
+      "lines": 40,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/router.ts"
+    },
+    {
+      "path": "web/src/router.test.ts",
+      "blob_sha": "1c7680c6e41e18c8ed4fea68f71973ca2759af44",
+      "lines": 222,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/router.test.ts"
+    },
+    {
+      "path": "web/src/api/roomApi.ts",
+      "blob_sha": "4f97fdc95b6b77ac4e6e64a26de5efe5c7d7075b",
+      "lines": 62,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.ts"
+    },
+    {
+      "path": "web/src/api/roomApi.test.ts",
+      "blob_sha": "94263a82779d1bbacae199f4f2b483f4b3105909",
+      "lines": 210,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.test.ts"
+    },
+    {
+      "path": "web/e2e/url-routing.spec.ts",
+      "blob_sha": "dc7642110a2c01b31786d9a23d7579f0e45fb8c7",
+      "lines": 48,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/e2e/url-routing.spec.ts"
+    },
+    {
+      "path": "web/e2e/matchmake-multiplayer.spec.ts",
+      "blob_sha": "46060b2a469e4544d805a242a9d0ba9193528b14",
+      "lines": 539,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/e2e/matchmake-multiplayer.spec.ts"
+    },
+    {
+      "path": "worker/package.json",
+      "blob_sha": "1792b7465d2466449b2fdfe95e72e950b5de3f70",
+      "lines": 22,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/package.json"
+    },
+    {
+      "path": "worker/vitest.config.ts",
+      "blob_sha": "0960ea53440d982a9174c4cbeb83b4c55b4973e6",
+      "lines": 20,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/vitest.config.ts"
+    },
+    {
+      "path": "worker/src/index.ts",
+      "blob_sha": "1182ef5ea6c69c2a3e030665ff3b6f6d02961977",
+      "lines": 326,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/index.ts"
+    },
+    {
+      "path": "worker/src/Matchmaker.ts",
+      "blob_sha": "ffc1fc44352f6eda3d7eb545e7c4d924419567b4",
+      "lines": 370,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.ts"
+    },
+    {
+      "path": "worker/src/Matchmaker.test.ts",
+      "blob_sha": "d0da679f220284cc24f84350a9281edfbfffbb5b",
+      "lines": 667,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.test.ts"
+    },
+    {
+      "path": "worker/src/matchmaking.pbt.test.ts",
+      "blob_sha": "dda780015ddab99b8ab57cb948889273ac5e0ffe",
+      "lines": 588,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/matchmaking.pbt.test.ts"
+    },
+    {
+      "path": "worker/src/test-utils.ts",
+      "blob_sha": "d7288702c60729cbff2b9bfaa591d6341741fa87",
+      "lines": 289,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/test-utils.ts"
+    },
+    {
+      "path": "worker/src/mocks/cloudflare-workers.ts",
+      "blob_sha": "ef0adf224ee24c4cb2fc0c0facc03a7863961925",
+      "lines": 58,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/mocks/cloudflare-workers.ts"
+    },
+    {
+      "path": "worker/src/GameRoom.ts",
+      "blob_sha": "4cbca3ca551e9dae63eb378f9065efa20bccaf8c",
+      "lines": 1390,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/GameRoom.ts"
+    },
+    {
+      "path": "worker/src/env.ts",
+      "blob_sha": "557cb1450263e50f12e65ff808e282885378f142",
+      "lines": 20,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/env.ts"
+    },
+    {
+      "path": "worker/src/logger.ts",
+      "blob_sha": "f04e4e440b08185974fcd61661c23bd1710b70d1",
+      "lines": 56,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/logger.ts"
+    },
+    {
+      "path": "worker/src/game/reducer.ts",
+      "blob_sha": "50e3145c60c038aad105c6e1281f07fc09a16625",
+      "lines": 781,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/game/reducer.ts"
+    },
+    {
+      "path": "worker/src/game/scaling.ts",
+      "blob_sha": "b024febe7ec715a06baab0814f8fa2422b489414",
+      "lines": 94,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/game/scaling.ts"
+    },
+    {
+      "path": "shared/protocol.ts",
+      "blob_sha": "2cd2f4b7e53db8981ec170424ca2f366d55ba566",
+      "lines": 73,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/shared/protocol.ts"
+    },
+    {
+      "path": "shared/state-defaults.ts",
+      "blob_sha": "000102d6760852f22c1db0d0a3127e9ab96d3526",
+      "lines": 178,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/shared/state-defaults.ts"
+    },
+    {
+      "path": "shared/types.ts",
+      "blob_sha": "fca3ad007d34dfb2d20723e8530a519e48b98692",
+      "lines": 495,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/shared/types.ts"
+    },
+    {
+      "path": "scripts/write-build-info.mjs",
+      "blob_sha": "3c1b29937101e9a334b07b1b85e9a767f7842972",
+      "lines": 88,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/scripts/write-build-info.mjs"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "web/e2e/matchmake-multiplayer.spec.ts",
+      "line": 417,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/e2e/matchmake-multiplayer.spec.ts#L417"
+    },
+    {
+      "path": "web/e2e/matchmake-multiplayer.spec.ts",
+      "line": 319,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/e2e/matchmake-multiplayer.spec.ts#L319"
+    },
+    {
+      "path": "web/e2e/matchmake-multiplayer.spec.ts",
+      "line": 431,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/e2e/matchmake-multiplayer.spec.ts#L431"
+    },
+    {
+      "path": "web/e2e/matchmake-multiplayer.spec.ts",
+      "line": 442,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/e2e/matchmake-multiplayer.spec.ts#L442"
+    },
+    {
+      "path": "worker/src/Matchmaker.test.ts",
+      "line": 276,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.test.ts#L276"
+    },
+    {
+      "path": "worker/src/Matchmaker.test.ts",
+      "line": 308,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.test.ts#L308"
+    },
+    {
+      "path": "worker/src/Matchmaker.test.ts",
+      "line": 319,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.test.ts#L319"
+    },
+    {
+      "path": "web/src/api/roomApi.test.ts",
+      "line": 6,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.test.ts#L6"
+    },
+    {
+      "path": "web/src/api/roomApi.test.ts",
+      "line": 76,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.test.ts#L76"
+    },
+    {
+      "path": "web/src/api/roomApi.test.ts",
+      "line": 78,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.test.ts#L78"
+    },
+    {
+      "path": "web/src/api/roomApi.test.ts",
+      "line": 81,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.test.ts#L81"
+    },
+    {
+      "path": "specs/web-frontend-spec.md",
+      "line": 472,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/specs/web-frontend-spec.md#L472"
+    },
+    {
+      "path": "specs/web-frontend-spec.md",
+      "line": 475,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/specs/web-frontend-spec.md#L475"
+    },
+    {
+      "path": "web/src/hooks/useRoute.ts",
+      "line": 16,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/hooks/useRoute.ts#L16"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 70,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/.github/workflows/ci.yml#L70"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 67,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/.github/workflows/ci.yml#L67"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 136,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/.github/workflows/ci.yml#L136"
+    },
+    {
+      "path": "web/playwright.config.ts",
+      "line": 35,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/playwright.config.ts#L35"
+    },
+    {
+      "path": "worker/src/Matchmaker.ts",
+      "line": 126,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.ts#L126"
+    },
+    {
+      "path": "worker/src/Matchmaker.ts",
+      "line": 191,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.ts#L191"
+    },
+    {
+      "path": "worker/src/Matchmaker.ts",
+      "line": 227,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/Matchmaker.ts#L227"
+    },
+    {
+      "path": "worker/vitest.config.ts",
+      "line": 17,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/vitest.config.ts#L17"
+    },
+    {
+      "path": "web/src/router.test.ts",
+      "line": 33,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/router.test.ts#L33"
+    },
+    {
+      "path": "web/src/router.test.ts",
+      "line": 69,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/router.test.ts#L69"
+    },
+    {
+      "path": "web/src/api/roomApi.ts",
+      "line": 19,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/api/roomApi.ts#L19"
+    },
+    {
+      "path": "specs/vaders-spec.md",
+      "line": 582,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/specs/vaders-spec.md#L582"
+    },
+    {
+      "path": "worker/package.json",
+      "line": 13,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/package.json#L13"
+    },
+    {
+      "path": "worker/src/index.ts",
+      "line": 214,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/index.ts#L214"
+    },
+    {
+      "path": "worker/src/index.ts",
+      "line": 229,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/worker/src/index.ts#L229"
+    },
+    {
+      "path": "web/vite.config.ts",
+      "line": 15,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/vite.config.ts#L15"
+    },
+    {
+      "path": "web/src/router.ts",
+      "line": 7,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/router.ts#L7"
+    },
+    {
+      "path": "web/src/App.tsx",
+      "line": 69,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/web/src/App.tsx#L69"
+    },
+    {
+      "path": "README.md",
+      "line": 64,
+      "url": "https://github.com/adewale/vaders/blob/82b8827f9338dcdb33d51882124117ff683f5dfe/README.md#L64"
+    }
+  ],
+  "evidence_files": {
+    "http-roundtrip.test.ts": {
+      "bytes": 1574,
+      "sha256": "fdd389abae6f0600e7ee94287be8e7c59d9d8953e11f91aefffc21e41777c655"
+    },
+    "observed.txt": {
+      "bytes": 14870,
+      "sha256": "209e876b5b9a73279f425b574c478087542235cc4f07028bfd88c3e57ba8f91d"
+    },
+    "replay.py": {
+      "bytes": 5546,
+      "sha256": "a1bd67fd14f70d3121a549ed9c53effc2e2e274332def392906c3ab8c47f909c"
+    },
+    "route-query.mjs": {
+      "bytes": 911,
+      "sha256": "4020c6a8b50488e916cb7703d745bffe9593c4145be6c22ced5b20d02effb9ff"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 17,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/vaders/pull/17",
+      "head": "94260df53bdb888b5155bcfe8b86cf79c7dce245",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 7,
+      "title": "Add difficulty curve explorer tool for game balance tuning",
+      "url": "https://github.com/adewale/vaders/pull/7",
+      "head": "1cdcb9b92a4c474973cc8627b189db76dd3df78f",
+      "head_verified": true,
+      "changed_files": 36,
+      "recorded_paths": 36,
+      "paths": [
+        "shared/state-defaults.test.ts",
+        "shared/state-defaults.ts",
+        "shared/types.test.ts",
+        "shared/types.ts",
+        "specs/difficulty-tuning-spec.md",
+        "tools/difficulty-curve.html",
+        "tools/difficulty-report-lib.js",
+        "tools/difficulty-report-test.js",
+        "tools/difficulty-report.html",
+        "tools/sample-data/ship-v1-vs-v2.results.json",
+        "tools/sample-data/ship-v2.1-vs-v2.2.results.json",
+        "web/src/gamestate-field-surface.contract.test.ts",
+        "worker/package.json",
+        "worker/src/GameRoom.test.ts",
+        "worker/src/GameRoom.ts",
+        "worker/src/env.ts",
+        "worker/src/game/alien-shooting-proof.test.ts",
+        "worker/src/game/full-game-loop.test.ts",
+        "worker/src/game/reducer.test.ts",
+        "worker/src/game/reducer.ts",
+        "worker/src/game/scaling.test.ts",
+        "worker/src/game/scaling.ts",
+        "worker/src/sim/bot.ts",
+        "worker/src/sim/cli.ts",
+        "worker/src/sim/configs/classic-ramp.json",
+        "worker/src/sim/configs/easier-multi.json",
+        "worker/src/sim/configs/flat.json",
+        "worker/src/sim/configs/ship-v1.json",
+        "worker/src/sim/configs/ship-v2.1.json",
+        "worker/src/sim/configs/ship-v2.2.json",
+        "worker/src/sim/configs/ship-v2.json",
+        "worker/src/sim/experiment.ts",
+        "worker/src/sim/report.ts",
+        "worker/src/sim/runner.ts",
+        "worker/src/sim/sim.test.ts",
+        "worker/wrangler.jsonc"
+      ],
+      "paths_sha256": "0640be06326b0560b718db44cf0dceacf9c8f17db1783125ddb696a11ef1dc22",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/vaders",
+    "revision": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:26.548114+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-26T21:44:26Z",
+        "completed_at": "2026-11-26T21:45:03Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/45900177296/job/140183758157",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-26T21:44:24Z",
+        "completed_at": "2026-11-26T21:44:50Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/45900173058/job/140183745109",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-19T21:44:39Z",
+        "completed_at": "2026-11-19T21:45:22Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/44621811223/job/135905171206",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-19T21:44:38Z",
+        "completed_at": "2026-11-19T21:45:06Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/44621808165/job/135905160849",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-12T21:44:43Z",
+        "completed_at": "2026-11-12T21:45:26Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/43313236144/job/131514476497",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-12T21:44:39Z",
+        "completed_at": "2026-11-12T21:45:09Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/43313228423/job/131514451060",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T21:44:46Z",
+        "completed_at": "2026-11-05T21:45:24Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42115391763/job/127553560155",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T21:44:44Z",
+        "completed_at": "2026-11-05T21:45:08Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42115386847/job/127553543822",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (Web)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:55:18Z",
+        "completed_at": "2026-11-05T13:56:46Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038083056/job/127287529329",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:53:44Z",
+        "completed_at": "2026-11-05T13:53:56Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038083056/job/127283551535",
+        "app": "github-actions"
+      },
+      {
+        "name": "Spritesheet freshness",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:50:36Z",
+        "completed_at": "2026-11-05T13:51:05Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038083056/job/127283551306",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:48:07Z",
+        "completed_at": "2026-11-05T13:48:38Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038093953/job/127281403395",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:45:33Z",
+        "completed_at": "2026-11-05T13:46:13Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038091406/job/127281395250",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:42:04Z",
+        "completed_at": "2026-11-05T13:42:06Z",
+        "html_url": "https://github.com/adewale/vaders/runs/127281362980",
+        "app": "dependabot"
+      },
+      {
+        "name": "Lint, Type Check & Test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:45:36Z",
+        "completed_at": "2026-11-05T13:46:19Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038083056/job/127281359191",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "started_at": "2026-11-05T13:48:11Z",
+        "completed_at": "2026-11-05T13:48:19Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038082906/job/127281357983",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45900177296,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1733435206",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:44:23Z",
+        "updated_at": "2026-11-26T21:45:04Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/45900177296"
+      },
+      {
+        "id": 45900173058,
+        "name": "github_actions in /. - Update #1733435114",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:44:21Z",
+        "updated_at": "2026-11-26T21:44:51Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/45900173058"
+      },
+      {
+        "id": 44621811223,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1717305845",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:44:36Z",
+        "updated_at": "2026-11-19T21:45:22Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/44621811223"
+      },
+      {
+        "id": 44621808165,
+        "name": "github_actions in /. - Update #1717305768",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:44:35Z",
+        "updated_at": "2026-11-19T21:45:06Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/44621808165"
+      },
+      {
+        "id": 43313236144,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1699294089",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:44:37Z",
+        "updated_at": "2026-11-12T21:45:26Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/43313236144"
+      },
+      {
+        "id": 43313228423,
+        "name": "github_actions in /. - Update #1699293979",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:44:35Z",
+        "updated_at": "2026-11-12T21:45:09Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/43313228423"
+      },
+      {
+        "id": 42115391763,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1684008016",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:44:42Z",
+        "updated_at": "2026-11-05T21:45:25Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42115391763"
+      },
+      {
+        "id": 42115386847,
+        "name": "github_actions in /. - Update #1684007946",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:44:40Z",
+        "updated_at": "2026-11-05T21:45:09Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42115386847"
+      },
+      {
+        "id": 42038093953,
+        "name": "github_actions in /. - Update #1683225158",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:08Z",
+        "updated_at": "2026-11-05T13:48:39Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038093953"
+      },
+      {
+        "id": 42038091406,
+        "name": "github_actions in /. - Update #1683225065",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:07Z",
+        "updated_at": "2026-11-05T13:46:14Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038091406"
+      },
+      {
+        "id": 42038082906,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:03Z",
+        "updated_at": "2026-11-05T13:48:19Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038082906"
+      },
+      {
+        "id": 42038083056,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:03Z",
+        "updated_at": "2026-11-05T13:56:47Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038083056"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45900177296,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1733435206",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:44:23Z",
+        "updated_at": "2026-11-26T21:45:04Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/45900177296"
+      },
+      {
+        "id": 45900173058,
+        "name": "github_actions in /. - Update #1733435114",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T21:44:21Z",
+        "updated_at": "2026-11-26T21:44:51Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/45900173058"
+      },
+      {
+        "id": 44621811223,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1717305845",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:44:36Z",
+        "updated_at": "2026-11-19T21:45:22Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/44621811223"
+      },
+      {
+        "id": 44621808165,
+        "name": "github_actions in /. - Update #1717305768",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T21:44:35Z",
+        "updated_at": "2026-11-19T21:45:06Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/44621808165"
+      },
+      {
+        "id": 43313236144,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1699294089",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:44:37Z",
+        "updated_at": "2026-11-12T21:45:26Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/43313236144"
+      },
+      {
+        "id": 43313228423,
+        "name": "github_actions in /. - Update #1699293979",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T21:44:35Z",
+        "updated_at": "2026-11-12T21:45:09Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/43313228423"
+      },
+      {
+        "id": 42115391763,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1684008016",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:44:42Z",
+        "updated_at": "2026-11-05T21:45:25Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42115391763"
+      },
+      {
+        "id": 42115386847,
+        "name": "github_actions in /. - Update #1684007946",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T21:44:40Z",
+        "updated_at": "2026-11-05T21:45:09Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42115386847"
+      },
+      {
+        "id": 42038093953,
+        "name": "github_actions in /. - Update #1683225158",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:08Z",
+        "updated_at": "2026-11-05T13:48:39Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038093953"
+      },
+      {
+        "id": 42038091406,
+        "name": "github_actions in /. - Update #1683225065",
+        "event": "dynamic",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:07Z",
+        "updated_at": "2026-11-05T13:46:14Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038091406"
+      },
+      {
+        "id": 42038082906,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:03Z",
+        "updated_at": "2026-11-05T13:48:19Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038082906"
+      },
+      {
+        "id": 42038083056,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:03Z",
+        "updated_at": "2026-11-05T13:56:47Z",
+        "html_url": "https://github.com/adewale/vaders/actions/runs/42038083056"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45900177296,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1733435206",
+        "sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T21:44:26Z",
+            "completed_at": "2026-11-26T21:45:03Z",
+            "html_url": "https://github.com/adewale/vaders/actions/runs/45900177296/job/140183758157"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45900173058,
+        "workflow": "github_actions in /. - Update #1733435114",
+        "sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T21:44:24Z",
+            "completed_at": "2026-11-26T21:44:50Z",
+            "html_url": "https://github.com/adewale/vaders/actions/runs/45900173058/job/140183745109"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44621811223,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-go - Update #1717305845",
+        "sha": "82b8827f9338dcdb33d51882124117ff683f5dfe",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T21:44:39Z",
+            "completed_at": "2026-11-19T21:45:22Z",
+            "html_url": "https://github.com/adewale/vaders/actions/runs/44621811223/job/135905171206"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 10,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 3,
+        "title": "Add comprehensive multiplayer test suite",
+        "url": "https://github.com/adewale/vaders/pull/3",
+        "shared_paths": [
+          "worker/src/Matchmaker.test.ts"
+        ]
+      }
+    ]
+  }
+}

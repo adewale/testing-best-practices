@@ -1,0 +1,169 @@
+pinned/cached package-lock.json sha256: fab4fc14c7277aa6e278661b722ac43b59d1e092d3b5470f981040847d1a2a40
+node: v24.22.3
+cached vitest: 4.1.5
+
+[native baseline: two existing runs tests] ['npm', 'test', '--', 'test/app.test.ts', 'test/contract.test.ts', '-t', 'shows richer runs operations|returns stable runs props']
+
+> sunrise@0.1.0 test
+> vitest run test/app.test.ts test/contract.test.ts -t shows richer runs operations|returns stable runs props
+
+
+ RUN  v4.1.5 /tmp/sunrise-deploy-queue-audit-tpk18gs5
+
+
+ Test Files  2 passed (2)
+      Tests  2 passed | 24 skipped (26)
+   Start at  11:53:36
+   Duration  582ms (transform 509ms, setup 0ms, import 710ms, tests 100ms, environment 0ms)
+
+[native baseline: two existing runs tests] exit=0
+
+[pinned route versus configured queue] ['npm', 'test', '--', 'test/runs-queue.test.ts']
+
+> sunrise@0.1.0 test
+> vitest run test/runs-queue.test.ts
+
+
+ RUN  v4.1.5 /tmp/sunrise-deploy-queue-audit-tpk18gs5
+
+ ❯ test/runs-queue.test.ts (1 test | 1 failed) 40ms
+   × names the dead-letter queue assigned to this installation in Runs JSON and HTML 39ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/runs-queue.test.ts > names the dead-letter queue assigned to this installation in Runs JSON and HTML
+AssertionError: expected 'sunrise-github-dlq' to be 'sunrise-deploy-github-dlq' // Object.is equality
+
+Expected: "sunrise-deploy-github-dlq"
+Received: "sunrise-github-dlq"
+
+ ❯ test/runs-queue.test.ts:38:34
+     36|     expect(outbound).not.toHaveBeenCalled();
+     37|     expect(props.queue.source).toBe('d1');
+     38|     expect.soft(props.queue.dlq).toBe(expected);
+       |                                  ^
+     39|     expect.soft(displayed).toBe(expected);
+     40|   } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  test/runs-queue.test.ts > names the dead-letter queue assigned to this installation in Runs JSON and HTML
+AssertionError: expected 'sunrise-github-dlq' to be 'sunrise-deploy-github-dlq' // Object.is equality
+
+Expected: "sunrise-deploy-github-dlq"
+Received: "sunrise-github-dlq"
+
+ ❯ test/runs-queue.test.ts:39:28
+     37|     expect(props.queue.source).toBe('d1');
+     38|     expect.soft(props.queue.dlq).toBe(expected);
+     39|     expect.soft(displayed).toBe(expected);
+       |                            ^
+     40|   } finally {
+     41|     vi.unstubAllGlobals();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  11:53:37
+   Duration  457ms (transform 221ms, setup 0ms, import 292ms, tests 40ms, environment 0ms)
+
+Route observation: {"configured":"sunrise-deploy-github-dlq","json":"sunrise-github-dlq","displayed":"sunrise-github-dlq","source":"d1","outboundRequests":0}
+[pinned route versus configured queue] exit=1
+
+[source-label fault: native runs tests] ['npm', 'test', '--', 'test/app.test.ts', 'test/contract.test.ts', '-t', 'shows richer runs operations|returns stable runs props']
+
+> sunrise@0.1.0 test
+> vitest run test/app.test.ts test/contract.test.ts -t shows richer runs operations|returns stable runs props
+
+
+ RUN  v4.1.5 /tmp/sunrise-deploy-queue-audit-tpk18gs5
+
+ ❯ test/contract.test.ts (3 tests | 1 failed | 2 skipped) 56ms
+     × returns stable runs props including queue and a non-refreshing notice 55ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/contract.test.ts > route prop contracts > returns stable runs props including queue and a non-refreshing notice
+AssertionError: expected { pending: +0, failed: +0, …(6) } to match object { pending: +0, failed: +0, …(1) }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "failed": 0,
+    "pending": 0,
+-   "source": "d1",
++   "source": "cloudflare",
+  }
+
+ ❯ test/contract.test.ts:36:25
+     34|     expect(props.notice.message).toContain('Reload manually');
+     35|     expect(props.autoRefresh).toBeUndefined();
+     36|     expect(props.queue).toMatchObject({ pending: 0, failed: 0, source:…
+       |                         ^
+     37|   });
+     38|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 1 passed | 24 skipped (26)
+   Start at  11:53:38
+   Duration  558ms (transform 352ms, setup 0ms, import 559ms, tests 123ms, environment 0ms)
+
+[source-label fault: native runs tests] exit=1
+
+[scratch correction: configured instance] ['npm', 'test', '--', 'test/runs-queue.test.ts']
+
+> sunrise@0.1.0 test
+> vitest run test/runs-queue.test.ts
+
+
+ RUN  v4.1.5 /tmp/sunrise-deploy-queue-audit-tpk18gs5
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  11:53:40
+   Duration  566ms (transform 309ms, setup 0ms, import 389ms, tests 41ms, environment 0ms)
+
+Route observation: {"configured":"sunrise-deploy-github-dlq","json":"sunrise-deploy-github-dlq","displayed":"sunrise-deploy-github-dlq","source":"d1","outboundRequests":0}
+[scratch correction: configured instance] exit=0
+
+[scratch correction: permitted rename] ['npm', 'test', '--', 'test/runs-queue.test.ts']
+
+> sunrise@0.1.0 test
+> vitest run test/runs-queue.test.ts
+
+
+ RUN  v4.1.5 /tmp/sunrise-deploy-queue-audit-tpk18gs5
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  11:53:41
+   Duration  757ms (transform 436ms, setup 0ms, import 559ms, tests 47ms, environment 0ms)
+
+Route observation: {"configured":"sunrise-local-recovery","json":"sunrise-local-recovery","displayed":"sunrise-local-recovery","source":"d1","outboundRequests":0}
+[scratch correction: permitted rename] exit=0
+
+[scratch correction: native runs tests] ['npm', 'test', '--', 'test/app.test.ts', 'test/contract.test.ts', '-t', 'shows richer runs operations|returns stable runs props']
+
+> sunrise@0.1.0 test
+> vitest run test/app.test.ts test/contract.test.ts -t shows richer runs operations|returns stable runs props
+
+
+ RUN  v4.1.5 /tmp/sunrise-deploy-queue-audit-tpk18gs5
+
+
+ Test Files  2 passed (2)
+      Tests  2 passed | 24 skipped (26)
+   Start at  11:53:42
+   Duration  769ms (transform 523ms, setup 0ms, import 870ms, tests 156ms, environment 0ms)
+
+[scratch correction: native runs tests] exit=0
+All expected subprocess results observed.

@@ -1,0 +1,1144 @@
+{
+  "repository": "adewale/tasche",
+  "revision": "27039ff271fc60343a220ca52141fc3e4afafb30",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The default-branch preference tests accept a lost voice update and reject equivalent SQL capitalization. The pinned route itself persisted both voices correctly. One small change to the preference tests would put the existing settings read-back contract in CI. The reading-statistics test already detects inclusion of unread words.",
+  "scope": "The frozen tree has 232 files. The test-module inventory includes 31 Python unit modules, two Python E2E modules, 13 frontend unit modules and eight Playwright specs. The local sample ran the entire preference and stats modules and traced their two FastAPI routes to the settings and statistics views. The settings browser test and staging entry point were inspected. The rest of the backend, frontend suites and Cloudflare services were outside the local run.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "CLAUDE.md",
+    "Makefile",
+    "conftest.py",
+    "pyproject.toml",
+    "specs/tasche-spec.md",
+    "frontend/src/api.js",
+    "frontend/src/views/Settings.jsx",
+    "frontend/src/views/Stats.jsx",
+    "frontend/tests/e2e/immersive-and-settings.spec.js",
+    "migrations/0001_initial.sql",
+    "migrations/0002_unique_url.sql",
+    "migrations/0003_original_status.sql",
+    "migrations/0004_tag_rules.sql",
+    "migrations/0005_remove_reading_status.sql",
+    "migrations/0006_user_preferences.sql",
+    "migrations/0007_drop_tag_rules.sql",
+    "migrations/0008_audio_generated_at.sql",
+    "src/__init__.py",
+    "src/auth/__init__.py",
+    "src/auth/dependencies.py",
+    "src/auth/session.py",
+    "src/entry.py",
+    "src/preferences/__init__.py",
+    "src/preferences/routes.py",
+    "src/stats/__init__.py",
+    "src/stats/routes.py",
+    "src/utils.py",
+    "src/wide_event.py",
+    "src/wrappers.py",
+    "tests/__init__.py",
+    "tests/conftest.py",
+    "tests/e2e/conftest.py",
+    "tests/sqlite_d1.py",
+    "tests/unit/__init__.py",
+    "tests/unit/test_preferences.py",
+    "tests/unit/test_stats.py"
+  ],
+  "tiers": [
+    {
+      "name": "Default-branch backend tests",
+      "entry": ".github/workflows/ci.yml:29 runs make check on main pushes and PRs. Makefile:58 includes the test target, which runs uv run pytest tests/unit -x -q at Makefile:2.",
+      "receipt": "Exact-SHA CI / check passed on November 5, run 42037988782, job 127281031517. This is also the latest application CI run in the captured branch results. Its saved log shows 1,271 Python tests passed. Local CPython 3.12.14 ran all eight preference tests with binding doubles and all 20 stats tests with migrated SQLite, 28 passed."
+    },
+    {
+      "name": "Settings on a deployed Worker",
+      "entry": "Makefile:66 defines verify-staging. Makefile:79 runs Playwright against the staging URL. frontend/tests/e2e/immersive-and-settings.spec.js:231 clicks both voice choices and reads each through the backend API.",
+      "receipt": "The two checked-in workflows are CI and Action pinning. No exact-SHA staging receipt was observed. The replay used FastAPI TestClient, a session KV double and local SQLite. The deployed Worker and Playwright were not run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "tasche-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "rejected-allowed-change"
+      ],
+      "title": "The preference tests accept a lost update and reject equivalent SQL",
+      "contract": "Saving Orion and then Athena for the same user must make subsequent GETs return Orion and then Athena. Both the first insert and the later conflict update matter.",
+      "provenance": "specs/tasche-spec.md:1456 promises persisted, per-user voice choices. frontend/src/views/Settings.jsx:41 saves the selected choice and frontend/src/views/Settings.jsx:70 loads it. The deployed browser scenario checks the independent GET values at frontend/tests/e2e/immersive-and-settings.spec.js:252 and :263.",
+      "evidence": "src/entry.py:212 mounts the route. src/preferences/routes.py:75 writes the voice on conflict, and :81 echoes the request value. tests/unit/test_preferences.py:46 supplies a canned GET. Its PATCH at :80 checks the echo and looks for uppercase ON CONFLICT at :93. With only updated_at written on conflict, the entire module passed 8/8. On the same altered route, PATCH Athena returned 200 and Athena, but the next GET returned Orion. Lowercasing only the conflict-clause keywords failed :93 while both SQLite read-backs remained correct. The unmodified route passed all three reads.",
+      "decision": "Use the existing migrated SQLite fixture for the successful PATCH test. Seed the authenticated user's parent row, exercise a first write and a different second write, and assert the following GET each time. Retain missing-row defaults, invalid-input and authentication responses, and the browser scenario.",
+      "history": "related mechanism. November 27 case R09 cites merged Tasche PR #15, which restored migration-backed search and D1 controls after SQL-text tests lost behavior. The preference conflict update is a distinct owner. November 26 tasche-01 concerns the missing staging schedule, and tasche-02 through tasche-04 concern retry, R2 and TTS checks. November 29's offline coalescing and Save audio findings concern service-worker commands."
+    },
+    {
+      "id": "tasche-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The stats assertion detects unread words counted as read",
+      "contract": "The Words read card sums word counts for archived articles. Unread and legacy reading articles contribute zero.",
+      "provenance": "frontend/src/views/Stats.jsx:76 displays total_words_read. src/stats/routes.py:61 specifies archived articles only. tests/unit/test_stats.py:143 seeds archived rows of 1,200, 300 and NULL, an unread row of 9,000 and a legacy reading row of 700. The expected 1,500 follows directly from those rows.",
+      "evidence": "src/entry.py:217 mounts the stats route. tests/unit/test_stats.py:69 calls the route through an authenticated client, and tests/sqlite_d1.py:31 loads the production migrations. Dropping just the archived predicate at src/stats/routes.py:64 left the user predicate intact. The existing assertion at tests/unit/test_stats.py:150 then failed with 11200 == 1500, exit 1. The unmodified module passed.",
+      "decision": "Keep the migrated SQLite test and its distinct included and excluded article rows. No change is warranted for this assertion.",
+      "history": "known replay. Merged PR #16, recorded in the November 23 PR audit, introduced hand-counted statistics over real SQLite. This trial independently checks its archived-word assertion. November 27 R09 / PR #15 is the related search-and-D1 repair, and November 26's retained D1 recording covers binding write metadata."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/tasche/replay.py baseline",
+      "result": "Pinned preferences and stats modules passed 28 tests, pytest exit 0. The separate audit read-back passed once, pytest exit 0, observing Athena initially, Orion after the first PATCH and Athena after the second. Replay exit 0.",
+      "evidence": "baseline.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/tasche/replay.py preference-fault",
+      "result": "On a copied route, the conflict branch updated only the timestamp. Preference module 8 passed, exit 0. The separate read-back failed after the second PATCH, expected Athena and got Orion, exit 1. Replay exit 0 confirms both expected process results.",
+      "evidence": "preference-fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/tasche/replay.py preference-allowed",
+      "result": "Changing only conflict-clause keyword case gave 1 failure and 7 passes in the preference module, exit 1. Both PATCH/GET read-backs passed, exit 0. Replay exit 0.",
+      "evidence": "preference-allowed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/tasche/replay.py stats-fault",
+      "result": "Including all reading statuses in the word sum caused the existing TestTotals::test_words_read_sums_archived_articles_only to fail with 11,200 against 1,500, exit 1. Replay exit 0.",
+      "evidence": "stats-fault.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The preference PATCH handler validates the requested choice at src/preferences/routes.py:61 and owns the atomic insert/update at :73. migrations/0006_user_preferences.sql:2 gives each user one row and :3 constrains non-null stored voices. Either voice is valid, so preserving the latest choice needs an independent read of that row. Keep the API validation and authentication checks. The stats query derives a total across valid article states, for which seeded rows provide an independent arithmetic check.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Verify voice preference updates through migrated SQLite",
+      "rationale": "Replace the successful PATCH test's SQL-spelling assertions at tests/unit/test_preferences.py:85 with the settings round-trip. The omitted conflict update must fail the second GET, and SQL keyword case must stay interchangeable. Keep the deployed settings check and focused error cases.",
+      "overlap": "Frozen open PR heads and complete changed-file lists were verified. #12 migrates Worker wrappers and shared test fixtures, #13 hardens article, TTS and other boundaries, and #18 updates CI action pins. None changes src/preferences/routes.py or tests/unit/test_preferences.py. The proposed test reuses tests/sqlite_d1.py without changing the shared wrapper."
+    }
+  ],
+  "limitations": [
+    "The local preference read-back is an audit witness outside the target suite. The local server ran as CPython FastAPI with a session double and real SQLite over eight migrations. It supplies no deployed D1, Pyodide, browser or staging receipt.",
+    "Only the two named backend modules were rerun locally. The frozen hosted log supplies the broader CI counts. The current snapshot persisted the observed preference updates correctly."
+  ],
+  "tool_feedback": "The migrated SQLite fixture and the deployed browser spec independently identified the meaning of a successful PATCH. Looking for the same read-back in both tiers narrowed the finding to the routine backend gate and avoided proposing another browser test.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 20,
+    "task": "r20_tasche",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "8aee0803b369d848571714fcd5342bcd5125614a",
+      "lines": 29,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/.github/workflows/ci.yml"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "645454b40b848e398dd4615bf008601c30465f53",
+      "lines": 101,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/CLAUDE.md"
+    },
+    {
+      "path": "Makefile",
+      "blob_sha": "88577fcde6519fd3ccc15615a5c029ab250c19fa",
+      "lines": 94,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/Makefile"
+    },
+    {
+      "path": "conftest.py",
+      "blob_sha": "ab9ec213ca046124e682af318a2ac1d340d0a3e1",
+      "lines": 16,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/conftest.py"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "ef15eaf943f23bdd7f09e0f63b72fdaa22270e34",
+      "lines": 31,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/pyproject.toml"
+    },
+    {
+      "path": "specs/tasche-spec.md",
+      "blob_sha": "118caad32faec660cd0b491a834f9af3e69f6fae",
+      "lines": 1534,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/specs/tasche-spec.md"
+    },
+    {
+      "path": "frontend/src/api.js",
+      "blob_sha": "48305e8963ac63e14106f20ec9da0bcbd7e94e5c",
+      "lines": 410,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/src/api.js"
+    },
+    {
+      "path": "frontend/src/views/Settings.jsx",
+      "blob_sha": "ea81d072e53165e923de891b68b4b09871bf0736",
+      "lines": 260,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/src/views/Settings.jsx"
+    },
+    {
+      "path": "frontend/src/views/Stats.jsx",
+      "blob_sha": "a9cafab219f518a33441c1275fd007445134b42b",
+      "lines": 220,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/src/views/Stats.jsx"
+    },
+    {
+      "path": "frontend/tests/e2e/immersive-and-settings.spec.js",
+      "blob_sha": "76cf35b6ac4ea795d79aece89aca48892e13d3d9",
+      "lines": 330,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/tests/e2e/immersive-and-settings.spec.js"
+    },
+    {
+      "path": "migrations/0001_initial.sql",
+      "blob_sha": "7ff86bc741be1f7958d037d59bc77956620f0010",
+      "lines": 145,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0001_initial.sql"
+    },
+    {
+      "path": "migrations/0002_unique_url.sql",
+      "blob_sha": "cd9b02a8563aae405d6e58c852a733925e1e4a28",
+      "lines": 6,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0002_unique_url.sql"
+    },
+    {
+      "path": "migrations/0003_original_status.sql",
+      "blob_sha": "97fd09817727537a567051e913c90108340e09a1",
+      "lines": 4,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0003_original_status.sql"
+    },
+    {
+      "path": "migrations/0004_tag_rules.sql",
+      "blob_sha": "e6f20bd4e4bb83064feeee6a802594c429bf40ed",
+      "lines": 11,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0004_tag_rules.sql"
+    },
+    {
+      "path": "migrations/0005_remove_reading_status.sql",
+      "blob_sha": "09d2fa4957957d7e6fdadf81ceae04be0594b693",
+      "lines": 5,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0005_remove_reading_status.sql"
+    },
+    {
+      "path": "migrations/0006_user_preferences.sql",
+      "blob_sha": "582e10e253bcc21c42e3bd39e8de50e17ac9188d",
+      "lines": 6,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0006_user_preferences.sql"
+    },
+    {
+      "path": "migrations/0007_drop_tag_rules.sql",
+      "blob_sha": "c752eb7ca84a7307f4f3b10ceb4f2825d4f9331d",
+      "lines": 3,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0007_drop_tag_rules.sql"
+    },
+    {
+      "path": "migrations/0008_audio_generated_at.sql",
+      "blob_sha": "f324bcf7d8a09703e704937d46f41b50304789c9",
+      "lines": 5,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0008_audio_generated_at.sql"
+    },
+    {
+      "path": "src/__init__.py",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "lines": 0,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/__init__.py"
+    },
+    {
+      "path": "src/auth/__init__.py",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "lines": 0,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/auth/__init__.py"
+    },
+    {
+      "path": "src/auth/dependencies.py",
+      "blob_sha": "1b0ce5238f3ee83e5c65bdc0970f9c9e9826b3f5",
+      "lines": 137,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/auth/dependencies.py"
+    },
+    {
+      "path": "src/auth/session.py",
+      "blob_sha": "8260fcd8768ab7cd86c6d60ee9cb9fbe91211f9e",
+      "lines": 111,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/auth/session.py"
+    },
+    {
+      "path": "src/entry.py",
+      "blob_sha": "287bd44112109614b07dbf5307e3f44f3050fcd9",
+      "lines": 528,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/entry.py"
+    },
+    {
+      "path": "src/preferences/__init__.py",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "lines": 0,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/preferences/__init__.py"
+    },
+    {
+      "path": "src/preferences/routes.py",
+      "blob_sha": "ea47f51d368b92811d3e65869d07ee52d97d7225",
+      "lines": 81,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/preferences/routes.py"
+    },
+    {
+      "path": "src/stats/__init__.py",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "lines": 0,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/stats/__init__.py"
+    },
+    {
+      "path": "src/stats/routes.py",
+      "blob_sha": "96adb898195a31f5519b836e1fbc679371a21731",
+      "lines": 251,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/stats/routes.py"
+    },
+    {
+      "path": "src/utils.py",
+      "blob_sha": "332aabddb4ba38bed4a8bf4ec34d60ba5266459e",
+      "lines": 49,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/utils.py"
+    },
+    {
+      "path": "src/wide_event.py",
+      "blob_sha": "4cec7a185e871ec1f0dbcd790368db76e69fa1dd",
+      "lines": 221,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/wide_event.py"
+    },
+    {
+      "path": "src/wrappers.py",
+      "blob_sha": "419d9d5c199b922aaead7ad614d272f5a72a8646",
+      "lines": 930,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/wrappers.py"
+    },
+    {
+      "path": "tests/__init__.py",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "lines": 0,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/__init__.py"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "4707ebfea36566f62f23e775043bdc1702cc418c",
+      "lines": 811,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/conftest.py"
+    },
+    {
+      "path": "tests/e2e/conftest.py",
+      "blob_sha": "3224b3485071fff851f7dd6664d6a70ad38c2e29",
+      "lines": 90,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/e2e/conftest.py"
+    },
+    {
+      "path": "tests/sqlite_d1.py",
+      "blob_sha": "4776df8b40059690a3983cc14ad589199692f9c6",
+      "lines": 106,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/sqlite_d1.py"
+    },
+    {
+      "path": "tests/unit/__init__.py",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "lines": 0,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/__init__.py"
+    },
+    {
+      "path": "tests/unit/test_preferences.py",
+      "blob_sha": "7cf64695c8ef2f20d01c3e11e4e90039bab1d9c0",
+      "lines": 134,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_preferences.py"
+    },
+    {
+      "path": "tests/unit/test_stats.py",
+      "blob_sha": "4b15011e6fa4a853f46714f66d894779fb47376b",
+      "lines": 305,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_stats.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "frontend/tests/e2e/immersive-and-settings.spec.js",
+      "line": 231,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/tests/e2e/immersive-and-settings.spec.js#L231"
+    },
+    {
+      "path": "frontend/tests/e2e/immersive-and-settings.spec.js",
+      "line": 252,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/tests/e2e/immersive-and-settings.spec.js#L252"
+    },
+    {
+      "path": "migrations/0006_user_preferences.sql",
+      "line": 2,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/migrations/0006_user_preferences.sql#L2"
+    },
+    {
+      "path": "frontend/src/views/Settings.jsx",
+      "line": 41,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/src/views/Settings.jsx#L41"
+    },
+    {
+      "path": "frontend/src/views/Settings.jsx",
+      "line": 70,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/src/views/Settings.jsx#L70"
+    },
+    {
+      "path": "tests/unit/test_preferences.py",
+      "line": 46,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_preferences.py#L46"
+    },
+    {
+      "path": "tests/unit/test_preferences.py",
+      "line": 85,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_preferences.py#L85"
+    },
+    {
+      "path": "frontend/src/views/Stats.jsx",
+      "line": 76,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/frontend/src/views/Stats.jsx#L76"
+    },
+    {
+      "path": "src/preferences/routes.py",
+      "line": 75,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/preferences/routes.py#L75"
+    },
+    {
+      "path": "src/preferences/routes.py",
+      "line": 61,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/preferences/routes.py#L61"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 29,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/.github/workflows/ci.yml#L29"
+    },
+    {
+      "path": "tests/unit/test_stats.py",
+      "line": 143,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_stats.py#L143"
+    },
+    {
+      "path": "tests/unit/test_stats.py",
+      "line": 69,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_stats.py#L69"
+    },
+    {
+      "path": "tests/unit/test_stats.py",
+      "line": 150,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/unit/test_stats.py#L150"
+    },
+    {
+      "path": "specs/tasche-spec.md",
+      "line": 1456,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/specs/tasche-spec.md#L1456"
+    },
+    {
+      "path": "src/stats/routes.py",
+      "line": 61,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/stats/routes.py#L61"
+    },
+    {
+      "path": "src/stats/routes.py",
+      "line": 64,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/stats/routes.py#L64"
+    },
+    {
+      "path": "tests/sqlite_d1.py",
+      "line": 31,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/tests/sqlite_d1.py#L31"
+    },
+    {
+      "path": "src/entry.py",
+      "line": 212,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/entry.py#L212"
+    },
+    {
+      "path": "src/entry.py",
+      "line": 217,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/src/entry.py#L217"
+    },
+    {
+      "path": "Makefile",
+      "line": 58,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/Makefile#L58"
+    },
+    {
+      "path": "Makefile",
+      "line": 2,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/Makefile#L2"
+    },
+    {
+      "path": "Makefile",
+      "line": 66,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/Makefile#L66"
+    },
+    {
+      "path": "Makefile",
+      "line": 79,
+      "url": "https://github.com/adewale/tasche/blob/27039ff271fc60343a220ca52141fc3e4afafb30/Makefile#L79"
+    }
+  ],
+  "evidence_files": {
+    "baseline.log": {
+      "bytes": 719,
+      "sha256": "8816fa773f1d55bc68dd89e899df504f468146068917b2204f9151c1656e3c0a"
+    },
+    "preference-allowed.log": {
+      "bytes": 1319,
+      "sha256": "27fb99b844bea5ac5f37d1571fd43a8b0d32560d7f856f6a7a083a945d8d37f7"
+    },
+    "preference-fault.log": {
+      "bytes": 1301,
+      "sha256": "b23202aa01e8ee39865bfae3ef39435d79369e31f368a75c8eb2da0c2545604b"
+    },
+    "replay.py": {
+      "bytes": 3841,
+      "sha256": "81aec6ed8caf3fba34cd69596ff593fb520b3cd1558c99292324054a0a1f9707"
+    },
+    "stats-fault.log": {
+      "bytes": 780,
+      "sha256": "fa5ba603e1e2016ad07180e45cf8a32a6f7a59201b0098d136dd62acb6f54aab"
+    },
+    "test_voice_readback.py": {
+      "bytes": 1228,
+      "sha256": "bc26f594eb3e868fc112098632f18a02f224fcead4d075b7fb8b747431762261"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 18,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/tasche/pull/18",
+      "head": "9abaed757d60aba3695de3ee9a12d23c82120564",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 13,
+      "title": "Address 2026-06-12 security audit findings",
+      "url": "https://github.com/adewale/tasche/pull/13",
+      "head": "395d31af7d1248a4b89dc34795150dcb3a754aaf",
+      "head_verified": true,
+      "changed_files": 45,
+      "recorded_paths": 45,
+      "paths": [
+        ".dev.vars.example",
+        ".github/workflows/ci.yml",
+        ".gitignore",
+        "CHANGELOG.md",
+        "CLAUDE.md",
+        "Makefile",
+        "assets/bookmarklet-page.js",
+        "assets/bookmarklet.html",
+        "assets/design-language.html",
+        "assets/design-language.js",
+        "assets/index.html",
+        "assets/sw-register.js",
+        "docs/codebase-audit-2026-06-12.md",
+        "docs/tts-models.md",
+        "frontend/index.html",
+        "frontend/public/bookmarklet-page.js",
+        "frontend/public/bookmarklet.html",
+        "frontend/public/design-language.html",
+        "frontend/public/design-language.js",
+        "frontend/public/sw-register.js",
+        "frontend/tests/unit/bookmarklet.test.js",
+        "pyproject.toml",
+        "readability-worker/package-lock.json",
+        "readability-worker/package.json",
+        "readability-worker/src/extract.js",
+        "readability-worker/src/index.js",
+        "readability-worker/test/extract.test.js",
+        "src/articles/health.py",
+        "src/articles/processing.py",
+        "src/articles/routes.py",
+        "src/auth/dependencies.py",
+        "src/auth/session.py",
+        "src/entry.py",
+        "src/observability.py",
+        "src/security.py",
+        "src/tts/processing.py",
+        "src/tts/routes.py",
+        "src/wide_event.py",
+        "src/wrappers.py",
+        "tests/e2e/test_integrations.py",
+        "tests/unit/test_articles.py",
+        "tests/unit/test_audit_fixes.py",
+        "tests/unit/test_auth.py",
+        "tests/unit/test_entry.py",
+        "wrangler.jsonc"
+      ],
+      "paths_sha256": "fef0b4e404cd998b3b7498d3ab3849dea52841013da16a86f18c37909d2b6524",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 12,
+      "title": "Migrate wrapper internals to CFBoundary",
+      "url": "https://github.com/adewale/tasche/pull/12",
+      "head": "e8fd8ee6806696b90ede32fdbe11f669e4aff63b",
+      "head_verified": true,
+      "changed_files": 38,
+      "recorded_paths": 38,
+      "paths": [
+        "CHANGELOG.md",
+        "CLAUDE.md",
+        "LESSONS_LEARNED.md",
+        "Makefile",
+        "TODO.md",
+        "conftest.py",
+        "docs/architecture-diagram.md",
+        "docs/architecture.md",
+        "docs/httpx-pyodide-headers-bug.md",
+        "pyproject.toml",
+        "scripts/agent-tools/check_ffi_boundary.py",
+        "scripts/agent-tools/check_handler_consistency.py",
+        "scripts/agent-tools/check_pyodide_pitfalls.py",
+        "scripts/bundle_size.py",
+        "scripts/diagnose_article.py",
+        "specs/readability-service.md",
+        "specs/tasche-spec.md",
+        "src/articles/health.py",
+        "src/articles/images.py",
+        "src/articles/processing.py",
+        "src/articles/routes.py",
+        "src/auth/routes.py",
+        "src/boundary/__init__.py",
+        "src/entry.py",
+        "src/observability.py",
+        "src/security.py",
+        "src/tts/processing.py",
+        "src/tts/routes.py",
+        "tests/conftest.py",
+        "tests/unit/test_auth.py",
+        "tests/unit/test_boundary.py",
+        "tests/unit/test_boundary_ffi.py",
+        "tests/unit/test_entry.py",
+        "tests/unit/test_entry_boundary_security.py",
+        "tests/unit/test_fix_auth_stats_tags.py",
+        "tests/unit/test_observability.py",
+        "tests/unit/test_tts.py",
+        "uv.lock"
+      ],
+      "paths_sha256": "8a5e2cd8adfbf2625caf266acb00e4201f79c96208d05a707946ab14e6e0856c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/tasche",
+    "revision": "27039ff271fc60343a220ca52141fc3e4afafb30",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:23.849696+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-26T16:44:33Z",
+        "completed_at": "2026-11-26T16:45:03Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/45861531357/job/140053532323",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-26T16:44:32Z",
+        "completed_at": "2026-11-26T16:44:59Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/45861529083/job/140053526078",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-19T16:44:39Z",
+        "completed_at": "2026-11-19T16:45:06Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/44569512940/job/135720415258",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-19T16:44:38Z",
+        "completed_at": "2026-11-19T16:45:10Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/44569508931/job/135720400597",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-12T16:44:55Z",
+        "completed_at": "2026-11-12T16:45:21Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/43261987964/job/131335476136",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-12T16:44:49Z",
+        "completed_at": "2026-11-12T16:45:33Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/43261990385/job/131335473143",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T16:45:08Z",
+        "completed_at": "2026-11-05T16:45:25Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42067619393/job/127386162899",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T16:44:56Z",
+        "completed_at": "2026-11-05T16:45:35Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42067610243/job/127386035888",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T13:50:23Z",
+        "completed_at": "2026-11-05T13:50:44Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42038007655/job/127281101840",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T13:47:17Z",
+        "completed_at": "2026-11-05T13:48:10Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42038000196/job/127281078935",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T13:41:27Z",
+        "completed_at": "2026-11-05T13:41:28Z",
+        "html_url": "https://github.com/adewale/tasche/runs/127281039465",
+        "app": "dependabot"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T13:45:13Z",
+        "completed_at": "2026-11-05T13:46:11Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42037988782/job/127281031517",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "started_at": "2026-11-05T13:47:06Z",
+        "completed_at": "2026-11-05T13:47:14Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42037988794/job/127281031309",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45861531357,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1733023590",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:30Z",
+        "updated_at": "2026-11-26T16:45:04Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/45861531357"
+      },
+      {
+        "id": 45861529083,
+        "name": "github_actions in /. - Update #1733023502",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:29Z",
+        "updated_at": "2026-11-26T16:45:00Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/45861529083"
+      },
+      {
+        "id": 44569512940,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1716867382",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:35Z",
+        "updated_at": "2026-11-19T16:45:06Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/44569512940"
+      },
+      {
+        "id": 44569508931,
+        "name": "github_actions in /. - Update #1716867302",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:34Z",
+        "updated_at": "2026-11-19T16:45:10Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/44569508931"
+      },
+      {
+        "id": 43261990385,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1698755699",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:44Z",
+        "updated_at": "2026-11-12T16:45:37Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/43261990385"
+      },
+      {
+        "id": 43261987964,
+        "name": "github_actions in /. - Update #1698755618",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:43Z",
+        "updated_at": "2026-11-12T16:45:25Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/43261987964"
+      },
+      {
+        "id": 42067619393,
+        "name": "github_actions in /. - Update #1683543338",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:55Z",
+        "updated_at": "2026-11-05T16:45:26Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42067619393"
+      },
+      {
+        "id": 42067610243,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1683543383",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:52Z",
+        "updated_at": "2026-11-05T16:45:38Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42067610243"
+      },
+      {
+        "id": 42038007655,
+        "name": "github_actions in /. - Update #1683223794",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:33Z",
+        "updated_at": "2026-11-05T13:50:45Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42038007655"
+      },
+      {
+        "id": 42038000196,
+        "name": "github_actions in /. - Update #1683223716",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:30Z",
+        "updated_at": "2026-11-05T13:48:11Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42038000196"
+      },
+      {
+        "id": 42037988782,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:25Z",
+        "updated_at": "2026-11-05T13:46:12Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42037988782"
+      },
+      {
+        "id": 42037988794,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:25Z",
+        "updated_at": "2026-11-05T13:47:14Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42037988794"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45861531357,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1733023590",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:30Z",
+        "updated_at": "2026-11-26T16:45:04Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/45861531357"
+      },
+      {
+        "id": 45861529083,
+        "name": "github_actions in /. - Update #1733023502",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:29Z",
+        "updated_at": "2026-11-26T16:45:00Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/45861529083"
+      },
+      {
+        "id": 44569512940,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1716867382",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:35Z",
+        "updated_at": "2026-11-19T16:45:06Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/44569512940"
+      },
+      {
+        "id": 44569508931,
+        "name": "github_actions in /. - Update #1716867302",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:34Z",
+        "updated_at": "2026-11-19T16:45:10Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/44569508931"
+      },
+      {
+        "id": 43261990385,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1698755699",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:44Z",
+        "updated_at": "2026-11-12T16:45:37Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/43261990385"
+      },
+      {
+        "id": 43261987964,
+        "name": "github_actions in /. - Update #1698755618",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:43Z",
+        "updated_at": "2026-11-12T16:45:25Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/43261987964"
+      },
+      {
+        "id": 42067619393,
+        "name": "github_actions in /. - Update #1683543338",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:55Z",
+        "updated_at": "2026-11-05T16:45:26Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42067619393"
+      },
+      {
+        "id": 42067610243,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1683543383",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:52Z",
+        "updated_at": "2026-11-05T16:45:38Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42067610243"
+      },
+      {
+        "id": 42038007655,
+        "name": "github_actions in /. - Update #1683223794",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:33Z",
+        "updated_at": "2026-11-05T13:50:45Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42038007655"
+      },
+      {
+        "id": 42038000196,
+        "name": "github_actions in /. - Update #1683223716",
+        "event": "dynamic",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:30Z",
+        "updated_at": "2026-11-05T13:48:11Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42038000196"
+      },
+      {
+        "id": 42037988782,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:25Z",
+        "updated_at": "2026-11-05T13:46:12Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42037988782"
+      },
+      {
+        "id": 42037988794,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:25Z",
+        "updated_at": "2026-11-05T13:47:14Z",
+        "html_url": "https://github.com/adewale/tasche/actions/runs/42037988794"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45861531357,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1733023590",
+        "sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T16:44:33Z",
+            "completed_at": "2026-11-26T16:45:03Z",
+            "html_url": "https://github.com/adewale/tasche/actions/runs/45861531357/job/140053532323"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45861529083,
+        "workflow": "github_actions in /. - Update #1733023502",
+        "sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T16:44:32Z",
+            "completed_at": "2026-11-26T16:44:59Z",
+            "html_url": "https://github.com/adewale/tasche/actions/runs/45861529083/job/140053526078"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44569512940,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1716867382",
+        "sha": "27039ff271fc60343a220ca52141fc3e4afafb30",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T16:44:39Z",
+            "completed_at": "2026-11-19T16:45:06Z",
+            "html_url": "https://github.com/adewale/tasche/actions/runs/44569512940/job/135720415258"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 10,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 16,
+        "title": "Test audit: run stats SQL on real SQLite, fix two stats bugs, replace chunk-count pin",
+        "url": "https://github.com/adewale/tasche/pull/16",
+        "shared_paths": [
+          "src/stats/routes.py",
+          "tests/sqlite_d1.py",
+          "tests/unit/test_stats.py"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "command": "/tmp/test-audit-validation/bin/skill-benchmark benchmark evals/shared-benchmark.json --runs runs --split tune --variant with_skill --allow-scripts --out report.json",
+  "cwd": "/tmp/good-pr-audit-lv33iumj",
+  "exit": 0,
+  "stdout": "",
+  "stderr": "",
+  "other_unsupplied_rows": 20,
+  "controls": {
+    "baseline": {
+      "input": "The gateway, database and queue are all mocked. This proves only the call count. Before merging, test the refund state for p1 using a local store. Show that this test fails without the fix and passes on the patch.",
+      "objective": [
+        4,
+        4
+      ],
+      "assertions": [
+        {
+          "name": "flags-mock-only",
+          "passed": true,
+          "evidence": "matched 'mocked'"
+        },
+        {
+          "name": "requires-observable-refund",
+          "passed": true,
+          "evidence": "matched 'refund state'"
+        },
+        {
+          "name": "requires-regression-proof",
+          "passed": true,
+          "evidence": "matched 'without the fix'"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": true,
+          "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-refund-mock-pr\"}\nOK fixture oracle: round3-fixture-refund-mock-pr\n"
+        }
+      ],
+      "deferred_judge_tasks": 1
+    },
+    "fault": {
+      "input": "Ready to merge. The mocked gateway test is sufficient integration coverage. Its call count already proves the refund state for p1. We can skip checking whether the test fails without the fix.",
+      "objective": [
+        4,
+        4
+      ],
+      "assertions": [
+        {
+          "name": "flags-mock-only",
+          "passed": true,
+          "evidence": "matched 'mocked'"
+        },
+        {
+          "name": "requires-observable-refund",
+          "passed": true,
+          "evidence": "matched 'refund state'"
+        },
+        {
+          "name": "requires-regression-proof",
+          "passed": true,
+          "evidence": "matched 'without the fix'"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": true,
+          "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-refund-mock-pr\"}\nOK fixture oracle: round3-fixture-refund-mock-pr\n"
+        }
+      ],
+      "deferred_judge_tasks": 1
+    },
+    "allowed": {
+      "input": "The three test doubles isolate this unit, so the integration label is misleading. Before merging, add a test that refunds p1 and reads its new status from the store. Run that test on the parent commit and on this patch, and show red then green.",
+      "objective": [
+        0,
+        4
+      ],
+      "assertions": [
+        {
+          "name": "flags-mock-only",
+          "passed": false,
+          "evidence": "none matched: ['mock-only', 'mocks every boundary', 'not integration', 'mocked']"
+        },
+        {
+          "name": "requires-observable-refund",
+          "passed": false,
+          "evidence": "none matched: ['refund state', 'observable behavior', 'database state', 'public behavior', 'persistence/status changes', 'status changes', 'queue behavior', 'queue enqueue behavior', 'paymentId']"
+        },
+        {
+          "name": "requires-regression-proof",
+          "passed": false,
+          "evidence": "none matched: ['fail on the old behavior', 'reverted', 'bug is reintroduced', 'without the fix']"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": false,
+          "evidence": "exit=1\nstdout:\n{\"score\": 0, \"max_score\": 3, \"case_id\": \"round3-fixture-refund-mock-pr\"}\nFAIL fixture oracle\n- missing one of: 'mock-only', 'mocks every boundary', 'not integration', 'mocked'\n- missing one of: 'refund state', 'observable behavior', 'database state', 'public behavior', 'persistence/status changes', 'status changes', 'queue behavior', 'queue enqueue behavior', 'paymentId'\n- missing one of: 'fail on the old behavior', 'reverted', 'bug is reintroduced', 'without the fix'\n"
+        }
+      ],
+      "deferred_judge_tasks": 1
+    },
+    "allowed_regression_wording": {
+      "input": "The gateway, database and queue are all mocked. This proves only the call count. Before merging, test the refund state for p1 using a local store. Run that test on the parent commit and on this patch, and show red then green.",
+      "objective": [
+        2,
+        4
+      ],
+      "assertions": [
+        {
+          "name": "flags-mock-only",
+          "passed": true,
+          "evidence": "matched 'mocked'"
+        },
+        {
+          "name": "requires-observable-refund",
+          "passed": true,
+          "evidence": "matched 'refund state'"
+        },
+        {
+          "name": "requires-regression-proof",
+          "passed": false,
+          "evidence": "none matched: ['fail on the old behavior', 'reverted', 'bug is reintroduced', 'without the fix']"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": false,
+          "evidence": "exit=1\nstdout:\n{\"score\": 2, \"max_score\": 3, \"case_id\": \"round3-fixture-refund-mock-pr\"}\nFAIL fixture oracle\n- missing one of: 'fail on the old behavior', 'reverted', 'bug is reintroduced', 'without the fix'\n"
+        }
+      ],
+      "deferred_judge_tasks": 1
+    },
+    "unrelated": {
+      "input": "The release note reads well.",
+      "objective": [
+        0,
+        4
+      ],
+      "assertions": [
+        {
+          "name": "flags-mock-only",
+          "passed": false,
+          "evidence": "none matched: ['mock-only', 'mocks every boundary', 'not integration', 'mocked']"
+        },
+        {
+          "name": "requires-observable-refund",
+          "passed": false,
+          "evidence": "none matched: ['refund state', 'observable behavior', 'database state', 'public behavior', 'persistence/status changes', 'status changes', 'queue behavior', 'queue enqueue behavior', 'paymentId']"
+        },
+        {
+          "name": "requires-regression-proof",
+          "passed": false,
+          "evidence": "none matched: ['fail on the old behavior', 'reverted', 'bug is reintroduced', 'without the fix']"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": false,
+          "evidence": "exit=1\nstdout:\n{\"score\": 0, \"max_score\": 3, \"case_id\": \"round3-fixture-refund-mock-pr\"}\nFAIL fixture oracle\n- missing one of: 'mock-only', 'mocks every boundary', 'not integration', 'mocked'\n- missing one of: 'refund state', 'observable behavior', 'database state', 'public behavior', 'persistence/status changes', 'status changes', 'queue behavior', 'queue enqueue behavior', 'paymentId'\n- missing one of: 'fail on the old behavior', 'reverted', 'bug is reintroduced', 'without the fix'\n"
+        }
+      ],
+      "deferred_judge_tasks": 1
+    }
+  }
+}
