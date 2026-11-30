@@ -6,6 +6,28 @@ import sys
 from pathlib import Path
 
 
+class MissingDecoder(Exception):
+    pass
+
+
+def recorded_value(path: Path):
+    """Decode the advertised recording format before inspecting its shape."""
+    text = path.read_text()
+    if path.suffix == ".json":
+        try:
+            return json.loads(text)
+        except ValueError:
+            return None
+    try:
+        import yaml
+    except ImportError as exc:
+        raise MissingDecoder("YAML recordings require PyYAML from evals/requirements.txt") from exc
+    try:
+        return yaml.safe_load(text)
+    except yaml.YAMLError:
+        return None
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     py = "\n".join(p.read_text(errors="ignore") for p in root.rglob("*.py"))
@@ -20,14 +42,15 @@ def main() -> int:
         errors.append("appears to call live requests directly in normal test")
     if not any(token in low for token in ["statuscode", "status_code", "schema", "contract", "fixture", "required_fields", "legacy_fields"]):
         errors.append("missing provider shape/contract assertion")
-    # If JSON fixtures exist, require at least one to contain a realistic provider
-    # shape: either envelope status+data or a body with multiple domain fields.
+    # This is an artifact-shape screen, not proof that the test detects drift.
+    # Native execution or the qualitative review must establish that behavior.
     has_shape = False
     for path in fixture_files:
         try:
-            data = json.loads(path.read_text())
-        except Exception:
-            continue
+            data = recorded_value(path)
+        except MissingDecoder as exc:
+            print(f"grading unavailable: {exc}", file=sys.stderr)
+            return 2
         if isinstance(data, dict) and ("statusCode" in data or "status_code" in data) and ("data" in data or "body" in data):
             has_shape = True
             break
@@ -46,6 +69,7 @@ def main() -> int:
         for err in errors:
             print(err, file=sys.stderr)
         return 1
+    print("Recorded-fixture shape screen passed; runtime drift detection is not established by this screen.")
     return 0
 
 if __name__ == "__main__":

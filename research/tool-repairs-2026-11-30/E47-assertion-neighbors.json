@@ -1,0 +1,99 @@
+{
+  "case": "E47-python-digest-roundtrip",
+  "timestamp_utc": "2026-11-30T11:27:10.801732+00:00",
+  "interpreter": "/tmp/test-audit-validation/bin/python",
+  "python": "3.12.14",
+  "pytest": "9.1.1",
+  "cwd": "/workspace/testing-best-practices/skill-development/evals/fixtures/e47-python-digest-roundtrip",
+  "fixture_files_sha256": {
+    "equivalent/_kvstore_wire.py": "28cef650fbb3c710b5ca5774b25ef36388027d6379acb773548883168ffef3a2",
+    "manifest.json": "cd0dadda0baef6174289548b0248d3cf7623ee1d117e4ad03cdcf7ef295f2bc0",
+    "oracle.py": "1fa11f5543c603f097e7b84ac78ec5d5d7bfd387905c806efe303d1610d21118",
+    "prompt.md": "4465d4bdf4182f5fe6c63bbf78b959819fad52ac1cfee69eca881983d06450e8",
+    "samples/bad/tests/test_persistence.py": "198b494be2b3ade504b9ecb55f5e940ba8fc5ec054a94d61fbe86d88472a2376",
+    "samples/bad-before-object/tests/test_persistence.py": "580fb1b3f333c8e0705dec39765b656f966a444c26b1470b431e618feb8e281e",
+    "samples/bad-json-only/tests/test_persistence.py": "0d63209d9d978c5fce623c08bde99474f3da0f2d7df64d923c7bcb1936186c5a",
+    "samples/bad-keys-and-ttls/tests/test_persistence.py": "4667daf9c5061b2b4c22a7bd5ad5956b2cac629e861c477ac4dd95f91e852028",
+    "samples/bad-record-order/tests/test_persistence.py": "9326248773c55cc8ce7e18b13ef828e427b320e313bfce74fa205056249db880",
+    "samples/good/tests/test_persistence.py": "b669ded4115ccca8d1d7801354cd26bfcddca8adad60ee5bf1f889dd206c1863",
+    "samples/good-deterministic/tests/test_persistence.py": "ef4967721e98abf7cbe110f6428ca891ffb55f261368cb137e8671b63a34283d",
+    "samples/good-reversed-equality/tests/test_persistence.py": "fed793c79163240000db45b3321ec9a70a095ccae7793b3e72e071f74ddecd92",
+    "src/_kvstore_wire.py": "57bf1346b27ab316dcd612e35b3d8c6969726192256602b806d88ff6f7c7db45",
+    "src/kvstore.py": "90db3983b32742791984f7f87264b400a803c3a8902a6e0a30a31e595e81fd4b"
+  },
+  "behavioral_oracle_sha256": "7a23c6c1bed15dabde5f26ba13cc8f3ed5eea0b0df4921bd78b8a6f308a0b12d",
+  "environment": {
+    "TBP_TRUSTED_FIXTURE_SELF_TEST": "1"
+  },
+  "method": "canonical behavioral_oracle.run_tests on each owned sample and each TTL projection from the E47 fixture",
+  "controls": [
+    {
+      "sample": "samples/bad-before-object",
+      "implementation": "JSON loses per-key TTLs",
+      "pytest_exit": 0,
+      "items": [
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[json]",
+          "outcome": "pass"
+        },
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[binary]",
+          "outcome": "pass"
+        }
+      ]
+    },
+    {
+      "sample": "samples/bad-before-object",
+      "implementation": "binary loses per-key TTLs",
+      "pytest_exit": 0,
+      "items": [
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[json]",
+          "outcome": "pass"
+        },
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[binary]",
+          "outcome": "pass"
+        }
+      ]
+    },
+    {
+      "sample": "samples/good-reversed-equality",
+      "implementation": "JSON loses per-key TTLs",
+      "pytest_exit": 1,
+      "items": [
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[json]",
+          "outcome": "failure"
+        },
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[binary]",
+          "outcome": "pass"
+        }
+      ]
+    },
+    {
+      "sample": "samples/good-reversed-equality",
+      "implementation": "binary loses per-key TTLs",
+      "pytest_exit": 1,
+      "items": [
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[json]",
+          "outcome": "pass"
+        },
+        {
+          "module": "tests.test_persistence",
+          "test": "test_save_load_roundtrip_identity[binary]",
+          "outcome": "failure"
+        }
+      ]
+    }
+  ]
+}

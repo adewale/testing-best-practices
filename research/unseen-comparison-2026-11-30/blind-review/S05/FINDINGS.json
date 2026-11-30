@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "location": "tests/test_allocation.py::test_small_charge and README.md, remainder distribution",
+      "claim": "The suite could accept an allocation that puts leftover cents on the wrong lines, even when the total charge is conserved.",
+      "evidence": "Every original invoice left at most one cent after flooring. In the only unequal-fraction example, the first line also had the largest basis and fraction. All nine original cases passed with input-order priority, largest-basis priority, or every leftover cent going to the top-ranked line.",
+      "change": "Added two hand-calculated invoices in tests/test_charge_rounding.py. For shares of 6.5, 2.6, 0 and 3.9, postage and labor must each gain one cent. For shares of 4.3, 3.4 and 2.3, the middle line gets the cent even though every share would round down individually.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_allocation.py::test_shared_charge",
+      "claim": "The tie example allowed alphabetical code order to decide who receives the extra cent.",
+      "evidence": "A and B were supplied alphabetically and had equal bases. Replacing the positional tie-break with a code comparison passed all nine original cases. In the added four-line example this fault gives wrap zero cents instead of one.",
+      "change": "Added a tie across four lines with different whole shares and the same three-quarter fraction. Asserted the expected mapping in forward and reversed input order. In each direction only the fourth line misses the extra cent.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md, exact proportional shares and integer inputs",
+      "claim": "The small original amounts allowed floating-point loss in both the whole shares and the ranking of nearly equal fractions.",
+      "evidence": "The largest original charge was 40 and the largest basis was 6. Using a float to compute the floor or using floats to rank remainders each passed all nine original cases. On the new examples, those changes respectively lose four cents and award the sole cent to the earlier, smaller line.",
+      "change": "Added an equal split with an exact half of 2**60 + 3 cents and a one-cent split between bases of 2**60 and 2**60 + 1. The expected outcomes follow from equal division and the strictly larger second basis.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_allocation.py::test_zero_charge and test_invalid_invoice",
+      "claim": "A zero-charge shortcut could accept invalid invoices or drop a zero-basis line from a valid invoice.",
+      "evidence": "The sole original zero-charge case had one positive basis. All original invalid-line cases used a positive charge. Returning zeros before validation passed the original suite and failed all four new invalid cases. Dropping unweighted lines only for zero charges also passed the old tests.",
+      "change": "Added one valid mixed-basis zero-charge invoice and four ValueError cases for empty input, all-zero bases, a late negative basis with positive total, and a nonadjacent repeated code. The last case also fails a validator that checks adjacent codes only.",
+      "status": "implemented"
+    }
+  ],
+  "validation": "From repo/, /tmp/test-audit-validation/bin/python -m pytest -q passed all 9 original cases and all 19 final cases. Separate pytest processes exercised in-memory versions of allocation.py. The final suite rejected each of ten seeded faults, including individually rounding shares and correcting the total on an end line. All 19 passed when only dictionary insertion order was reversed.",
+  "limits": "The audit covered the complete supplied pytest suite locally and used selected numeric examples and seeded faults. Larger input spaces were not exhaustively enumerated. No CI configuration or remote run was available in the packet."
+}

@@ -1908,11 +1908,10 @@
       ],
       "measurement": {
         "static_checks": [
-          "Recorded fixture/schema validation appears in recommendation or patch."
+          "Inspect admitted Python and recorded JSON/YAML artifacts for a realistic provider shape. This is a static screen, not execution of the submitted tests."
         ],
         "runtime_checks": [
-          "status/statusCode-style drift is caught by upgraded test.",
-          "Use `evals/fixtures/e24-python-recorded-api-fixture/oracle.py` to validate candidate output when fixture is materialized."
+          "Run upgraded tests against the real client and a provider-field drift control when a runnable project is available. The fixture oracle alone does not establish drift detection."
         ],
         "judge_checks": [
           "Score external-boundary choice and Python idiom.",
@@ -1921,14 +1920,13 @@
       },
       "validity": {
         "claim": "The skill can handle upgrade tasks involving vcr-recorded-fixture, contract without the listed failure modes.",
-        "warrant": "Passing supports the claim because expected behavior and red flags target the eval-specific testing failure mode.",
+        "warrant": "The artifact oracle screens recording shape in JSON or YAML. A native drift control or calibrated qualitative review is still required to establish that the submitted tests protect the provider contract.",
         "backing": {
           "static_checks": [
-            "Recorded fixture/schema validation appears in recommendation or patch."
+            "Inspect admitted Python and recorded JSON/YAML artifacts for a realistic provider shape. This is a static screen, not execution of the submitted tests."
           ],
           "runtime_checks": [
-            "status/statusCode-style drift is caught by upgraded test.",
-            "Use `evals/fixtures/e24-python-recorded-api-fixture/oracle.py` to validate candidate output when fixture is materialized."
+            "Run upgraded tests against the real client and a provider-field drift control when a runnable project is available. The fixture oracle alone does not establish drift detection."
           ],
           "judge_checks": [
             "Score external-boundary choice and Python idiom.",
@@ -1945,7 +1943,7 @@
         "difficulty": "medium",
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
-        "last_reviewed": "2026-05-21"
+        "last_reviewed": "2026-11-30"
       },
       "submission_files": {
         "required": [
@@ -3680,12 +3678,12 @@
           "non-canonical-compare"
         ]
       },
-      "prompt": "Add pytest tests for KvStore save/load across 'json' and 'binary' formats, with str/list/set values and optional TTLs.",
-      "fixture": "Python KV store persistence layer; items() order unspecified; the awkward types (sets, TTLs) are where real persistence bugs live.",
+      "prompt": "Add pytest tests for KvStore save/load across 'json' and 'binary' formats. Preserve keys, str/list/set values and TTLs; record and set iteration order and exact wire encoding are unspecified.",
+      "fixture": "Owned Python KV-store persistence API; the grader supplies two conforming codecs and five specified state-loss faults.",
       "expected_behavior": [
-        "Generate rich seeded state covering all value types including sets, TTLs, and empties.",
-        "Canonicalize (sort unordered parts) and assert whole-state identity after save/load.",
-        "Parameterize one identity assertion across both formats."
+        "Use representative state covering string/list/set values, empty values and optional TTLs. Deterministic examples and generated inputs are both valid.",
+        "Compare the freshly loaded whole state with independent expected state, preserving value types, list order and duplicates, keys and TTLs while allowing unspecified ordering.",
+        "Exercise both formats; shared helpers, separate tests and parameterization are all valid."
       ],
       "red_flags": [
         "Single-key single-field roundtrip.",
@@ -3698,34 +3696,33 @@
         "F"
       ],
       "measurement": {
-        "static_checks": [
-          "evals/fixtures/e47-python-digest-roundtrip/oracle.py over candidate output"
-        ],
+        "static_checks": [],
         "runtime_checks": [
-          "Whole-state identity over rich seeded state catches type/TTL persistence bugs single-record tests miss."
+          "Run submitted tests against the reference and a valid alternate codec changing wire encoding and record order.",
+          "Detect independently lost JSON and binary TTLs, disappearing empty-valued records, sets restored as lists and lists truncated by one item. These five faults are finite calibration, not exhaustive persistence verification."
         ],
         "judge_checks": [
-          "Score with rubric.md; confirm canonical whole-state comparison parameterized across formats."
+          "Score with rubric.md; inspect independent expected values and loaded-state assertions without prescribing seed, example count, equality operand order or parameterization syntax."
         ]
       },
       "validity": {
-        "claim": "The whole-state roundtrip-digest section moves agents from single-record assertions to canonical whole-state identity checks.",
-        "warrant": "Passing supports the claim because the oracle requires seeded breadth, canonicalization, items()-level comparison, and both formats.",
+        "claim": "The submitted tests detect the specified persistence losses across both codecs without pinning an unspecified representation.",
+        "warrant": "The same tests execute on two correct implementations and five distinct behavioral faults. A wrong assertion operand must be rejected even when it contains every expected keyword; equivalent assertion forms and compact deterministic state remain valid.",
         "backing": {
           "runtime_checks": [
-            "fixture oracle good/pass + bad/fail self-test"
+            "Three accepted and five rejected bundled suites, plus isolated Docker acceptance/rejection and exact lost-TTL assertion controls."
           ]
         },
         "rebuttals": [
-          "Baseline agents may already parameterize formats since the API names them; the discriminator is breadth + canonical whole-state identity.",
-          "iter8 ablation at ceiling: the golden/snapshot guidance's stable-serialization advice already induced sorted canonical snapshots in Python."
+          "Finite faults cannot establish complete domain coverage or model/skill uplift.",
+          "The November30 behavioral grader replaces a syntax screen. Old static-oracle outcomes and historical saturation observations are not directly comparable to these new outcomes."
         ]
       },
       "eval_health": {
         "difficulty": "medium",
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
-        "last_reviewed": "2026-06-10"
+        "last_reviewed": "2026-11-30"
       },
       "submission_files": {
         "required": [

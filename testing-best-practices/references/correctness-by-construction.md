@@ -69,6 +69,12 @@ it. A type, smart constructor, sealed enum or schema constraint can own a
 shared invariant. Before consolidating a check or test, establish which
 trusted construction paths use that owner and which failures its tests catch.
 
+When several outputs describe the same result, construct them from one owned
+calculation: a chart and its totals, MIDI notes and their channel assignments,
+or an experiment's selected repeat and its summaries. Keep test expectations
+independent. Reading the expected pitch from the production drum map, or
+reselecting the expected repeat with the same reducer, can repeat the fault.
+
 ## Independent failure boundaries
 
 Defense-in-depth can preserve one promise across independent failures. An
@@ -312,7 +318,7 @@ independent failures and any distinct observable behavior. [Test audit](test-aud
 
 | Skill rule | How correctness-by-construction sharpens it |
 |---|---|
-| Real objects > fakes > stubs > mocks | Mocks duplicate a contract; precise types eliminate the duplicate |
+| Real objects > fakes > stubs > mocks | An owned typed boundary reduces internal protocol copies; external behavior still needs independent contract proof |
 | PBT "valid-or-absent" pattern | This *is* parse-don't-validate as a test invariant (test type A) |
 | Test data builders express intent | Best builders make illegal test data unconstructible (test type B applied to fixtures) |
 | No unconditional skips | Exercise the claimed unreachable branch through supported construction and mutation paths |

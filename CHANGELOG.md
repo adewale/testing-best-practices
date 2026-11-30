@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Corrected (fresh portfolio review, skill 0.3.6)
+- E47 executes submitted persistence tests against two valid codecs and five finite state-loss faults. Accept deterministic examples and equivalent assertions; reject comparing the original object instead of the reloaded state. Remove seed, sample-count and assertion-syntax requirements.
+- E24 decodes advertised JSON/YAML recordings before checking their semantic shape, declares its YAML dependency and preserves unavailable-decoder status. Its static screen explicitly does not establish runtime provider-drift detection.
+- Replace the demand for a permanent check for every lesson with repair at the existing owner and native test. Keep independently derived expectations when production summaries share one calculation; preserve exact numeric evidence through tool transport.
+- Reduce the entry from 27 KB to 8.4 KB by routing to a reference containing the unchanged detailed principles and mode workflows. Audit modes start with the bounded audit path; package size is not claimed as model-performance evidence.
+
+### Validation (frozen unseen comparison, 2026-11-30)
+- Nine single-attempt Astra 6.2 Max audits compared 0.3.5, OpenClaw and no guidance on three newly authored, withheld cases. Each arm repaired 6/6 target gaps, retained 6/6 sampled protections and passed 9/9 conforming executions. No repair advantage was observed.
+- The frozen four-issue cap credited ours 5/6 target findings, OpenClaw 5–6/6 and no guidance 6/6. Both blind reviewers found zero false positives among 12 scored claims per arm. All arms explicitly described 6/6 targets outside the cap. Preserve the counting disagreement and uncapped sensitivity result separately.
+- Instrumented command totals were 238, 179 and 114 respectively; inference tokens and monetary costs were unavailable. This small saturated comparison evaluated 0.3.5, not the subsequent 0.3.6 grader repairs.
+
 ### Corrected (PR41 design review, skill 0.3.5)
 - Make state audits conditional on a selected state-related defect or an explicit request. Move the experimental hand-written state-map checker out of the installed skill and aggregate guard coverage across complementary recorded traces.
 - Add bounded mutable-alias, lost-update and stale-completion behavioral fixtures. These calibrate the instrument; no new model-quality comparison or skill-ranking result is claimed.

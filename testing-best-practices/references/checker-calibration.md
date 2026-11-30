@@ -34,11 +34,17 @@ behavior. Use [the audit workflow](test-audit.md) for its owner and fixtures too
 - Also accept allowed forms: paraphrases, identifier-only changes, supported
   encodings, legitimate ordering differences and properly labelled unavailable
   observations. Do not make stronger-looking checks into implementation locks.
+  Decode each supported artifact format into its semantic value before applying
+  the same criterion. A YAML recording is not malformed JSON.
 - For executable tests, require proof of the effect the task promises. Importing
   SQLite or checking mock parameters does not prove the query ran correctly.
   Execute untrusted candidates only in an appropriate isolated harness; static
   inspection must state its limits. For prose a deterministic checker cannot
   reliably interpret, narrow its objective claim and use calibrated review.
+  A roundtrip test can contain every expected keyword yet compare the original
+  object instead of the reloaded object. Apply a fault to the persisted result
+  and require the submitted assertion to detect it; do not prescribe its syntax
+  or a random-data quota.
 
 ## Preserve failures and missing evidence
 
@@ -48,6 +54,9 @@ not a transcript-backed final score. Keep diagnostics and uniquely identify each
 run so another trial cannot overwrite its receipt. Give the judge a dedicated
 file for one structured grade. Diagnostic logs can contain examples of other
 grades or a rationale after the final result.
+Preserve exact numeric evidence across tool boundaries. Retain native JSON as
+text or use decimal strings when a JavaScript number would round a large integer;
+an on-disk exact result and a rounded display are different observations.
 Record artifact delivery separately from process or agent completion. Keep
 interrupted work and incremental command/result receipts with their actual
 budget and availability; do not regenerate missing observations.

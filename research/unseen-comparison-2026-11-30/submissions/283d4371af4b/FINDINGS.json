@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "location": "tests/test_pressnote.py::test_reader_handles_a_desk_note and test_malformed_notes",
+      "claim": "The original field examples let a reader split at the last colon or trim trailing spaces, silently changing the name or value.",
+      "evidence": "Every original field contained exactly one colon, and every original value ended in a non-space character or was empty. Versions that split at the last colon or discarded trailing spaces each passed all eight original cases. Each failed the revised desk-note assertion.",
+      "change": "Extended the CRLF desk note with the value ' 14:30 Café proof  ' before a continuation and asserted the full resulting pair. Added a space-only physical line after a valid field to distinguish a missing separator from an empty line.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_pressnote.py::test_continuations_follow_the_latest_field_across_empty_lines and test_malformed_notes",
+      "claim": "The original continuation exercised only the first field, and both occurrences of the repeated name were adjacent. Misattached text, stripped tabs, and reordered entries could therefore pass.",
+      "evidence": "Four independent versions passed all eight original cases. They appended to the first field, stripped all leading tabs, interpreted a tabbed line containing a colon as a field, or grouped all occurrences of each name together. Each failed on the revised result. The original orphan text also lacked a colon, so ordinary field validation could reject it for a different reason.",
+      "change": "Added one LF note with Run, Ink, then Run. Its last field has multiple continuations, including a second tab, a colon, trailing spaces, and a tab-only continuation after an empty physical line. The expected tuple identifies the receiving field and preserves every character. The orphan input now contains a colon so treating it as a field would succeed.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_pressnote.py::test_signature_only and test_malformed_notes",
+      "claim": "The original cases allowed permissive signature matching and a reader that required a final line ending on a signature-only note.",
+      "evidence": "The original invalid signatures were empty input and version 2. The only signature-only success ended in LF. Prefix matching, trimming the header before comparison, and requiring a newline after a lone signature each passed all eight original cases and failed their revised examples.",
+      "change": "Tested the signature-only note with and without LF. Added first-line cases for version 10, different case, leading and trailing spaces, and a blank line before the signature. Each malformed case expects ValueError.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_pressnote.py::test_producer_prefix",
+      "claim": "Content equality alone allowed the producer prefix to be mutable despite the documented bytes export.",
+      "evidence": "A bytearray holding the same octets compares equal to the expected bytes literal. Substituting that export passed all eight original cases and failed the revised producer test.",
+      "change": "Retained the independent literal check for the prefix, including its final LF, and added an isinstance check for bytes.",
+      "status": "implemented"
+    }
+  ],
+  "validation": "Using python -m pytest -q, the supplied suite passed 8 cases in 0.01 s and the final suite passed 16 in 0.02 s. Ten independent in-memory changes each passed the original suite and failed the final suite at the affected public behavior. An equivalent parser using a renamed private constant and different line and field splitting passed all 16 final cases. The test file grew from 35 to 68 lines. All implementation variants existed only in memory.",
+  "limits": "Validation used the local Python 3.12.14 runtime, the supplied pytest, and ten selected regressions. The examples cover decoded LF/CRLF notes and the published producer prefix. Other input types, additional line-ending conventions, and exception wording fall outside the documented contract."
+}
