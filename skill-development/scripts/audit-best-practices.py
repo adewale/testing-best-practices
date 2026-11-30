@@ -69,16 +69,16 @@ def main() -> int:
     ignore_ok = all(token in ignore for token in ["__pycache__/", "*.pyc", "skill-development/eval-runs/"])
     check("generated-artifact ignore rules", ignore_ok, ".gitignore covers caches and eval-runs", 5, rows)
 
-    # Every new technique section must ship with a registered hidden adversarial
-    # probe that guards against over-application. This makes "each section needs
-    # an over-application guard" infrastructure rather than convention.
+    # Preserve the selected historical over-application calibrations and their
+    # actual guidance owners. This finite ledger does not require a new checker
+    # for every lesson, paragraph or reference.
     section_probes = {
         ("references/differential-testing.md", "build a trivial shadow model"): "E41-hidden-trivial-fn-no-shadow-model",
         ("references/differential-testing.md", "Approximate, probabilistic"): "E40-hidden-exact-output-no-threshold",
         ("references/deterministic-time.md", "guardrails are non-negotiable"): "E46-hidden-testability-no-bypass",
         ("references/golden-file-testing.md", "Whole-state roundtrip digests"): "E49-hidden-digest-canonicalization",
         ("references/antipatterns.md", "Asserting through fault-masking code"): "E54-hidden-spec-clamp-not-masking",
-        ("SKILL.md", "Reserve whole-state comparison for tests where breadth is the contract"): "E58-hidden-narrow-not-roundtrip",
+        ("references/working-principles.md", "Reserve whole-state comparison for tests where breadth is the contract"): "E58-hidden-narrow-not-roundtrip",
         ("references/antipatterns.md", "Logic in tests / over-DRY test code"): "E63-hidden-damp-keeps-builders",
         ("references/mutation-testing.md", "no baseline, no schedule"): "E68-hidden-mutation-valid-recurring-lane",
         ("references/combinatorial-testing.md", "Known regressions are mandatory"): "E69-hidden-combinatorial-known-high-order-regression",
@@ -97,7 +97,7 @@ def main() -> int:
         )
         if not ok_one:
             unguarded.append(f"{rel}:{marker!r}->{probe_id}")
-    check("new-section adversarial-probe coverage", not unguarded, f"unguarded sections: {unguarded[:5]}", 10, rows)
+    check("registered adversarial calibration links", not unguarded, f"unresolved calibration links: {unguarded[:5]}", 10, rows)
 
     total = sum(r["weight"] for r in rows)
     score = sum(r["score"] for r in rows)

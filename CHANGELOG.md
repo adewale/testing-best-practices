@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - E24 decodes advertised JSON/YAML recordings before checking their semantic shape, declares its YAML dependency and preserves unavailable-decoder status. Its static screen explicitly does not establish runtime provider-drift detection.
 - Replace the demand for a permanent check for every lesson with repair at the existing owner and native test. Keep independently derived expectations when production summaries share one calculation; preserve exact numeric evidence through tool transport.
 - Reduce the entry from 27 KB to 8.4 KB by routing to a reference containing the unchanged detailed principles and mode workflows. Audit modes start with the bounded audit path; package size is not claimed as model-performance evidence.
+- Materialize the live benchmark's router and whole-reference ablations using the released harness. Preserve nine retired entry-section conditions as historical experiments: the released harness cannot edit subsections inside references. Update E58's calibration owner and verify that the new reference-removal condition leaves the router and all other files unchanged. These are changed experimental conditions, not directly comparable model results.
 
 ### Validation (frozen unseen comparison, 2026-11-30)
 - Nine single-attempt Astra 6.2 Max audits compared 0.3.5, OpenClaw and no guidance on three newly authored, withheld cases. Each arm repaired 6/6 target gaps, retained 6/6 sampled protections and passed 9/9 conforming executions. No repair advantage was observed.

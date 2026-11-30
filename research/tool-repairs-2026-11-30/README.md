@@ -62,9 +62,35 @@ derived. Exact large integers must survive tool transport; the frozen study
 retains the original rounded reviewer intermediates and a separately hashed,
 lossless clarification.
 
-The [full local gate](full-gate.log) completed with exit 0, including 59 fixture
+The initial [full local gate](full-gate.log) completed with exit 0, including 59 fixture
 oracles, runner/behavioral controls, registry checks, receipt verification,
 package boundaries and mini-repositories. [Command receipt](full-gate-receipt.json)
-The documentation/static/package checks were rerun after the routing move.
+It ran before the routing move. The documentation/static/package checks were
+rerun afterwards, but did not cover the ablation preparation affected by that
+move. Hosted CI at `71b6b89` correctly rejected nine stale ablation targets.
+The failed hosted run is retained separately; its failure is not a grader pass.
 The static 100-point rubric in that log is a presence/consistency screen, not
 evidence of model uplift or superiority over OpenClaw.
+
+## Correcting experiment ownership after the move
+
+Released harness 0.6.0 can remove a whole reference, but its section/list-item
+content edits apply only to the entry file. The nine old conditions cannot be
+materialized against subsections of the moved reference. Their historical
+[definitions and source revisions](retired-section-ablations.json) remain intact;
+they are retired from current enrollment rather than relabelled as completed
+or replaced by instruction-only removal.
+
+The live manifest now declares two actual conditions: remove the routing matrix,
+or remove the detailed-principles reference while retaining the identical router
+and every other file. The existing preparation test exercises three case pairs
+and checks that exact scope. The reference ablation estimates a resource's
+contribution, not a particular rule's causal effect. No model attempts have run
+on it; these new conditions are not directly comparable with the historical nine.
+Fine-grained content targets inside references remain an upstream capability
+follow-up. The finite E58 calibration link also follows its actual new owner.
+
+The corrected [full local gate](final-full-gate.log) completed with exit 0 after
+these changes, including all 59 fixture oracles and native task preparation.
+[Final command and source receipt](final-full-gate-receipt.json) ·
+[Prepared case pairs](routing-prepare/tasks.jsonl)
