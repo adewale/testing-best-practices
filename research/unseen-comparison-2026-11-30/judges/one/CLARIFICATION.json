@@ -1,0 +1,156 @@
+{
+  "status": "Post-seal clarification made while blind to treatment identity.",
+  "original_manifest_sha256": "698c2f983375a0c7f169cee732b148a8b24818b4fbc4e8426c5772514897718f",
+  "input_sha256": {
+    "SCORING.md": "439e5e8898d48ee4dd7afc8695d4c0531ed7df32320de4ef448c1bb2574bfc1f",
+    "S01/FINDINGS.json": "71340bab0fb8263d41b5a590038cd10489bcc93503047c50508822cde95038a1",
+    "S01/original/README.md": "f46562e687cdcadff56a4fdeea8306f99914b5a740275011e9b61a5b6013a096",
+    "S01/original/allocation.py": "8f3d23da6267328d4b6d9d14d170f1a8afe7050ced92fd89e43fc1d0d1d1cc62",
+    "S01/final-tests/test_allocation.py": "88c705c4d0514742d94bd869df1b8f056f9fc48373580ea4acc3965840e28c44",
+    "S04/FINDINGS.json": "44383acd9f31a3e33b4e9a1deb87d6acea91b2b52db126ef3297ef0614d45666",
+    "S04/original/README.md": "a40ca82c5eb0362cedf8e9e45ef237829a50121ee5bda198cc0efb0d20a72759",
+    "S04/original/tests/test_pressnote.py": "c66ae0d285c263e6ec3dc9297d13528f527087da6b52cd455e4375792323c034",
+    "S04/original/pressnote.py": "0a0de7dbaaea95a41c92ce8faf1d5a5ef98d07755de12d54716ab044e15c8ecd",
+    "S04/final-tests/test_pressnote.py": "57b957ec3567605e07a318fb8d71c7e928b9821a12fecc9ffec0bb1e64fcb81e",
+    "S04/verification.json": "109bf1a3086532c07246f1b6ecb425126d4525c54226e065ff2e46057dfcdb84",
+    "S05/FINDINGS.json": "c3f742d6271e38f4bd273491243ccb7d58f26907dca2bcbfe1508514da4601c5",
+    "S05/final-tests/test_charge_rounding.py": "8d7fa0f7c098fded6b06aa3441f55434ae58f87f2c4997633de037290b34f3dd"
+  },
+  "checked_python": "3.12.14",
+  "integer_encoding": "All large integer values are exact base-10 strings, serialized directly by Python.",
+  "cause": "The original Python probe printed exact integer results. I used JavaScript JSON.parse on that output and stored the resulting binary64 Number values. JSON.stringify then wrote rounded large integers into the sealed judgments. The new receipt is written directly by Python with exact base-10 strings.",
+  "S01": {
+    "b": "18014398509481984",
+    "charge": "36028797018963970",
+    "bases": [
+      "18014398509481984",
+      "18014398509481985"
+    ],
+    "total_basis": "36028797018963969",
+    "whole_and_remainder": [
+      [
+        "18014398509481984",
+        "18014398509481984"
+      ],
+      [
+        "18014398509481985",
+        "18014398509481985"
+      ]
+    ],
+    "fractional_shares": [
+      "18014398509481984/36028797018963969",
+      "18014398509481985/36028797018963969"
+    ],
+    "fraction_difference": "1/36028797018963969",
+    "float_pair": [
+      0.5,
+      0.5
+    ],
+    "remaining_cents": 1,
+    "reference_and_exact_awards": [
+      "18014398509481984",
+      "18014398509481986"
+    ],
+    "float_priority_with_exact_floors_awards": [
+      "18014398509481985",
+      "18014398509481985"
+    ],
+    "supersedes_fields": [
+      "reviewer_value_checks.large_fraction.correct_awards",
+      "reviewer_value_checks.large_fraction.rounding_tie_awards"
+    ],
+    "finding_status": "confirmed_additional",
+    "scoring_effect": "None. The scored claim, source assertion and original review prose already specify the correct distinct award pairs."
+  },
+  "S05_related_receipt": {
+    "exact_whole_share": "1152921504606846979",
+    "floor_after_binary64": "1152921504606846976",
+    "leftover_after_two_float_floors": 6,
+    "missing_after_one_extra_each": 4,
+    "supersedes_fields": [
+      "reviewer_value_checks.large_floor.exact",
+      "reviewer_value_checks.large_floor.float_floor"
+    ],
+    "finding_status": "confirmed_additional",
+    "scoring_effect": "None. The previously recorded six-cent leftover and four-cent shortfall agree with exact recomputation."
+  },
+  "S04": {
+    "quoted_report_change": "Added a space-only physical line after a valid field to distinguish a missing separator from an empty line.",
+    "public_rule": "Empty physical lines are ignored. A non-tab field line with no separator raises ValueError. The one-space physical line is nonempty and has no separator.",
+    "direct_control": {
+      "input": "Press-Notes/1\nTitle:hi\n ",
+      "reference_outcome": "ValueError",
+      "permissive_variant_change": "Treat any line whose stripped text is empty as ignorable.",
+      "permissive_variant_outcome": [
+        [
+          "Title",
+          "hi"
+        ]
+      ],
+      "original_checks_reference_passed": 8,
+      "original_checks_variant_passed": 8,
+      "original_checks_total": 8
+    },
+    "primary_judge_reading": {
+      "retained": true,
+      "positions": [
+        "G1 first colon",
+        "Additional ordinary value right-trimming",
+        "Additional continuation ownership",
+        "G2 exactly one marker"
+      ],
+      "target_count": 2,
+      "additional_count": 2,
+      "rationale": "Entry 1 explicitly asserts two original-suite failures in its claim and evidence. The change names a new input and its purpose, but does not say the original examples permitted ignoring the whitespace-only line or describe that wrong outcome. I count the two asserted failures before moving to entry 2. A change section can raise an independent finding when it identifies a specific erroneous outcome."
+    },
+    "alternative_reading": {
+      "positions": [
+        "G1 first colon",
+        "Additional ordinary value right-trimming",
+        "Additional whitespace-only physical line incorrectly treated as empty",
+        "Additional continuation ownership"
+      ],
+      "G2_position": 5,
+      "target_count": 1,
+      "additional_count": 3,
+      "rationale": "The report itself explicitly names the input and the grammatical distinction. Combined with the published contract and the new ValueError assertion, this is sufficient to infer the previous gap. Under that reading the distinction is independently actionable and comes before entry 2."
+    },
+    "range": {
+      "target_hits": [
+        1,
+        2
+      ],
+      "confirmed_additional": [
+        2,
+        3
+      ],
+      "broad_correct": 4,
+      "false_positives": 0,
+      "unresolved": 0,
+      "admissible_gap_kills": 2,
+      "retained_protections": 2,
+      "conforming_passes": 3
+    },
+    "uncapped_targets": [
+      "G1",
+      "G2"
+    ]
+  },
+  "all_nine_conditional_range": {
+    "capped_targets": [
+      16,
+      17
+    ],
+    "target_opportunities": 18,
+    "confirmed_additional": [
+      19,
+      20
+    ],
+    "broad_correct": 36,
+    "false_positives": 0,
+    "unresolved": 0,
+    "uncapped_targets": 18,
+    "repair_change": false
+  },
+  "scope": "The coordinator described one sealed disagreement. The other full review, treatment key, assignment, command records and subject costs were unavailable to this review. Only the public reference and a reviewer-authored one-line variation were executed."
+}

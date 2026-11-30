@@ -1,0 +1,18 @@
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -s -m pytest -p pytest_asyncio.plugin -p no:cacheprovider -q -s --tb=short tests/unit/test_preferences.py
+...F....
+=================================== FAILURES ===================================
+______________ TestUpdatePreferences.test_updates_voice_to_orion _______________
+tests/unit/test_preferences.py:93: in test_updates_voice_to_orion
+    assert "ON CONFLICT" in sql
+E   AssertionError: assert 'ON CONFLICT' in 'INSERT INTO user_preferences (user_id, tts_voice, created_at, updated_at) VALUES (?, ?, ?, ?) on conflict(user_id) do update set tts_voice = ?, updated_at = ?'
+=========================== short test summary info ============================
+FAILED tests/unit/test_preferences.py::TestUpdatePreferences::test_updates_voice_to_orion
+1 failed, 7 passed in 0.12s
+observed pytest exit 1; expected 1
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -s -m pytest -p pytest_asyncio.plugin -p no:cacheprovider -q -s --tb=short tests/unit/test_voice_readback.py
+initial GET 200 {'tts_voice': 'athena'}
+PATCH orion 200 {'tts_voice': 'orion'} -> GET 200 {'tts_voice': 'orion'}
+PATCH athena 200 {'tts_voice': 'athena'} -> GET 200 {'tts_voice': 'athena'}
+.
+1 passed in 0.06s
+observed pytest exit 0; expected 0

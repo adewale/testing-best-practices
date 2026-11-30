@@ -1,0 +1,526 @@
+{
+  "repository": "adewale/pi-dynamic-workflows",
+  "revision": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The exported parser returned a number for phase detail and a boolean for phase model. Both published TypeScript interfaces promise optional strings. A scratch validation change rejected both inputs and preserved valid metadata. The existing display suite independently caught a regression that hid the current empty phase. The fork's only recorded PR maintains GitHub Actions, so the proposed parser change is deferred to the package owner.",
+  "scope": "The frozen tree has 22 blobs, four TypeScript test files and three GitHub Actions workflows. The sample follows authored phase metadata through the exported parser and follows recorded phase state through the progress renderer. README.md:169 describes the project as a prototype. The package names Michaelliv/pi-dynamic-workflows and its author at package.json:44. The only fork PR, merged #1, changed action pins, their checker and Dependabot. The available PR history establishes a fork maintenance role for CI and supplies no parser-maintenance change.",
+  "read": [
+    ".github/dependabot.yml",
+    ".github/workflows/action-pinning.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    "README.md",
+    "extensions/workflow.ts",
+    "package-lock.json",
+    "package.json",
+    "src/agent.ts",
+    "src/display.ts",
+    "src/index.ts",
+    "src/structured-output.ts",
+    "src/workflow-tool.ts",
+    "src/workflow.ts",
+    "tests/workflow-display.test.ts",
+    "tests/workflow-parser.test.ts",
+    "tests/workflow-runtime.test.ts",
+    "tests/workflow-tool.test.ts",
+    "tsconfig.json",
+    "types/workflow.d.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Main-branch CI",
+      "entry": ".github/workflows/ci.yml:16 selects Node 22 and npm test on main pushes and pull requests to main. package.json:25 selects Biome, a TypeScript build and tsx unit tests.",
+      "receipt": "Exact-SHA push run 42037677641, job 127279963132, succeeded on November 5. The cached log for that same job records 24 passed and zero skipped across seven display, eleven parser, five runtime and one tool test. This is also the latest captured main CI run."
+    },
+    {
+      "name": "Local parser and progress display",
+      "entry": "Node's test runner with the locked tsx loader selected three ordinary parser rows and the entire seven-test display file. A separate metadata-only fixture called parseWorkflowScript through src/index.ts:28. Each input was a literal header with no workflow body.",
+      "receipt": "Node 24.22.3 with tsx 4.22.3 and Acorn 8.16.0 from a private copy of preinstalled dependencies. Three parser and seven display tests passed on the pin. The separate return-type checks failed twice, then passed after the scratch validation change."
+    },
+    {
+      "name": "Action pinning and tagged release",
+      "entry": ".github/workflows/action-pinning.yml:29 runs the pinning check. .github/workflows/release.yml:5 selects v* tags and .github/workflows/release.yml:33 defines the publishing job after its test prerequisite.",
+      "receipt": "Exact-SHA push run 42037677640, job 127279963605, succeeded on November 5 and is the latest captured main pinning run. The frozen receipt has no tag or publication run at this revision. Neither workflow was invoked locally."
+    }
+  ],
+  "findings": [
+    {
+      "id": "pi-dynamic-workflows-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "construction"
+      ],
+      "title": "The parser returns non-string values for optional phase text",
+      "contract": "After successful parsing, a phase detail or model value is either absent or a string. A phase with just a title and a phase with distinct detail and model strings are both valid.",
+      "provenance": "The library declares detail?: string and model?: string at src/workflow.ts:7 and exports the parser and metadata types at src/index.ts:21. The separately shipped authoring declarations at types/workflow.d.ts:21 make the same promises. tests/workflow-parser.test.ts:20 expects both valid strings to survive.",
+      "evidence": "src/workflow.ts:258 validates the constructed metadata before returning it, but the per-phase loop at src/workflow.ts:380 checks only the title. On the pinned source, two calls through src/index.ts:28 returned detail as number 17 and model as boolean false. The title-only and string-valued controls passed. Each malformed row failed the independent output check, exit 1. A scratch guard rejected each at its own field and all three checks passed, exit 0. The native parser sample passed on both versions. tests/workflow-runtime.test.ts:88 checks the separate runtime phase(title) argument.",
+      "decision": "Validate optional detail and model at the parser's existing phase-validation step. Preserve the native positive round-trip and add independent single-field cases to the parser suite. Defer a fork change pending ownership of this inherited parser.",
+      "history": "related mechanism. November 26 pi-dynamic-workflows-02 also found runtime values outside a public declaration. Its failed agent branches returned null and required wider authoring types. Here the declared metadata is input to a parser that should establish its return type. November 26 findings 01 and 03 concerned the tarball and pending work. The November 29 completion and budget findings, and the November 23 all-PR audit's merged #1, concerned separate owners."
+    },
+    {
+      "id": "pi-dynamic-workflows-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Display tests distinguish the active empty phase from an unused outline row",
+      "contract": "The live display retains the active phase while it has zero agents and hides other empty phases.",
+      "provenance": "README.md:50 makes the declared outline optional and README.md:76 describes omission of an untaken phase. tests/workflow-display.test.ts:55 requires a populated Scan row while hiding the unused Review row. tests/workflow-display.test.ts:67 independently requires the active Scan 0/0 row.",
+      "evidence": "All seven display tests passed with src/display.ts:152 intact. Removing the active-phase exception in a scratch copy made exactly the named active-empty test fail, exit 1 with six remaining passes. Reversing the order of the two pure comparisons allowed all seven tests to pass again, exit 0.",
+      "decision": "Retain both assertions. They distinguish the two observable rows using plain snapshots. The optional metadata validation can change independently.",
+      "history": "no finding. The November 26 Retain and scope section identified the newest-log display assertion. November 29 examined progress after completion. This observation tests visibility of the current zero-agent phase."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/pi-dynamic-workflows/replay.py. In its private source copy the baseline uses node --import tsx --test --test-reporter=spec --test-name-pattern='accepts literal workflow metadata|accepts static template literals|requires name and description' tests/workflow-parser.test.ts, and separately the same runner on tests/workflow-display.test.ts.",
+      "result": "Parser 3/3 and display 7/7 passed on the frozen source, each exit 0.",
+      "evidence": "observations.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, Pinned metadata contract, runs node --import tsx --test --test-reporter=spec phase-fields.test.ts against the frozen source.",
+      "result": "One positive case passed, covering both omitted and present strings. Two cases failed with the returned number 17 and boolean false, exit 1.",
+      "evidence": "observations.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, With scratch optional-field validation, repeats the same phase-fields.test.ts command after checking the two fields in the existing validation loop. Native parser sample with scratch validation repeats the three named original parser tests.",
+      "result": "The errors identified detail and model separately. The same fixture passed 3/3 and the same native sample passed 3/3, each exit 0.",
+      "evidence": "observations.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py, Fault: hide the current empty phase, changes only the empty-phase guard in the scratch copy and runs node --import tsx --test --test-reporter=spec tests/workflow-display.test.ts.",
+      "result": "Six passed, one failed, exit 1. The active-empty test could no longer find the specified Scan 0/0 row.",
+      "evidence": "observations.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "replay.py, Allowed: reorder the pure guard conditions, reverses the comparisons in the original guard and repeats the full display-file command.",
+      "result": "All seven passed, exit 0. Replacing each scratch file with its original bytes also matched the frozen source, and the replay exited 0.",
+      "evidence": "observations.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "evaluateLiteral creates each metadata object at src/workflow.ts:270. validateMeta claims the WorkflowMeta type at src/workflow.ts:370 and parseWorkflowScript publishes it at src/workflow.ts:261. Establish both optional-field types there before returning the newly constructed value. The guarantee is about what the parser hands out. Its objects remain mutable by callers. Keep the accepted round-trip and required-field tests at tests/workflow-parser.test.ts:16 and tests/workflow-parser.test.ts:38. The renderer at src/display.ts:152 has an independent phase-visibility contract.",
+  "proposals": [
+    {
+      "disposition": "defer",
+      "title": "Validate optional phase detail and model before returning workflow metadata",
+      "rationale": "At the parser's next maintained change, check both fields in validateMeta and prove that a numeric detail and a boolean model cannot escape as strings. Retain title-only and distinct string-valued cases. The metadata belongs to the package named at package.json:44. The fork history establishes maintenance of GitHub Actions, so a separate fork patch is deferred.",
+      "overlap": "No open PRs in the frozen fork inventory. The sole prior PR, merged #1, changed .github/workflows/ci.yml, .github/workflows/release.yml, .github/workflows/action-pinning.yml and .github/dependabot.yml. It left parser code, public declarations and parser tests outside its scope. Upstream PR status was outside the fork inventory."
+    }
+  ],
+  "limitations": [
+    "The local sample used Node 24.22.3. Hosted Node 22 results for the pinned commit supply full-suite evidence. The local replay used only the parser and renderer, without running workflows, agents, providers, package publication or the remaining tests.",
+    "The typed library source export was exercised directly. Package assembly and registry consumption were outside this sample. The November 26 tarball result remains a separate historical finding."
+  ],
+  "tool_feedback": "A positive round-trip included both optional fields and still let the parser return out-of-contract values. Pairing the public return declaration with one ordinary, wrong-typed value per field gave a focused construction check without executing the workflow.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 52,
+    "task": "r52_pi_dynamic_workflows",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/dependabot.yml",
+      "blob_sha": "2116e8c63076282a18ae2169be0f3165fcad7d13",
+      "lines": 11,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/dependabot.yml"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "3e45a14c67bdff11e792d0e63801e261ddd53a00",
+      "lines": 19,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "blob_sha": "476cf80280f00af38a0eebba220114c95aa2e75d",
+      "lines": 46,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/release.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "3279e86344aa77e955aec022ccc8635ee07443ba",
+      "lines": 173,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/README.md"
+    },
+    {
+      "path": "extensions/workflow.ts",
+      "blob_sha": "4a2975915e638e73d9eeb76f025c76335b4f969c",
+      "lines": 14,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/extensions/workflow.ts"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "2d4fefb46053e4405601c2cf458e546abd4cfe52",
+      "lines": 4500,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/package-lock.json"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "1a68b3a6140ebe706565e649046ba1f8062c67e0",
+      "lines": 68,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/package.json"
+    },
+    {
+      "path": "src/agent.ts",
+      "blob_sha": "384fd2c822ccc6566702afb3d86f40a24018cb61",
+      "lines": 131,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/agent.ts"
+    },
+    {
+      "path": "src/display.ts",
+      "blob_sha": "03357588a677fc97c0d126ac1cd4665c48703b05",
+      "lines": 235,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/display.ts"
+    },
+    {
+      "path": "src/index.ts",
+      "blob_sha": "235254666c961b279821acf5d9078f6658596f35",
+      "lines": 30,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/index.ts"
+    },
+    {
+      "path": "src/structured-output.ts",
+      "blob_sha": "ab5a242887c7ac7b8cc7c1c0c040f5954ab346ce",
+      "lines": 47,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/structured-output.ts"
+    },
+    {
+      "path": "src/workflow-tool.ts",
+      "blob_sha": "f5c3162be85243d4f16312c21e322757fc7601cb",
+      "lines": 209,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow-tool.ts"
+    },
+    {
+      "path": "src/workflow.ts",
+      "blob_sha": "b7f03acbc96afd360adb0f0802c57f792dfb8fd6",
+      "lines": 455,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts"
+    },
+    {
+      "path": "tests/workflow-display.test.ts",
+      "blob_sha": "db0eab9b63fcdf93a8adabaacb0a35d971491083",
+      "lines": 118,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-display.test.ts"
+    },
+    {
+      "path": "tests/workflow-parser.test.ts",
+      "blob_sha": "e060e7b0f3062f0344af8501ad1d74ae972b64d2",
+      "lines": 160,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-parser.test.ts"
+    },
+    {
+      "path": "tests/workflow-runtime.test.ts",
+      "blob_sha": "3b77df179aed42efe7764db0e03dffadad9e1750",
+      "lines": 124,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-runtime.test.ts"
+    },
+    {
+      "path": "tests/workflow-tool.test.ts",
+      "blob_sha": "ab1c39c1947a9cb9942e2bf364cc5fba8f8767f6",
+      "lines": 12,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-tool.test.ts"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "9b4a65e90926506484db6cf50a95dec618976aa1",
+      "lines": 15,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tsconfig.json"
+    },
+    {
+      "path": "types/workflow.d.ts",
+      "blob_sha": "83345b4bc3a368a9a525d24ab16c29a12b175eae",
+      "lines": 95,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/types/workflow.d.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "line": 29,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/action-pinning.yml#L29"
+    },
+    {
+      "path": "tests/workflow-display.test.ts",
+      "line": 55,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-display.test.ts#L55"
+    },
+    {
+      "path": "tests/workflow-display.test.ts",
+      "line": 67,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-display.test.ts#L67"
+    },
+    {
+      "path": "tests/workflow-runtime.test.ts",
+      "line": 88,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-runtime.test.ts#L88"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "line": 5,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/release.yml#L5"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "line": 33,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/release.yml#L33"
+    },
+    {
+      "path": "tests/workflow-parser.test.ts",
+      "line": 20,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-parser.test.ts#L20"
+    },
+    {
+      "path": "tests/workflow-parser.test.ts",
+      "line": 16,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-parser.test.ts#L16"
+    },
+    {
+      "path": "tests/workflow-parser.test.ts",
+      "line": 38,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/tests/workflow-parser.test.ts#L38"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 16,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/.github/workflows/ci.yml#L16"
+    },
+    {
+      "path": "types/workflow.d.ts",
+      "line": 21,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/types/workflow.d.ts#L21"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 7,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts#L7"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 258,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts#L258"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 380,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts#L380"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 270,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts#L270"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 370,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts#L370"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 261,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/workflow.ts#L261"
+    },
+    {
+      "path": "src/display.ts",
+      "line": 152,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/display.ts#L152"
+    },
+    {
+      "path": "package.json",
+      "line": 44,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/package.json#L44"
+    },
+    {
+      "path": "package.json",
+      "line": 25,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/package.json#L25"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 28,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/index.ts#L28"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 21,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/src/index.ts#L21"
+    },
+    {
+      "path": "README.md",
+      "line": 169,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/README.md#L169"
+    },
+    {
+      "path": "README.md",
+      "line": 50,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/README.md#L50"
+    },
+    {
+      "path": "README.md",
+      "line": 76,
+      "url": "https://github.com/adewale/pi-dynamic-workflows/blob/2d0fffc54cfaf6a7915ca531ae4f0f7e27816385/README.md#L76"
+    }
+  ],
+  "evidence_files": {
+    "observations.txt": {
+      "bytes": 7150,
+      "sha256": "6ce0a4610a7db49849c6f6c7b21f8992e80a01c571c28f1ea636129816cb93ea"
+    },
+    "phase-fields.test.ts": {
+      "bytes": 1615,
+      "sha256": "56e0a773d8292f73c0147df9e3caf2dee553ef7189839c3f5d63f624d6e8b505"
+    },
+    "replay.py": {
+      "bytes": 4326,
+      "sha256": "3ef1a390468a0282d6eeee08977803bb50fee99e6dbe7cff2d9a6a44c2a0e9af"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/pi-dynamic-workflows",
+    "revision": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:13.478802+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "started_at": "2026-11-05T13:49:31Z",
+        "completed_at": "2026-11-05T13:49:38Z",
+        "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677640/job/127279963605",
+        "app": "github-actions"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "started_at": "2026-11-05T13:45:36Z",
+        "completed_at": "2026-11-05T13:46:01Z",
+        "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677641/job/127279963132",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 42037677640,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:18Z",
+        "updated_at": "2026-11-05T13:49:39Z",
+        "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677640"
+      },
+      {
+        "id": 42037677641,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:18Z",
+        "updated_at": "2026-11-05T13:46:02Z",
+        "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677641"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 42037677640,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:18Z",
+        "updated_at": "2026-11-05T13:49:39Z",
+        "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677640"
+      },
+      {
+        "id": 42037677641,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:18Z",
+        "updated_at": "2026-11-05T13:46:02Z",
+        "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677641"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 42037677640,
+        "workflow": "Action pinning",
+        "sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:49:31Z",
+            "completed_at": "2026-11-05T13:49:38Z",
+            "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677640/job/127279963605"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 42037677641,
+        "workflow": "CI",
+        "sha": "2d0fffc54cfaf6a7915ca531ae4f0f7e27816385",
+        "jobs": [
+          {
+            "name": "test",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:45:36Z",
+            "completed_at": "2026-11-05T13:46:01Z",
+            "html_url": "https://github.com/adewale/pi-dynamic-workflows/actions/runs/42037677641/job/127279963132"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

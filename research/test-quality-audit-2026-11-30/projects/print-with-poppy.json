@@ -1,0 +1,783 @@
+{
+  "repository": "adewale/print-with-poppy",
+  "revision": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "A late provider update with an empty tracking object erased a previously recorded number and URL. The demo worker then captured a second notice saying the parcel had no tracking. The shipment test also passed when a scratch change suppressed every untracked dispatch notice. Both findings belong to shipment reconciliation.",
+  "scope": "The complete frozen tree has 198 blobs and ten top-level tests/*.test.ts files containing 67 test declarations. The review followed a paid order through provider reconciliation, the SQLite job queue, the order view and captured email. It also sampled the order-page visibility check and the reference client's tracked shipment. The fork assigns all paths to @spenciefy at .github/CODEOWNERS:2. Its two reviewed PRs concern workflows.",
+  "read": [
+    ".github/CODEOWNERS",
+    ".github/workflows/action-pinning.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/cloudflare.yml",
+    "README.md",
+    "SPEC.md",
+    "docs/PRICING.md",
+    "package.json",
+    "scripts/agent.ts",
+    "scripts/cloudflare/test.mjs",
+    "scripts/cloudflare/test-production.mjs",
+    "server/commerce.ts",
+    "server/config.ts",
+    "server/config-values.ts",
+    "server/email.ts",
+    "server/job-actions.ts",
+    "server/ordering-method.ts",
+    "server/photos.ts",
+    "server/receipt.ts",
+    "server/retention.ts",
+    "server/routes.ts",
+    "server/sandbox.ts",
+    "server/store-core.ts",
+    "server/store-schema.ts",
+    "server/store.ts",
+    "server/types.ts",
+    "server/worker.ts",
+    "src/main.tsx",
+    "src/offer.ts",
+    "src/order-copy.ts",
+    "tests/commerce.test.ts",
+    "tests/email.test.ts",
+    "tests/order-copy.test.ts",
+    "tests/receipt.test.ts",
+    "tests/sandbox.test.ts",
+    "workers/adapters/worker.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Node tests and build",
+      "entry": "On pushes and PRs, check runs npm run check on Node 22, which builds and invokes tsx --test tests/*.test.ts (.github/workflows/ci.yml:18, package.json:10).",
+      "receipt": "Exact SHA and latest recorded main check both passed in run 42037722869. Locally the two unchanged order-copy and receipt files passed all four cases. The shipment test body was also exercised with a seeded order in a reduced runner."
+    },
+    {
+      "name": "Cloudflare runtime and reference agent",
+      "entry": "The runtime job runs both local Cloudflare drivers after npm run check (.github/workflows/cloudflare.yml:35). The sandbox driver runs its runtime suite and the reference agent (scripts/cloudflare/test.mjs:80). That agent checks shipped status and two captured emails (scripts/agent.ts:218). The simulator supplies a tracking number (server/sandbox.ts:140).",
+      "receipt": "Runtime passed at the exact SHA and on the latest recorded main run 42037722736. The separate deploy job failed on that same run. The local review exercised the shared syncProvider owner exported at workers/adapters/worker.ts:2, without running Wrangler."
+    },
+    {
+      "name": "Workflow action pinning",
+      "entry": "The separate policy job scans workflow action references (.github/workflows/action-pinning.yml:29).",
+      "receipt": "Check action pins passed at the exact SHA on main in run 42037722758."
+    }
+  ],
+  "findings": [
+    {
+      "id": "print-with-poppy-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "An empty tracking update erases known tracking and generates a contradictory dispatch notice",
+      "contract": "Reconciliation preserves a confirmed shipment across incomplete updates. Available tracking remains visible and an unchanged dispatch does not generate another notice.",
+      "provenance": "SPEC.md:11 requires tracking on shipment emails when available. The named late-event test at tests/commerce.test.ts:580 promises one email per shipment. Its UI counterpart treats an empty tracking object as a placeholder at tests/order-copy.test.ts:21. The shared sync owner explicitly preserves shipped state at server/job-actions.ts:31.",
+      "evidence": "At server/job-actions.ts:23 an empty tracking object becomes two undefined fields. The spread at server/job-actions.ts:33 overwrites the saved number and URL. The notification key then becomes untracked at server/job-actions.ts:66. On clean pinned code, a Shipped parcel with R7 and a URL followed by a late Processing update with tracking {} still read as shipped, but orderView returned empty tracking and two captured emails existed. One said “This shipment has no tracking number available.” Omitting the tracking property preserved both fields and one notice. Repeating an actual correction to R8 produced one R8 update. The order view exposes the persisted parcel at server/commerce.ts:344.",
+      "decision": "Merge meaningful tracking fields at reconciliation before persisting and scheduling notifications. Cover an empty placeholder and a genuine tracking correction. Keep the fresh provider read at server/job-actions.ts:146 and the independent tracking-link validation at server/email.ts:16.",
+      "history": "unmatched in reviewed history. The November 23 catalogue covers fork PRs #1 and #2, both workflow-only. The November 26 findings print-with-poppy-01 through -03 concerned free-checkout classification, the contribution reserve and migration rollback. The November 29 sections on a delayed demo checkout and a checkout left in the retry queue concern checkout publication and retry policy. Neither records shipment tracking loss."
+    },
+    {
+      "id": "print-with-poppy-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The dispatch test accepts zero untracked notifications",
+      "contract": "Each newly dispatched parcel produces its notification, including one without a tracking number. Repeating the same update leaves the number and content of notifications unchanged.",
+      "provenance": "SPEC.md:11 says untracked shipment emails say so. The fixture at tests/commerce.test.ts:606 contains one tracked parcel and a distinct untracked one. The unchanged repeat is explicit at tests/commerce.test.ts:611.",
+      "evidence": "The final assertion at tests/commerce.test.ts:615 coerces the row returned by SELECT count(*) to true. Suppressing enqueue only for shipments lacking a number left the extracted test body green. Its query returned {n:0} and its predicate still evaluated to true. The clean control returned {n:1} and the same predicate value. Counting actual jobs and captured messages detected the missing untracked notice (one observed, two expected). Reversing the two parcel records on replay preserved both notices.",
+      "decision": "Use an owned paid-order fixture and assert the number and contents of captured shipment notices after replay. Read the numeric count if asserting the job row. Keep the status checks at tests/commerce.test.ts:591 and tests/commerce.test.ts:613, the independently valuable tracked flow at tests/commerce.test.ts:224 and the UI placeholder checks at tests/order-copy.test.ts:19.",
+      "history": "unmatched in reviewed history. Neither fork workflow PR nor the November 26 print-with-poppy-01, -02 or -03 findings exercised this shipment count. The November 29 checkout retry section measures attempts on another job type. None of the recorded November 27 larger-suite repairs concerned this repository."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/print-with-poppy/replay.py native",
+      "result": "Pinned files through tsx --test tests/order-copy.test.ts tests/receipt.test.ts on Node 24.22.3 and tsx 4.23.15. All four tests passed, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/print-with-poppy/replay.py as-written",
+      "result": "The shipment test body copied verbatim from lines 580–620 ran against one seeded paid order and the real SQLite store. It passed with {n:1}, predicate true, two completed jobs and two captures, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/print-with-poppy/replay.py fault-as-written",
+      "result": "The scratch filter suppressed untracked dispatch notices. The same test body passed with {n:0}, predicate true and one capture, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/print-with-poppy/replay.py counts",
+      "result": "The independent two-parcel case with a repeated update recorded one tracked and one untracked message, two completed jobs, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/print-with-poppy/replay.py fault-counts",
+      "result": "The independent case against the same scratch filter saw only the tracked message and failed on one job versus two expected, exit 1.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/print-with-poppy/replay.py reordered",
+      "result": "Reversing the parcel order on replay preserved two completed jobs and the expected message contents, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/print-with-poppy/replay.py absent",
+      "result": "On pinned code a late update omitting tracking retained R7 and its URL through two replays and left one captured notice, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/print-with-poppy/replay.py empty",
+      "result": "On pinned code an otherwise identical late update with tracking {} removed R7 and its URL and recorded a second untracked notice for the same parcel. The retention assertion failed, exit 1.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/print-with-poppy/replay.py updated",
+      "result": "On pinned code an explicit R8 and a new URL replaced R7. Repeating the correction left one notice for each distinct tracking number, exit 0.",
+      "evidence": "results.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "syncProvider owns the merge, order write and notification enqueue in one SQLite transaction (server/job-actions.ts:14, server/job-actions.ts:68). Normalize missing fields once there and derive the notification from the merged parcel. The primary key at server/store-schema.ts:3 and INSERT OR IGNORE at server/store-core.ts:65 already prevent duplicates for an identical job key. They cannot identify two different keys as the same unchanged dispatch. Retain the paid-order and provider-ID checks at server/job-actions.ts:17 and the independent URL and rendering checks.",
+  "proposals": [
+    {
+      "disposition": "defer",
+      "title": "Preserve shipment tracking across incomplete updates and verify untracked dispatch notices",
+      "rationale": "One change at the shipment owner can cover both findings. Acceptance is one persisted R7 notice across empty refreshes, one notice for a genuinely untracked parcel and one new R8 update after a correction. Defer filing on this fork until the maintained application base is identified. Its codeowner is @spenciefy (.github/CODEOWNERS:2), both fork PRs changed workflows, and the November 26 comparison already showed the parent had diverged. The observations apply to the frozen fork.",
+      "overlap": "Open #1 at verified head d571263fc6dd78ef09538ac006983619542480b8 changes only the push event selection in .github/workflows/ci.yml. Its complete changed-path list has no shipment implementation or test. Merged #2 added the action-pinning workflow."
+    }
+  ],
+  "limitations": [
+    "The reduced runner seeded an already-paid order in a fresh real SQLite store and called syncProvider and worker.tick. It bypassed HTTP setup and supplied demo settings directly with a no-op dotenv/config import. It exercised persisted order reads and captured emails. It did not sample real supplier responses, inbox delivery or upstream main.",
+    "The full commerce file, the build and both Wrangler suites were not rerun locally. Hosted evidence is job-level, and the local Node version was 24.22.3 while hosted Node was 22."
+  ],
+  "tool_feedback": "For an assertion over a SQL aggregate, record the scalar for a missing row as well as the expression's result. The actual runner exposed the same true predicate for counts of zero and one. The captured-email collection supplied a second observable outcome.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 40,
+    "task": "r40_print_with_poppy",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/CODEOWNERS",
+      "blob_sha": "1c41e94544142bdacc288cf1659213ac56f40149",
+      "lines": 2,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/CODEOWNERS"
+    },
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "91cc0949d9e343e7278b74a57f5c93630256651f",
+      "lines": 21,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/cloudflare.yml",
+      "blob_sha": "d9e05c99b6841060fe21715de73d24dce76d53c3",
+      "lines": 90,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/workflows/cloudflare.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "50df4228f3846a48e7a4d153562dd2353d4caf03",
+      "lines": 196,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/README.md"
+    },
+    {
+      "path": "SPEC.md",
+      "blob_sha": "18ad08fa683e1d76b9c9ab2c0957d95f0263d614",
+      "lines": 52,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/SPEC.md"
+    },
+    {
+      "path": "docs/PRICING.md",
+      "blob_sha": "2813d477efc1fc2f5c3f55d4c628d9783dd7ce32",
+      "lines": 24,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/docs/PRICING.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "c3fe9bc3cf58d3f77f870181c7b699b89b368411",
+      "lines": 62,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/package.json"
+    },
+    {
+      "path": "scripts/agent.ts",
+      "blob_sha": "ac977fe0645bc1493305a52b55cf71cb747aad1e",
+      "lines": 261,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/scripts/agent.ts"
+    },
+    {
+      "path": "scripts/cloudflare/test.mjs",
+      "blob_sha": "6c41358bbfd7ca12eb10b59c275b29213c8ff785",
+      "lines": 96,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/scripts/cloudflare/test.mjs"
+    },
+    {
+      "path": "scripts/cloudflare/test-production.mjs",
+      "blob_sha": "b1c27b57613dc787fba8e253c50fa00617e08f1e",
+      "lines": 149,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/scripts/cloudflare/test-production.mjs"
+    },
+    {
+      "path": "server/commerce.ts",
+      "blob_sha": "21360ceea60e17674ec162c8339b9367178c7ff2",
+      "lines": 349,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/commerce.ts"
+    },
+    {
+      "path": "server/config.ts",
+      "blob_sha": "577b0522e57d0a0628cd6e55bdcd803b68e2baf1",
+      "lines": 27,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/config.ts"
+    },
+    {
+      "path": "server/config-values.ts",
+      "blob_sha": "51b3ab2d08766adf0eb37aabb45023aca08d3f6a",
+      "lines": 113,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/config-values.ts"
+    },
+    {
+      "path": "server/email.ts",
+      "blob_sha": "e57582b08f61ac511a24b5222c979b3e83c04da7",
+      "lines": 102,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/email.ts"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "blob_sha": "7826b81512d1d4b8dfa4e6f857bbced8016b5480",
+      "lines": 198,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts"
+    },
+    {
+      "path": "server/ordering-method.ts",
+      "blob_sha": "b29f411a8b021a74f733e7aa9ad926002ae90a8f",
+      "lines": 25,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/ordering-method.ts"
+    },
+    {
+      "path": "server/photos.ts",
+      "blob_sha": "869285dd00429c32d990cc1d7aa674e8ba8de217",
+      "lines": 61,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/photos.ts"
+    },
+    {
+      "path": "server/receipt.ts",
+      "blob_sha": "1880b30b76f29c8fea4cddf31eb49b084e7cdfe6",
+      "lines": 50,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/receipt.ts"
+    },
+    {
+      "path": "server/retention.ts",
+      "blob_sha": "973f5d98077d40365e222b89a639c9ddf47bfb88",
+      "lines": 67,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/retention.ts"
+    },
+    {
+      "path": "server/routes.ts",
+      "blob_sha": "439d1718fb95b9d7fb87cc371af8fd8e7dc53e19",
+      "lines": 521,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/routes.ts"
+    },
+    {
+      "path": "server/sandbox.ts",
+      "blob_sha": "ef729202f030c1aeba307caefc392a132267f2ce",
+      "lines": 204,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/sandbox.ts"
+    },
+    {
+      "path": "server/store-core.ts",
+      "blob_sha": "11b8dfab96097e1e127732599a135f8fe1e6aa1d",
+      "lines": 83,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/store-core.ts"
+    },
+    {
+      "path": "server/store-schema.ts",
+      "blob_sha": "2afe03bc1456cacda5666b9117ef99e53725db54",
+      "lines": 8,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/store-schema.ts"
+    },
+    {
+      "path": "server/store.ts",
+      "blob_sha": "b731fd3421466dc50333f6562daa4e5f6b0c78c2",
+      "lines": 13,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/store.ts"
+    },
+    {
+      "path": "server/types.ts",
+      "blob_sha": "902be12dc8908c0f1399993d9485e925efa415b7",
+      "lines": 184,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/types.ts"
+    },
+    {
+      "path": "server/worker.ts",
+      "blob_sha": "e17776adb976137786fbf7c28b1fa06d7724493b",
+      "lines": 29,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/worker.ts"
+    },
+    {
+      "path": "src/main.tsx",
+      "blob_sha": "50531d9443ed1454fd43ad72e83cfe378623fd2e",
+      "lines": 1123,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/src/main.tsx"
+    },
+    {
+      "path": "src/offer.ts",
+      "blob_sha": "ea34c31f55401854974255346b23b2150517902d",
+      "lines": 149,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/src/offer.ts"
+    },
+    {
+      "path": "src/order-copy.ts",
+      "blob_sha": "092f3000a37370df7b0f7e47ba2886162b14d13b",
+      "lines": 27,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/src/order-copy.ts"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "blob_sha": "e83dc93df1b62033e6ea00765353cd98fe8ad9c8",
+      "lines": 2435,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts"
+    },
+    {
+      "path": "tests/email.test.ts",
+      "blob_sha": "171344bc643b6f2686d7b7ceacf5030a7a70e36d",
+      "lines": 49,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/email.test.ts"
+    },
+    {
+      "path": "tests/order-copy.test.ts",
+      "blob_sha": "9c8fba22291cd213022378b088f5462582f7707d",
+      "lines": 25,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/order-copy.test.ts"
+    },
+    {
+      "path": "tests/receipt.test.ts",
+      "blob_sha": "25c0c294139380d36925a7f38dab54454fedc078",
+      "lines": 22,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/receipt.test.ts"
+    },
+    {
+      "path": "tests/sandbox.test.ts",
+      "blob_sha": "f6d711b7ada469b1b6de5bdcafa15f73c45c2ce3",
+      "lines": 278,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/sandbox.test.ts"
+    },
+    {
+      "path": "workers/adapters/worker.ts",
+      "blob_sha": "361aaef34644b9b5277b9bdbf39e872e54d9a52f",
+      "lines": 3,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/workers/adapters/worker.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "line": 29,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/workflows/action-pinning.yml#L29"
+    },
+    {
+      "path": ".github/workflows/cloudflare.yml",
+      "line": 35,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/workflows/cloudflare.yml#L35"
+    },
+    {
+      "path": "scripts/cloudflare/test.mjs",
+      "line": 80,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/scripts/cloudflare/test.mjs#L80"
+    },
+    {
+      "path": "workers/adapters/worker.ts",
+      "line": 2,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/workers/adapters/worker.ts#L2"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 18,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/workflows/ci.yml#L18"
+    },
+    {
+      "path": "tests/order-copy.test.ts",
+      "line": 21,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/order-copy.test.ts#L21"
+    },
+    {
+      "path": "tests/order-copy.test.ts",
+      "line": 19,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/order-copy.test.ts#L19"
+    },
+    {
+      "path": "server/store-schema.ts",
+      "line": 3,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/store-schema.ts#L3"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 580,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L580"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 606,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L606"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 611,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L611"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 615,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L615"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 591,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L591"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 613,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L613"
+    },
+    {
+      "path": "tests/commerce.test.ts",
+      "line": 224,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/tests/commerce.test.ts#L224"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 31,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L31"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 23,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L23"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 33,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L33"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 66,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L66"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 146,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L146"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 14,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L14"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 68,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L68"
+    },
+    {
+      "path": "server/job-actions.ts",
+      "line": 17,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/job-actions.ts#L17"
+    },
+    {
+      "path": "server/store-core.ts",
+      "line": 65,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/store-core.ts#L65"
+    },
+    {
+      "path": ".github/CODEOWNERS",
+      "line": 2,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/.github/CODEOWNERS#L2"
+    },
+    {
+      "path": "server/commerce.ts",
+      "line": 344,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/commerce.ts#L344"
+    },
+    {
+      "path": "server/sandbox.ts",
+      "line": 140,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/sandbox.ts#L140"
+    },
+    {
+      "path": "scripts/agent.ts",
+      "line": 218,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/scripts/agent.ts#L218"
+    },
+    {
+      "path": "server/email.ts",
+      "line": 16,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/server/email.ts#L16"
+    },
+    {
+      "path": "package.json",
+      "line": 10,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/package.json#L10"
+    },
+    {
+      "path": "SPEC.md",
+      "line": 11,
+      "url": "https://github.com/adewale/print-with-poppy/blob/3033f9b9425fe82e60484b877a9ac8c4b3107612/SPEC.md#L11"
+    }
+  ],
+  "evidence_files": {
+    "fixture.mts": {
+      "bytes": 1844,
+      "sha256": "157259910d6fca17aa724e3b046b5e1f90dd165ceceb86e7f8abb0caa404d9d7"
+    },
+    "probe.mts": {
+      "bytes": 2261,
+      "sha256": "b5c4956c85f1d7e31ac391ef1055e3f1becb5cdb29dd806bef2dc2b8d3ccade6"
+    },
+    "replay.py": {
+      "bytes": 5783,
+      "sha256": "699c743747d15f6204de4ba392d487edefa83a6036cf14e618cb939a990229a2"
+    },
+    "results.txt": {
+      "bytes": 6239,
+      "sha256": "fde3fb226643db5bb0e1084c3f5d6465384a41c33786ed00cb1d5614e7926a2f"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 1,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/print-with-poppy/pull/1",
+      "head": "d571263fc6dd78ef09538ac006983619542480b8",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/print-with-poppy",
+    "revision": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:15.526908+00:00",
+    "exact_check_runs": [
+      {
+        "name": "deploy",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "started_at": "2026-11-05T13:51:23Z",
+        "completed_at": "2026-11-05T13:51:30Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722736/job/127284410109",
+        "app": "github-actions"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "started_at": "2026-11-05T13:46:13Z",
+        "completed_at": "2026-11-05T13:46:56Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722869/job/127280122246",
+        "app": "github-actions"
+      },
+      {
+        "name": "runtime",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "started_at": "2026-11-05T13:46:30Z",
+        "completed_at": "2026-11-05T13:47:59Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722736/job/127280121947",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "started_at": "2026-11-05T13:45:24Z",
+        "completed_at": "2026-11-05T13:45:33Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722758/job/127280121119",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 42037722758,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:37Z",
+        "updated_at": "2026-11-05T13:45:34Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722758"
+      },
+      {
+        "id": 42037722869,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:37Z",
+        "updated_at": "2026-11-05T13:46:57Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722869"
+      },
+      {
+        "id": 42037722736,
+        "name": "Cloudflare",
+        "event": "push",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-05T13:39:37Z",
+        "updated_at": "2026-11-05T13:51:30Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722736"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 42037722758,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:37Z",
+        "updated_at": "2026-11-05T13:45:34Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722758"
+      },
+      {
+        "id": 42037722869,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:37Z",
+        "updated_at": "2026-11-05T13:46:57Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722869"
+      },
+      {
+        "id": 42037722736,
+        "name": "Cloudflare",
+        "event": "push",
+        "head_sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-05T13:39:37Z",
+        "updated_at": "2026-11-05T13:51:30Z",
+        "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722736"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 42037722758,
+        "workflow": "Action pinning",
+        "sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:45:24Z",
+            "completed_at": "2026-11-05T13:45:33Z",
+            "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722758/job/127280121119"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 42037722869,
+        "workflow": "CI",
+        "sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "jobs": [
+          {
+            "name": "check",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:46:13Z",
+            "completed_at": "2026-11-05T13:46:56Z",
+            "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722869/job/127280122246"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 42037722736,
+        "workflow": "Cloudflare",
+        "sha": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+        "jobs": [
+          {
+            "name": "runtime",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:46:30Z",
+            "completed_at": "2026-11-05T13:47:59Z",
+            "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722736/job/127280121947"
+          },
+          {
+            "name": "deploy",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-11-05T13:51:23Z",
+            "completed_at": "2026-11-05T13:51:30Z",
+            "html_url": "https://github.com/adewale/print-with-poppy/actions/runs/42037722736/job/127284410109"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

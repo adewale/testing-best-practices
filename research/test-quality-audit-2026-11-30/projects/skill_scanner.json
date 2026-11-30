@@ -1,0 +1,864 @@
+{
+  "repository": "adewale/skill_scanner",
+  "revision": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The pinned --list-paths command correctly identified existing and absent directories. Five nearby tests still passed when an isolated change labelled an absent directory as present. A separate README comparison correctly rejected a wrong documented path. Add one CLI status test and retain the documentation comparison.",
+  "scope": "The complete frozen tree has 21 blobs and five test modules. The sample covers the documented --list-paths operation, two infrastructure tests of the default paths, one parser-help test, and two README comparisons. Runtime controls use two ordinary local directory names and the real script entry point. The detection, property, remote URL, self-scan and lint tiers were outside local execution.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "TESTING.md",
+    "conftest.py",
+    "fixtures/skills/benign/SKILL.md",
+    "pyproject.toml",
+    "skill_scanner.py",
+    "test_documentation.py",
+    "test_infrastructure.py",
+    "test_scanning.py"
+  ],
+  "tiers": [
+    {
+      "name": "Infrastructure and documentation pytest checks",
+      "entry": "pyproject.toml:29 selects test_*.py. The test job for eligible pushes and pull requests runs python -m pytest -v --tb=short --cov --cov-branch --cov-report=term-missing on Python 3.11, 3.12 and 3.13 (.github/workflows/ci.yml:3, .github/workflows/ci.yml:14, .github/workflows/ci.yml:32). The local run selected TestGetDefaultSkillPaths, TestCLIParser, TestReadmeDefaultPaths and TestReadmeCLIFlags.",
+      "receipt": "Exact frozen main SHA and latest main CI run 42037871601 on November 5, 2026. The test jobs for 3.11 (127280624917), 3.12 (127280624939) and 3.13 (127280624303) all succeeded. Later main runs in the captured history were dependency updates. Five selected tests passed locally with Python 3.12.14 and pytest 9.1.1."
+    },
+    {
+      "name": "User-facing local directory listing",
+      "entry": "README.md:35 documents --list-paths. The evidence replay executes skill_scanner.py with that argument via runpy, a temporary project and a substituted Path.home(). Startup, argument parsing, directory existence and stdout use the checked-out implementation.",
+      "receipt": "Audit replay on the pinned source returned normally and marked project/skills present and project/.skills absent. The explicit fixture invocations in .github/workflows/ci.yml:41 exercise a different CLI mode."
+    }
+  ],
+  "findings": [
+    {
+      "id": "skill_scanner-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The selected tests accept an incorrect directory-existence marker",
+      "contract": "--list-paths tells users which default directories currently exist. Each status must correspond to its own path.",
+      "provenance": "README.md:35 promises the existence indication. README.md:62 and README.md:63 list project/skills and project/.skills. The replay creates only project/skills on disk.",
+      "evidence": "test_infrastructure.py:389 checks list element types, test_infrastructure.py:394 checks the count, and test_infrastructure.py:722 calls --help. test_documentation.py:89 and test_documentation.py:110 compare paths and option names. None of these five selected cases runs the --list-paths branch at skill_scanner.py:3400. Removing the call parentheses from p.exists() at skill_scanner.py:3403 made the absent project/.skills print [Y]. All five still passed, while the independent listing check exited 1. The pinned source and reversed row order both passed the same check.",
+      "decision": "Add one real CLI listing case with an existing and an absent documented directory. Associate each status with its path and allow row reordering. Keep the two existing README comparisons.",
+      "history": "related mechanism. The November 23 catalogue records PR #13 incorporating the README path/flag checks from closed PR #14. The November 26 retained-good-tests section identifies test_documentation.py:71 and :96, and finding skill_scanner-03 concerned a copied JSON publisher. The November 29 sections on counting a local skill twice and reporting a missing explicit directory concern scan results. This witness concerns the existence label in the separate discovery-only command."
+    },
+    {
+      "id": "skill_scanner-02",
+      "class": "retain",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Keep the README default-location comparison",
+      "contract": "The documented default-location table agrees with the default paths returned for distinct account and project directories.",
+      "provenance": "README.md:54 lists default locations. skill_scanner.py:656 defines the live path supplier used by the CLI at skill_scanner.py:3402.",
+      "evidence": "test_documentation.py:71 normalizes the real paths to README syntax, then compares both sets at test_documentation.py:89. Changing only the README entry ./skills/ to ./retired-skills/ failed exactly this assertion with both differing entries in the message. Four other selected tests passed, and the listing still reported both fixture states correctly.",
+      "decision": "Retain this independent documentation check. It detects a stale documented location even when the executable still lists the right paths and statuses.",
+      "history": "known replay of a retained check. PR #13 incorporated PR #14’s comparison against the live path supplier. The November 26 retained-good-tests section cites test_documentation.py:71 and :96. The independent November 30 control changed one README entry."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From /workspace/test-quality-audit-2026-11-30, PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=/tmp/skill-scanner-audit-6OBhaPjW/hookdeps /tmp/test-audit-validation/bin/python -B evidence/public/skill_scanner/replay.py sources/skill_scanner baseline",
+      "result": "Exit 0. Five native tests passed. The script returned normally with skills [Y] and .skills [N]. The independent listing check exited 0.",
+      "evidence": "baseline.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From /workspace/test-quality-audit-2026-11-30, PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=/tmp/skill-scanner-audit-6OBhaPjW/hookdeps /tmp/test-audit-validation/bin/python -B evidence/public/skill_scanner/replay.py sources/skill_scanner fault",
+      "result": "Exit 1 from the independent listing check. The five native tests passed and the CLI returned normally. A missing invocation of p.exists() changed the absent .skills row from [N] to [Y] in a scratch copy.",
+      "evidence": "fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From /workspace/test-quality-audit-2026-11-30, PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=/tmp/skill-scanner-audit-6OBhaPjW/hookdeps /tmp/test-audit-validation/bin/python -B evidence/public/skill_scanner/replay.py sources/skill_scanner allowed",
+      "result": "Exit 0. Reversing the order in which the CLI prints paths preserved both status associations. The five native tests and the listing check passed.",
+      "evidence": "allowed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From /workspace/test-quality-audit-2026-11-30, PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=/tmp/skill-scanner-audit-6OBhaPjW/hookdeps /tmp/test-audit-validation/bin/python -B evidence/public/skill_scanner/replay.py sources/skill_scanner docs-control",
+      "result": "Exit 1 from native pytest. The wrong README path caused precisely TestReadmeDefaultPaths.test_table_matches_scanned_paths to fail, reporting extra ./retired-skills/ and missing ./skills/. Four other tests and the independent listing check passed.",
+      "evidence": "docs-control.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "get_default_skill_paths() constructs candidate locations from the account, project and XDG roots at skill_scanner.py:672. The CLI queries real filesystem state at display time at skill_scanner.py:3403. Directory existence can change after list construction. One output-boundary check and the independent README membership check cover different facts without adding a stored status or type.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Test --list-paths status for present and absent directories",
+      "rationale": "The CLI parser and publisher own this behavior. Use a temporary account and project, create one of the two documented project directories and execute main() with --list-paths. Verify each directory’s status by path. The omitted p.exists() call must fail the test, and reversed display order must pass.",
+      "overlap": "Frozen open PR scopes were verified at their listed heads with complete file lists. #9 touches skill_scanner.py and test_infrastructure.py for remote directory scans and symlink handling. #5 changes Markdown image analysis. #16 updates CI action versions. Their descriptions and changed paths identify no repair to the local --list-paths existence display."
+    }
+  ],
+  "limitations": [
+    "The independent CLI probe ran the real script through runpy in Python 3.12 with account discovery redirected to a temporary directory. It exercised two real paths. The full suite, the other Python versions locally, and scanning/detection behavior were outside this sample."
+  ],
+  "tool_feedback": "A documentation check could reject a stale path yet accept an incorrect status on that same path. Pairing one present/absent filesystem fixture with a separate documentation-only fault distinguishes these two test owners.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 45,
+    "task": "r45_skill_scanner",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "c6db9c19676dbb51d9ab8bed75d59181cb32a052",
+      "lines": 74,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/.github/workflows/ci.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "5116ea0fcde29155071bd29ec9c6fd5177afb2b5",
+      "lines": 96,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/README.md"
+    },
+    {
+      "path": "TESTING.md",
+      "blob_sha": "f2453bd5fc326ec687f15804a8a1370c984a2714",
+      "lines": 202,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/TESTING.md"
+    },
+    {
+      "path": "conftest.py",
+      "blob_sha": "c3056546931c58b83ea042a849fec44fa8e78280",
+      "lines": 57,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/conftest.py"
+    },
+    {
+      "path": "fixtures/skills/benign/SKILL.md",
+      "blob_sha": "482ce3901569610e7f07e383be68350b3d38b94b",
+      "lines": 17,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/fixtures/skills/benign/SKILL.md"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "c73e37b4404706358bde3136b6c55e2f5802931f",
+      "lines": 94,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/pyproject.toml"
+    },
+    {
+      "path": "skill_scanner.py",
+      "blob_sha": "d6cafc44c8110a2c9d63fbf69b18f3c8cbd4e048",
+      "lines": 3615,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/skill_scanner.py"
+    },
+    {
+      "path": "test_documentation.py",
+      "blob_sha": "4172f75bcd260208b7931f3685afa2062e21caca",
+      "lines": 242,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_documentation.py"
+    },
+    {
+      "path": "test_infrastructure.py",
+      "blob_sha": "a9c69b2a8bb4781cc6260e825f5b79de903de387",
+      "lines": 921,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_infrastructure.py"
+    },
+    {
+      "path": "test_scanning.py",
+      "blob_sha": "f72575b1057322c3ee1687681d300277d878b685",
+      "lines": 1867,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_scanning.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 3,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/.github/workflows/ci.yml#L3"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 14,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/.github/workflows/ci.yml#L14"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 32,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/.github/workflows/ci.yml#L32"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 41,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/.github/workflows/ci.yml#L41"
+    },
+    {
+      "path": "test_infrastructure.py",
+      "line": 389,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_infrastructure.py#L389"
+    },
+    {
+      "path": "test_infrastructure.py",
+      "line": 394,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_infrastructure.py#L394"
+    },
+    {
+      "path": "test_infrastructure.py",
+      "line": 722,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_infrastructure.py#L722"
+    },
+    {
+      "path": "test_documentation.py",
+      "line": 89,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_documentation.py#L89"
+    },
+    {
+      "path": "test_documentation.py",
+      "line": 110,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_documentation.py#L110"
+    },
+    {
+      "path": "test_documentation.py",
+      "line": 71,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/test_documentation.py#L71"
+    },
+    {
+      "path": "skill_scanner.py",
+      "line": 3400,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/skill_scanner.py#L3400"
+    },
+    {
+      "path": "skill_scanner.py",
+      "line": 3403,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/skill_scanner.py#L3403"
+    },
+    {
+      "path": "skill_scanner.py",
+      "line": 656,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/skill_scanner.py#L656"
+    },
+    {
+      "path": "skill_scanner.py",
+      "line": 3402,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/skill_scanner.py#L3402"
+    },
+    {
+      "path": "skill_scanner.py",
+      "line": 672,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/skill_scanner.py#L672"
+    },
+    {
+      "path": "pyproject.toml",
+      "line": 29,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/pyproject.toml#L29"
+    },
+    {
+      "path": "README.md",
+      "line": 35,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/README.md#L35"
+    },
+    {
+      "path": "README.md",
+      "line": 62,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/README.md#L62"
+    },
+    {
+      "path": "README.md",
+      "line": 63,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/README.md#L63"
+    },
+    {
+      "path": "README.md",
+      "line": 54,
+      "url": "https://github.com/adewale/skill_scanner/blob/eb71f89d32b385e8e3d1e251af2c17dce5968aa3/README.md#L54"
+    }
+  ],
+  "evidence_files": {
+    "allowed.log": {
+      "bytes": 719,
+      "sha256": "ca2870e030cdc442d50e0c3a9d08785c6968fd5948800f5a27bf3d80d50d5f9c"
+    },
+    "baseline.log": {
+      "bytes": 605,
+      "sha256": "8a06feca705c6bcb1f7ffe43c29e88696608f02181be0ca041726e02a056a261"
+    },
+    "docs-control.log": {
+      "bytes": 1388,
+      "sha256": "63b2ae2adb78bff3eb5fe8bd17529a8aaa08d19f546247c5c561c19e28ecb7bf"
+    },
+    "fault.log": {
+      "bytes": 705,
+      "sha256": "3f936925784ce54c7a3065b72b4ea10ed206754e84b3638177324de513f2acb8"
+    },
+    "replay.py": {
+      "bytes": 3981,
+      "sha256": "8ee9480b44efd4ac09826b84b97ca39d293f83d10507e50b562d2c3ea3c2f238"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 16,
+      "title": "Bump the github-actions group with 2 updates",
+      "url": "https://github.com/adewale/skill_scanner/pull/16",
+      "head": "38597ed253294e4b61add3802e46e20b11135eca",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 9,
+      "title": "Add directory-level scanning and symlink detection for skills",
+      "url": "https://github.com/adewale/skill_scanner/pull/9",
+      "head": "5799a9ca3b3e94ace2cce99af4bc17397296d743",
+      "head_verified": true,
+      "changed_files": 4,
+      "recorded_paths": 4,
+      "paths": [
+        "skill_scanner.py",
+        "skill_threats_analysis.md",
+        "test_infrastructure.py",
+        "test_scanning.py"
+      ],
+      "paths_sha256": "2e6364694b9894eb5133295eac72b3c96cc23e8132ee9edc4afd0e65d6d9dd82",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 5,
+      "title": "Detect prompt injection hidden in markdown image alt-text",
+      "url": "https://github.com/adewale/skill_scanner/pull/5",
+      "head": "6f068aa067b941bffb7921ee6900c1aaf98a4510",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        "skill_scanner.py",
+        "test_scanning.py",
+        "uv.lock"
+      ],
+      "paths_sha256": "8240e613986234d9b4c979bbe769e77daa53e918fc009f5cd109ba5bc62ab092",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/skill_scanner",
+    "revision": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:20.559152+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-26T06:14:23Z",
+        "completed_at": "2026-11-26T06:14:59Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766806912/job/139729559302",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-26T06:14:21Z",
+        "completed_at": "2026-11-26T06:14:44Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766802986/job/139729547379",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-19T06:14:11Z",
+        "completed_at": "2026-11-19T06:14:46Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470675494/job/135379086284",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-19T06:14:09Z",
+        "completed_at": "2026-11-19T06:14:33Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470670580/job/135379070639",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-12T06:16:42Z",
+        "completed_at": "2026-11-12T06:17:17Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/43167002434/job/131011087954",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-12T06:16:07Z",
+        "completed_at": "2026-11-12T06:16:35Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/43166929606/job/131010859470",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:48:08Z",
+        "completed_at": "2026-11-05T13:48:36Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037890215/job/127280695225",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:44:51Z",
+        "completed_at": "2026-11-05T13:45:24Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037886190/job/127280680673",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:40:40Z",
+        "completed_at": "2026-11-05T13:40:41Z",
+        "html_url": "https://github.com/adewale/skill_scanner/runs/127280648268",
+        "app": "dependabot"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:50:12Z",
+        "completed_at": "2026-11-05T13:50:25Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871601/job/127280624974",
+        "app": "github-actions"
+      },
+      {
+        "name": "test (3.12)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:48:34Z",
+        "completed_at": "2026-11-05T13:48:56Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871601/job/127280624939",
+        "app": "github-actions"
+      },
+      {
+        "name": "test (3.11)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:50:04Z",
+        "completed_at": "2026-11-05T13:50:27Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871601/job/127280624917",
+        "app": "github-actions"
+      },
+      {
+        "name": "test (3.13)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:46:49Z",
+        "completed_at": "2026-11-05T13:47:13Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871601/job/127280624303",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "started_at": "2026-11-05T13:48:06Z",
+        "completed_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871188/job/127280622773",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45766806912,
+        "name": "github_actions in / for actions/checkout, actions/setup-python - Update #1731939203",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:19Z",
+        "updated_at": "2026-11-26T06:14:59Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766806912"
+      },
+      {
+        "id": 45766802986,
+        "name": "github_actions in /. - Update #1731939104",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:17Z",
+        "updated_at": "2026-11-26T06:14:45Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766802986"
+      },
+      {
+        "id": 44470675494,
+        "name": "github_actions in / for actions/checkout, actions/setup-python - Update #1715917127",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:07Z",
+        "updated_at": "2026-11-19T06:14:47Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470675494"
+      },
+      {
+        "id": 44470670580,
+        "name": "github_actions in /. - Update #1715917019",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:05Z",
+        "updated_at": "2026-11-19T06:14:33Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470670580"
+      },
+      {
+        "id": 43167002434,
+        "name": "github_actions in / for actions/checkout, actions/setup-python - Update #1697710591",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:39Z",
+        "updated_at": "2026-11-12T06:17:17Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/43167002434"
+      },
+      {
+        "id": 43166929606,
+        "name": "github_actions in /. - Update #1697708651",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:04Z",
+        "updated_at": "2026-11-12T06:16:36Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/43166929606"
+      },
+      {
+        "id": 42037890215,
+        "name": "github_actions in /. - Update #1683222936",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:45Z",
+        "updated_at": "2026-11-05T13:48:37Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037890215"
+      },
+      {
+        "id": 42037886190,
+        "name": "github_actions in /. - Update #1683222864",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:43Z",
+        "updated_at": "2026-11-05T13:45:25Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037886190"
+      },
+      {
+        "id": 42037871188,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:37Z",
+        "updated_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871188"
+      },
+      {
+        "id": 42037871601,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:37Z",
+        "updated_at": "2026-11-05T13:50:27Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871601"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45766806912,
+        "name": "github_actions in / for actions/checkout, actions/setup-python - Update #1731939203",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:19Z",
+        "updated_at": "2026-11-26T06:14:59Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766806912"
+      },
+      {
+        "id": 45766802986,
+        "name": "github_actions in /. - Update #1731939104",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:17Z",
+        "updated_at": "2026-11-26T06:14:45Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766802986"
+      },
+      {
+        "id": 44470675494,
+        "name": "github_actions in / for actions/checkout, actions/setup-python - Update #1715917127",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:07Z",
+        "updated_at": "2026-11-19T06:14:47Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470675494"
+      },
+      {
+        "id": 44470670580,
+        "name": "github_actions in /. - Update #1715917019",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:05Z",
+        "updated_at": "2026-11-19T06:14:33Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470670580"
+      },
+      {
+        "id": 43167002434,
+        "name": "github_actions in / for actions/checkout, actions/setup-python - Update #1697710591",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:39Z",
+        "updated_at": "2026-11-12T06:17:17Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/43167002434"
+      },
+      {
+        "id": 43166929606,
+        "name": "github_actions in /. - Update #1697708651",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:04Z",
+        "updated_at": "2026-11-12T06:16:36Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/43166929606"
+      },
+      {
+        "id": 42037890215,
+        "name": "github_actions in /. - Update #1683222936",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:45Z",
+        "updated_at": "2026-11-05T13:48:37Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037890215"
+      },
+      {
+        "id": 42037886190,
+        "name": "github_actions in /. - Update #1683222864",
+        "event": "dynamic",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:43Z",
+        "updated_at": "2026-11-05T13:45:25Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037886190"
+      },
+      {
+        "id": 42037871188,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:37Z",
+        "updated_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871188"
+      },
+      {
+        "id": 42037871601,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:37Z",
+        "updated_at": "2026-11-05T13:50:27Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/42037871601"
+      },
+      {
+        "id": 38185359873,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "418e9022ebaaad58632e7a27188edae33bcd54cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-11T23:43:36Z",
+        "updated_at": "2026-10-11T23:44:01Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/38185359873"
+      },
+      {
+        "id": 37752490024,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0a7b4f6c03bcebf5bd5c268531b36b26d21a171a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-08T08:50:12Z",
+        "updated_at": "2026-10-08T08:50:43Z",
+        "html_url": "https://github.com/adewale/skill_scanner/actions/runs/37752490024"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45766806912,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python - Update #1731939203",
+        "sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T06:14:23Z",
+            "completed_at": "2026-11-26T06:14:59Z",
+            "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766806912/job/139729559302"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45766802986,
+        "workflow": "github_actions in /. - Update #1731939104",
+        "sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T06:14:21Z",
+            "completed_at": "2026-11-26T06:14:44Z",
+            "html_url": "https://github.com/adewale/skill_scanner/actions/runs/45766802986/job/139729547379"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44470675494,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python - Update #1715917127",
+        "sha": "eb71f89d32b385e8e3d1e251af2c17dce5968aa3",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T06:14:11Z",
+            "completed_at": "2026-11-19T06:14:46Z",
+            "html_url": "https://github.com/adewale/skill_scanner/actions/runs/44470675494/job/135379086284"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 5,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Add comprehensive test suite with 174 tests across three tiers",
+        "url": "https://github.com/adewale/skill_scanner/pull/2",
+        "shared_paths": [
+          "test_documentation.py",
+          "test_infrastructure.py"
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Add TESTING.md and code quality tools",
+        "url": "https://github.com/adewale/skill_scanner/pull/4",
+        "shared_paths": [
+          "test_documentation.py",
+          "test_infrastructure.py"
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Test audit: real CI self-scan gate and coverage floor; two-sided tests for every regex rule; fix 4 rule bugs and doc drift",
+        "url": "https://github.com/adewale/skill_scanner/pull/13",
+        "shared_paths": [
+          "test_documentation.py"
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Test audit: test every regex rule from both sides; fix 4 rule bugs and doc drift",
+        "url": "https://github.com/adewale/skill_scanner/pull/14",
+        "shared_paths": [
+          "skill_scanner.py",
+          "test_documentation.py"
+        ]
+      }
+    ]
+  }
+}

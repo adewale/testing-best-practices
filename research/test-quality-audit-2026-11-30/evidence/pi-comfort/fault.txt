@@ -1,0 +1,64 @@
+fault starts with extensions/export-to-browser.ts Git blob fbfc7310a654dbed35d7e7c49e42234fe1ac623f
+Scratch replacement 'ensureHtmlPath(expandPath(options.path, ctx.cwd)) : defaultOutputPath("response"' -> 'expandPath(options.path, ctx.cwd) : defaultOutputPath("response"'
+playwright 1.56.1
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+v24.22.3
+selected-native $ node --test '--test-name-pattern=^(parseCommandArgs|extracts the latest|renders markdown into|session browser defaults|a wrapped list|a new list|blocks that end a list|CRLF input|session page:)' test/export-to-browser.test.mjs test/markdown.test.mjs test/browser.test.mjs
+✔ session page: clicking a prompt shows its panel and the filter hides non-matching prompts (1085.20846ms)
+✔ parseCommandArgs handles empty, help, plain, and quoted paths (1.729085ms)
+✔ extracts the latest assistant text and skips tool-only assistant messages (0.384877ms)
+✔ renders markdown into server-side HTML so content exists without browser JS (19.850514ms)
+✔ session browser defaults to a tree of prompts with right-hand output panes (0.992359ms)
+✔ a wrapped list line stays inside its list item (3.047914ms)
+✔ a new list marker right after a bullet is not merged into the item (0.343695ms)
+✔ blocks that end a list render after it, in source order (0.248383ms)
+✔ CRLF input renders like LF input (0.216255ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1490.991331
+selected-native exit 0
+registered-command-probe $ node --test path-probe.mjs
+✖ export-to-browser writes and opens review.v1/notes draft.html (17.67667ms)
+✔ export-to-browser writes and opens review.v1/notes draft.htm (1.019841ms)
+✔ export-session-to-browser writes and opens review.v1/notes draft.html (1.146461ms)
+✔ export-session-to-browser writes and opens review.v1/notes draft.htm (0.743586ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 118.282766
+
+✖ failing tests:
+
+test at path-probe.mjs:13:5
+✖ export-to-browser writes and opens review.v1/notes draft.html (17.67667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        containsReply: true,
+  +     filename: 'review.v1/notes draft'
+  -     filename: 'review.v1/notes draft.html'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/pi-comfort-path-audit-rv2zsbb1/path-probe.mjs:42:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { filename: 'review.v1/notes draft', containsReply: true } ],
+    expected: [ { filename: 'review.v1/notes draft.html', containsReply: true } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+registered-command-probe exit 1

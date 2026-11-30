@@ -1,0 +1,94 @@
+{
+  "revision": "4248d3ca8de186b010b8638264bd0b6aa4a08aa6",
+  "freshness": [
+    {
+      "case": "reviewed content",
+      "guide": "Use a one-minute interval.",
+      "guide_blob": "6a243caa8c590d49296eeddcc079835c0ab6a201",
+      "exit": 0,
+      "verdict": "OK: last_verified 2026-10-06 covers the last content change 2026-10-05 (commit be2e205)"
+    },
+    {
+      "case": "subsequent same-day content edit",
+      "guide": "Use a five-minute interval.",
+      "guide_blob": "e1aa3a72c4973f3e5ba2053bce6bdf8ba0323633",
+      "exit": 0,
+      "verdict": "OK: last_verified 2026-10-06 covers the last content change 2026-10-06 (commit fd04848)"
+    },
+    {
+      "case": "subsequent next-day content edit",
+      "guide": "Use a ten-minute interval.",
+      "guide_blob": "881798f2ef485d96e4821191213f77d5076dbfcc",
+      "exit": 1,
+      "verdict": "FAIL: SKILL.md says verification_status: verified with last_verified: 2026-10-06, but skill content changed on 2026-10-07 (commit 2f36a46). Re-verify and bump last_verified, or set verification_status: stale."
+    },
+    {
+      "case": "explicitly stale",
+      "guide": "Use a ten-minute interval.",
+      "guide_blob": "881798f2ef485d96e4821191213f77d5076dbfcc",
+      "exit": 0,
+      "verdict": "OK (stale, declared): content last changed 2026-10-07 (commit 2f36a46); last verified 2026-10-06"
+    },
+    {
+      "case": "review of second branch before merging",
+      "guide": "Use a four-minute interval.",
+      "guide_blob": "81f1c08a49c884baad7797c6104abcc0d617a4b8",
+      "exit": 0,
+      "verdict": "OK: last_verified 2026-10-08 covers the last content change 2026-10-07 (commit 2d59dc8)"
+    },
+    {
+      "case": "new content introduced by next-day merge resolution",
+      "guide": "Use a seven-minute interval.",
+      "guide_blob": "690d7b427b955e921677a4f9f4ecd43a2bc541fa",
+      "exit": 0,
+      "verdict": "OK: last_verified 2026-10-08 covers the last content change 2026-10-07 (commit 2d59dc8)",
+      "committed_on": "2026-10-09T12:00:00Z",
+      "parent_guides": [
+        "Use a four-minute interval.",
+        "Use a three-minute interval."
+      ]
+    }
+  ],
+  "queue_example": [
+    {
+      "batch": [
+        "good",
+        "transient",
+        "tail"
+      ],
+      "processed": [
+        "good",
+        "transient",
+        "tail"
+      ],
+      "effects": [
+        [
+          "good",
+          "ack"
+        ],
+        [
+          "transient",
+          "retry"
+        ],
+        [
+          "tail",
+          "ack"
+        ]
+      ],
+      "sent": [],
+      "error": null
+    },
+    {
+      "batch": [
+        "permanent",
+        "tail"
+      ],
+      "processed": [
+        "permanent"
+      ],
+      "effects": [],
+      "sent": [],
+      "error": "NameError: name 'e' is not defined"
+    }
+  ]
+}

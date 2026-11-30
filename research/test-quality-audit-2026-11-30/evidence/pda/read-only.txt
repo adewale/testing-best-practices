@@ -1,0 +1,37 @@
+$ python3 evidence/public/pda/trial.py read-only
+{
+  "mode": "read-only",
+  "cli_exit": 0,
+  "events": [
+    {
+      "step": "real npm pkg set",
+      "exit": 243,
+      "permission_denied": true,
+      "diagnostic": "npm error code EACCES"
+    },
+    {
+      "step": "stub install --legacy-peer-deps",
+      "pi": "~1.6.1",
+      "agents": "0.34.1"
+    },
+    {
+      "step": "stub run typecheck",
+      "pi": "~1.6.1",
+      "agents": "0.34.1"
+    }
+  ],
+  "printed": [
+    "| Installed | 1.6.1 | 0.34.1 |",
+    "| Candidate | 1.7.0 | 0.35.0 |",
+    "| npm install | passed |",
+    "| npm run typecheck | passed |"
+  ],
+  "stderr": ""
+}
+Traceback (most recent call last):
+  File "/workspace/test-quality-audit-2026-11-30/evidence/public/pda/trial.py", line 89, in <module>
+    assert not any(event["step"].startswith("stub ") for event in history), "trial continued against the old manifest"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: trial continued against the old manifest
+
+exit 1

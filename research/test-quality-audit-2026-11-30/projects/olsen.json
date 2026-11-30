@@ -1,0 +1,1100 @@
+{
+  "repository": "adewale/olsen",
+  "revision": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Olsen's passing orientation and CLI tests miss visible failures in thumbnails. Indexing ten EXIF-tagged JPEGs exchanged the pixel layouts for orientations 5 and 8 and left a small orientation-6 photo sideways. Exporting a separately verified 256px thumbnail failed because the CLI queried a nonexistent column. A scratch repair passed the same cases, including the exact stored-byte export.",
+  "scope": "The frozen tree has 242 blobs and 52 Go test files. Followed two contracts from the CLI through the indexer, real quality pipeline and SQLite catalog: displayed pixel orientation and extraction of a selected thumbnail. Inspected the quality and CLI assertions, model tests, relevant database paths and CI routing. Locally ran the full quality and model packages and the selected CLI test. RAW decoding, browser rendering and other query/indexer contracts were outside this sample.",
+  "read": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/mutation.yml",
+    "CLAUDE.md",
+    "Makefile",
+    "go.mod",
+    "cmd/olsen/cli_integration_test.go",
+    "cmd/olsen/commands.go",
+    "cmd/olsen/doc_sync_test.go",
+    "cmd/olsen/main.go",
+    "docs/archive/completed/THUMBNAIL_QUALITY_IMPLEMENTATION_STATUS.md",
+    "internal/database/database.go",
+    "internal/database/schema.go",
+    "internal/explorer/repository.go",
+    "internal/indexer/indexer.go",
+    "internal/indexer/metadata.go",
+    "internal/indexer/thumbnail.go",
+    "internal/indexer/thumbnail_test.go",
+    "internal/quality/orientation.go",
+    "internal/quality/pipeline.go",
+    "internal/quality/quality_test.go",
+    "internal/quality/resize_differential_test.go",
+    "pkg/models/types.go",
+    "pkg/models/types_test.go",
+    "specs/olsen_specs.md"
+  ],
+  "tiers": [
+    {
+      "name": "Go unit and CLI tests",
+      "entry": ".github/workflows/ci.yml:50 invokes make test-ci on main pushes and PRs targeting main. Makefile:97 runs all packages, then runs the short suite with -race. cmd/olsen/cli_integration_test.go:40 builds the real CLI.",
+      "receipt": "The default-branch CI push was at the frozen SHA. Test job 127279530545, run 42037553605, succeeded November 5. Offline Go 1.27.4 ran all ten quality tests, both model tests and TestThumbnailCommand_Exists successfully."
+    },
+    {
+      "name": "Catalog and binary smoke",
+      "entry": ".github/workflows/ci.yml:67 indexes four photos and checks verify and stats. The local replay indexed ten real tagged JPEGs, read the saved SQLite rows and invoked olsen thumbnail.",
+      "receipt": "Hosted smoke belongs to the same successful Test job. The local unmodified binary indexed all ten photos, then failed to export an existing row. Its stored bytes were still available for the independent orientation check."
+    },
+    {
+      "name": "Scheduled mutation job",
+      "entry": ".github/workflows/mutation.yml:26 calls make test-mutation. Makefile:213 and Makefile:216 select database and query.",
+      "receipt": "Scheduled job 137883966710 succeeded at the frozen SHA on November 23. Its package selection excludes the orientation and CLI implementations. No local campaign run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "olsen-01",
+      "class": "product-defect",
+      "title": "EXIF orientations 5 and 8 exchange a transpose and a counterclockwise rotation",
+      "contract": "A correctly oriented thumbnail puts each source landmark in its EXIF display position.",
+      "provenance": "internal/quality/orientation.go:7 commits to EXIF values 1–8. The project's orientation specification describes pixel-level transforms and correction before resizing at docs/archive/completed/THUMBNAIL_QUALITY_IMPLEMENTATION_STATUS.md:35 and :81. Pillow 13.0.0 independently applied EXIF tag 274 to each real source JPEG. Six distinguishable gray blocks made the resulting grid readable without exact JPEG colors.",
+      "evidence": "internal/quality/quality_test.go:24 checks only applied and width/height, includes tag 8 and omits tag 5. On 384×256 input, both produced 43×64 stored thumbnails. Tag 5 gave CF/BE/AD instead of AD/BE/CF, and tag 8 gave AD/BE/CF instead of CF/BE/AD. internal/quality/orientation.go:55 and internal/quality/orientation.go:82 exchange those maps. All six other tags matched. On the repaired baseline, substituting a transpose for tag 6 still passed the entire quality package while the independent pixel check failed.",
+      "decision": "Correct both coordinate assignments. Extend the orientation table with an asymmetric labeled image and independently specified layouts for all eight tags. Preserve dimensions, no-op/invalid tag behavior and tracker checks.",
+      "history": "unmatched in reviewed history. November 26 olsen-03 assessed RAW binding execution and the actual format of its fixtures. November 29's Olsen Timeline report covered unknown-year URL and facet handling. Neither exercised EXIF pixel placement.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ]
+    },
+    {
+      "id": "olsen-02",
+      "class": "product-defect",
+      "title": "The below-64px fallback stores the original orientation",
+      "contract": "The tiny stored preview of a smaller photo stays at its natural size and displays with its EXIF orientation applied.",
+      "provenance": "internal/quality/pipeline.go:98 corrects orientation before size selection. The indexer explicitly supplies the original-size tiny thumbnail when no configured size fits at internal/indexer/indexer.go:542. The independent EXIF decoder and source dimensions give a 32×48 portrait for the 48×32 tag-6 input.",
+      "evidence": "A 384×256 tag-6 image showed the expected DA/EB/FC. A 48×32 tag-6 image stored ABC/DEF in 48×32. The ordinary unrotated 48×32 image retained its correct size and layout. internal/quality/pipeline.go:104 rebinds the oriented image inside the pipeline, then internal/indexer/indexer.go:548 encodes the caller's original image on fallback. TestGenerateThumbnailsSkipsUpscaling uses 200×100, which still produces a regular 64px output (internal/quality/quality_test.go:136). The scratch fallback correction passed both small controls.",
+      "decision": "Use the oriented pixels once for both resized and native-size thumbnail generation. Exercise the indexer with a small non-square tagged image, decode the stored tiny BLOB and keep the existing no-upscaling check.",
+      "history": "unmatched in reviewed history. November 26 olsen-01/02 cover transactional preservation of stored rows; November 26 olsen-03 separates decoder fixtures and execution. None checks which image is encoded when no size tier fits. The November 29 Timeline findings cover another owner.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ]
+    },
+    {
+      "id": "olsen-03",
+      "class": "product-defect",
+      "title": "The thumbnail CLI cannot export a thumbnail that is present in the catalog",
+      "contract": "The documented thumbnail command writes the selected photo and size's existing JPEG BLOB to the caller's output path.",
+      "provenance": "specs/olsen_specs.md:1451 describes selecting data by photo and size and specs/olsen_specs.md:1463 describes writing that data to file. The current supported numeric sizes are declared at cmd/olsen/main.go:230. The replay queried the actual catalog independently for the specified photo's 256px BLOB.",
+      "evidence": "cmd/olsen/cli_integration_test.go:230 runs only thumbnail --help, ignores its exit code and checks two diagnostic substrings. It passed while the real command exited 1 with 'no such column: thumbnail_data' and created no file. internal/database/schema.go:75 defines data and internal/database/database.go:153 writes it. cmd/olsen/commands.go:361 selects thumbnail_data. Replacing just that projection on the export path returned exactly the existing 2,362 bytes. With a different JPEG encoding and CLI flag order the repaired command returned the correspondingly different 2,350 bytes.",
+      "decision": "Repair the exact-size lookup and extend the built-binary test to export an indexed photo into a fresh directory. Compare the output to the requested catalog row. Keep the CLI's size parsing and the explorer's separate smaller-size fallback semantics.",
+      "history": "related mechanism. November 27 PDA's exported-attachment replay (November 26 pda-02; replay control d3dfc73ed6d4ddba) demonstrated that surface assertions can miss absent or incorrect export bytes. Olsen's failing operation is a SQLite projection behind a help-only test. November 26 olsen-01 through olsen-04 and the November 29 Timeline report cover different mechanisms.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ]
+    },
+    {
+      "id": "olsen-04",
+      "class": "retain",
+      "title": "Keep size validation and fallback ordering as separate model contracts",
+      "contract": "The boundary accepts the four published sizes and rejects unsupported strings. An explorer fallback checks the requested size before successively smaller candidates.",
+      "provenance": "cmd/olsen/main.go:230 lists the supported sizes. internal/explorer/repository.go:334 documents the smaller-size fallback.",
+      "evidence": "pkg/models/types_test.go:11 supplies four literal input strings and pkg/models/types_test.go:27 explicitly rejects nine malformed/unsupported values. pkg/models/types_test.go:37 enumerates the fallback order for each size. Both native tests passed. These checks exercise parsing and order apart from reading a BLOB.",
+      "decision": "Retain both tests and the independent SQLite/CLI extraction proof.",
+      "history": "no finding. Neither November 26's Olsen database/RAW/runner findings nor November 29's Timeline report proposed deleting these boundary tests.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root: python3 evidence/public/olsen/replay.py sources/olsen pinned",
+      "result": "Native quality package, CLI test, Go build and index exited 0. The audit exited 1: tags 5 and 8 were exchanged, small tag 6 stayed sideways, and export exited 1 for an existing row. Six other standard orientations and the small unrotated photo matched independently.",
+      "evidence": "pinned.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/olsen/replay.py sources/olsen repaired",
+      "result": "Exit 0. Only the two orientation maps, the pixels fed to the fallback encoder and the export SQL projection changed in the disposable copy. All ten stored images matched. The command wrote the requested 2,362 bytes.",
+      "evidence": "repaired.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/olsen/replay.py sources/olsen fault",
+      "result": "Exit 1. Substituting a transpose for the repaired tag-6 rotation preserved dimensions. Both native test commands passed. Both tag-6 landmark checks failed; the separate export comparison still passed.",
+      "evidence": "fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/olsen/replay.py sources/olsen allowed",
+      "result": "Exit 0. On the same repaired source, JPEG quality 72 instead of 96 and flags preceding the photo ID preserved all layouts and export. The stored and exported JPEG both measured 2,350 bytes.",
+      "evidence": "allowed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From sources/olsen: GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOMODCACHE=/tmp/olsen-current-audit/gopath/pkg/mod GOCACHE=/tmp/test-audit-go-cache /tmp/test-audit-toolchain/go/bin/go test -mod=readonly ./pkg/models -count=1 -v",
+      "result": "Exit 0: TestParseThumbnailSize and TestThumbnailSizeFallbackOrder both passed.",
+      "evidence": "",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Make the oriented image the single input to every thumbnail encoder, including the below-64px fallback. The image-stage owner can enforce one orientation application; independent landmark assertions still establish the correct EXIF maps. The database can own an exact-size lookup for the CLI, keeping column selection with the schema. The explorer can apply its own decreasing-size retry policy on that lookup. Retain tests for CLI parsing, exact stored bytes and the distinct explorer behavior.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Correct EXIF thumbnail orientation at regular and original sizes",
+      "rationale": "The quality pipeline and indexer's native-size fallback serve the same displayed-thumbnail contract. Accept when all eight labeled orientations match, a below-64px tag-6 JPEG stays at its correctly rotated natural dimensions, and the no-upscale tests pass.",
+      "overlap": "Verified open #16 changes action versions only in CI, mutation and Ruff workflows. #13 changes only Ruff workflow triggers. Neither covers quality, indexing or these tests."
+    },
+    {
+      "disposition": "create",
+      "title": "Export the requested catalog thumbnail through the CLI",
+      "rationale": "The CLI and database reader own exact-size extraction. Have the built binary export from a real catalog containing distinguishable photos and sizes. Require the destination bytes to match the selected row. Keep help discovery and the independent explorer fallback contract.",
+      "overlap": "Verified #16 changes action versions in three workflows and #13 changes the Ruff trigger. Neither touches the CLI, SQLite lookup or CLI tests."
+    }
+  ],
+  "limitations": [
+    "Ten generated JPEGs cover EXIF layout on stored 64px thumbnails and one export at 256px. This run did not exercise RAW libraries, real camera files, browser rendering, all export sizes or absent-row behavior.",
+    "Hosted CI supplies the exact-revision broad result. Local execution used Go 1.27.4 and cached dependencies. Scratch runs disabled VCS stamping because the verified source snapshot has no repository metadata."
+  ],
+  "tool_feedback": "At different points in the same thumbnail flow the appropriate oracle changes. Gray-block centers tolerated ordinary JPEG encoding differences for orientation. Export needed exact equality with the matching database row. Watching only the CLI output would have hidden the indexer's independent image defects because the read failed first.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 17,
+    "task": "r17_olsen",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "492a001634b3eff6d082b642b5da8371e3069047",
+      "lines": 138,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/mutation.yml",
+      "blob_sha": "c982a9a6513af71de7d472b7c02ee3274ba3fefc",
+      "lines": 27,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/.github/workflows/mutation.yml"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "2114353791b314f07c4c6d9bb85bc120de4c20a9",
+      "lines": 353,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/CLAUDE.md"
+    },
+    {
+      "path": "Makefile",
+      "blob_sha": "e0ef7516a89b64be8082a3aed20b035a734ca11c",
+      "lines": 487,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/Makefile"
+    },
+    {
+      "path": "go.mod",
+      "blob_sha": "5637c88f153897ef3f3e6ba340f8e17d55897b2e",
+      "lines": 24,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/go.mod"
+    },
+    {
+      "path": "cmd/olsen/cli_integration_test.go",
+      "blob_sha": "1e5a3d3ced9f039e133f950ec12765fbe5a043e4",
+      "lines": 383,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/cli_integration_test.go"
+    },
+    {
+      "path": "cmd/olsen/commands.go",
+      "blob_sha": "aba8590e98da964b05514a13f574ece41931ed99",
+      "lines": 442,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/commands.go"
+    },
+    {
+      "path": "cmd/olsen/doc_sync_test.go",
+      "blob_sha": "0e966836f73388aeec85b2e63e011a09defd1d40",
+      "lines": 169,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/doc_sync_test.go"
+    },
+    {
+      "path": "cmd/olsen/main.go",
+      "blob_sha": "28c2a3778768aae441378dba3e1b7c6a2add2183",
+      "lines": 277,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/main.go"
+    },
+    {
+      "path": "docs/archive/completed/THUMBNAIL_QUALITY_IMPLEMENTATION_STATUS.md",
+      "blob_sha": "e73bfd7ba880b51693d347905ecbbcaea768643d",
+      "lines": 402,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/docs/archive/completed/THUMBNAIL_QUALITY_IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "path": "internal/database/database.go",
+      "blob_sha": "0eb2eb7d0bb1822616d609d798f536724a2350fb",
+      "lines": 265,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/database/database.go"
+    },
+    {
+      "path": "internal/database/schema.go",
+      "blob_sha": "a1ef5e5778c79201cc13330f33cc31bd956f7de3",
+      "lines": 207,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/database/schema.go"
+    },
+    {
+      "path": "internal/explorer/repository.go",
+      "blob_sha": "0be215e34b159ec994ab270f5e03a6e7c8f6d4a6",
+      "lines": 723,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/explorer/repository.go"
+    },
+    {
+      "path": "internal/indexer/indexer.go",
+      "blob_sha": "9171b9721eacb39fc5ed308a552bf82877d58dc7",
+      "lines": 804,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/indexer/indexer.go"
+    },
+    {
+      "path": "internal/indexer/metadata.go",
+      "blob_sha": "ca50f0e6a04658a29c3837e7fa51e32e6b29df9a",
+      "lines": 251,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/indexer/metadata.go"
+    },
+    {
+      "path": "internal/indexer/thumbnail.go",
+      "blob_sha": "9e2d0d6291d83c6989b23dbea873aa50d2aef295",
+      "lines": 129,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/indexer/thumbnail.go"
+    },
+    {
+      "path": "internal/indexer/thumbnail_test.go",
+      "blob_sha": "2e385e7f9718f83cad26b0293b5e0cb8258766b1",
+      "lines": 211,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/indexer/thumbnail_test.go"
+    },
+    {
+      "path": "internal/quality/orientation.go",
+      "blob_sha": "b8bd35b622b2ca1a556f5e5f791f633953fdc4cd",
+      "lines": 166,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/orientation.go"
+    },
+    {
+      "path": "internal/quality/pipeline.go",
+      "blob_sha": "09e3c89421491650c9d7a13a0093b36addeb3b20",
+      "lines": 309,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/pipeline.go"
+    },
+    {
+      "path": "internal/quality/quality_test.go",
+      "blob_sha": "1dab7cfb2ee909180d6038410daa3b619a66a1c1",
+      "lines": 183,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/quality_test.go"
+    },
+    {
+      "path": "internal/quality/resize_differential_test.go",
+      "blob_sha": "953eae897245a8a19871fa44207b06d2127260b7",
+      "lines": 102,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/resize_differential_test.go"
+    },
+    {
+      "path": "pkg/models/types.go",
+      "blob_sha": "331793dbc54b26e27f32c22275f662b601c847e2",
+      "lines": 221,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/pkg/models/types.go"
+    },
+    {
+      "path": "pkg/models/types_test.go",
+      "blob_sha": "a62f96976d1dee2a1d93029b2779fa480c6caab7",
+      "lines": 51,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/pkg/models/types_test.go"
+    },
+    {
+      "path": "specs/olsen_specs.md",
+      "blob_sha": "d75513f1e3cbca5d2ccad8d070cbab1c64d83d1f",
+      "lines": 1735,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/specs/olsen_specs.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "docs/archive/completed/THUMBNAIL_QUALITY_IMPLEMENTATION_STATUS.md",
+      "line": 35,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/docs/archive/completed/THUMBNAIL_QUALITY_IMPLEMENTATION_STATUS.md#L35"
+    },
+    {
+      "path": "cmd/olsen/cli_integration_test.go",
+      "line": 40,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/cli_integration_test.go#L40"
+    },
+    {
+      "path": "cmd/olsen/cli_integration_test.go",
+      "line": 230,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/cli_integration_test.go#L230"
+    },
+    {
+      "path": "internal/quality/quality_test.go",
+      "line": 24,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/quality_test.go#L24"
+    },
+    {
+      "path": "internal/quality/quality_test.go",
+      "line": 136,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/quality_test.go#L136"
+    },
+    {
+      "path": "internal/explorer/repository.go",
+      "line": 334,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/explorer/repository.go#L334"
+    },
+    {
+      "path": "internal/quality/orientation.go",
+      "line": 7,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/orientation.go#L7"
+    },
+    {
+      "path": "internal/quality/orientation.go",
+      "line": 55,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/orientation.go#L55"
+    },
+    {
+      "path": "internal/quality/orientation.go",
+      "line": 82,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/orientation.go#L82"
+    },
+    {
+      "path": ".github/workflows/mutation.yml",
+      "line": 26,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/.github/workflows/mutation.yml#L26"
+    },
+    {
+      "path": "internal/database/database.go",
+      "line": 153,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/database/database.go#L153"
+    },
+    {
+      "path": "internal/quality/pipeline.go",
+      "line": 98,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/pipeline.go#L98"
+    },
+    {
+      "path": "internal/quality/pipeline.go",
+      "line": 104,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/quality/pipeline.go#L104"
+    },
+    {
+      "path": "internal/database/schema.go",
+      "line": 75,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/database/schema.go#L75"
+    },
+    {
+      "path": "internal/indexer/indexer.go",
+      "line": 542,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/indexer/indexer.go#L542"
+    },
+    {
+      "path": "internal/indexer/indexer.go",
+      "line": 548,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/internal/indexer/indexer.go#L548"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 50,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/.github/workflows/ci.yml#L50"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 67,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/.github/workflows/ci.yml#L67"
+    },
+    {
+      "path": "pkg/models/types_test.go",
+      "line": 11,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/pkg/models/types_test.go#L11"
+    },
+    {
+      "path": "pkg/models/types_test.go",
+      "line": 27,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/pkg/models/types_test.go#L27"
+    },
+    {
+      "path": "pkg/models/types_test.go",
+      "line": 37,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/pkg/models/types_test.go#L37"
+    },
+    {
+      "path": "cmd/olsen/commands.go",
+      "line": 361,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/commands.go#L361"
+    },
+    {
+      "path": "specs/olsen_specs.md",
+      "line": 1451,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/specs/olsen_specs.md#L1451"
+    },
+    {
+      "path": "specs/olsen_specs.md",
+      "line": 1463,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/specs/olsen_specs.md#L1463"
+    },
+    {
+      "path": "cmd/olsen/main.go",
+      "line": 230,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/cmd/olsen/main.go#L230"
+    },
+    {
+      "path": "Makefile",
+      "line": 97,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/Makefile#L97"
+    },
+    {
+      "path": "Makefile",
+      "line": 213,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/Makefile#L213"
+    },
+    {
+      "path": "Makefile",
+      "line": 216,
+      "url": "https://github.com/adewale/olsen/blob/0697b81deca8c35ea822a7d31400bf2989c56f16/Makefile#L216"
+    }
+  ],
+  "evidence_files": {
+    "allowed.log": {
+      "bytes": 1183,
+      "sha256": "89b01e166a681534a41e9434dda7b67f7eb5181e07eadd4c0edbee803101bdd6"
+    },
+    "fault.log": {
+      "bytes": 1181,
+      "sha256": "40e48d7034a11e27280ef5682807ead760b763b3e5a0e75b991cb8ac5c890473"
+    },
+    "pinned.log": {
+      "bytes": 1247,
+      "sha256": "f3c7497407c35fa644f2662992124a5bacaf340cf36c52922a335a33907dc4d1"
+    },
+    "repaired.log": {
+      "bytes": 1184,
+      "sha256": "a108a5a788f67df1fc67a7fca4798a5ed3d569d3f467f7f1206c312ab672cede"
+    },
+    "replay.py": {
+      "bytes": 6485,
+      "sha256": "875dea60315d16ef6c79c4900de7b4937459ea83a99755d062aac6575a6395aa"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 16,
+      "title": "Bump the github-actions group with 5 updates",
+      "url": "https://github.com/adewale/olsen/pull/16",
+      "head": "3361af6b86b6a0a50300b4833dd5aec4cbc5a04c",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/mutation.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "4e51c8291b104ee1216deba19193f67be0d9acde364c8b740ee732280a5ecd95",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 13,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/olsen/pull/13",
+      "head": "f14431f08a16eff37a581ef7299d81006a8716d9",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/olsen",
+    "revision": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:12.352575+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-26T04:08:29Z",
+        "completed_at": "2026-11-26T04:09:16Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45753297846/job/139685916042",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-26T04:08:28Z",
+        "completed_at": "2026-11-26T04:08:59Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45753293912/job/139685908110",
+        "app": "github-actions"
+      },
+      {
+        "name": "Mutation test critical packages",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-23T17:35:05Z",
+        "completed_at": "2026-11-23T17:40:01Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45229240487/job/137883966710",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-19T04:08:31Z",
+        "completed_at": "2026-11-19T04:09:18Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/44456241299/job/135331831430",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-19T04:08:29Z",
+        "completed_at": "2026-11-19T04:08:54Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/44456236906/job/135331817471",
+        "app": "github-actions"
+      },
+      {
+        "name": "Mutation test critical packages",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-16T15:05:10Z",
+        "completed_at": "2026-11-16T15:10:39Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43892576344/job/133387423713",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-12T04:08:39Z",
+        "completed_at": "2026-11-12T04:09:27Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43152830059/job/130965819798",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-12T04:08:36Z",
+        "completed_at": "2026-11-12T04:09:04Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43152825272/job/130965805409",
+        "app": "github-actions"
+      },
+      {
+        "name": "Mutation test critical packages",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-09T15:28:19Z",
+        "completed_at": "2026-11-09T15:33:13Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42644983132/job/129255708905",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:48:15Z",
+        "completed_at": "2026-11-05T13:49:12Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037571349/job/127279601382",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:47:16Z",
+        "completed_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037564197/job/127279576593",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:38:29Z",
+        "completed_at": "2026-11-05T13:38:30Z",
+        "html_url": "https://github.com/adewale/olsen/runs/127279543568",
+        "app": "dependabot"
+      },
+      {
+        "name": "Build (ubuntu-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:46:15Z",
+        "completed_at": "2026-11-05T13:46:41Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553605/job/127279531387",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build (macos-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:38:40Z",
+        "completed_at": "2026-11-05T13:39:12Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553605/job/127279531231",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build with RAW support",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:45:20Z",
+        "completed_at": "2026-11-05T13:46:16Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553605/job/127279530931",
+        "app": "github-actions"
+      },
+      {
+        "name": "Test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:45:06Z",
+        "completed_at": "2026-11-05T13:51:35Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553605/job/127279530545",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:40:01Z",
+        "completed_at": "2026-11-05T13:40:08Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553685/job/127279530023",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "started_at": "2026-11-05T13:41:44Z",
+        "completed_at": "2026-11-05T13:41:53Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553614/job/127279529877",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45753297846,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1731741716",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:08:25Z",
+        "updated_at": "2026-11-26T04:09:17Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45753297846"
+      },
+      {
+        "id": 45753293912,
+        "name": "github_actions in /. - Update #1731741586",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:08:24Z",
+        "updated_at": "2026-11-26T04:09:00Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45753293912"
+      },
+      {
+        "id": 45229240487,
+        "name": "Mutation Testing",
+        "event": "schedule",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T17:35:02Z",
+        "updated_at": "2026-11-23T17:40:02Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45229240487"
+      },
+      {
+        "id": 44456241299,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1715729027",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:08:27Z",
+        "updated_at": "2026-11-19T04:09:19Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/44456241299"
+      },
+      {
+        "id": 44456236906,
+        "name": "github_actions in /. - Update #1715728858",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:08:25Z",
+        "updated_at": "2026-11-19T04:08:54Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/44456236906"
+      },
+      {
+        "id": 43892576344,
+        "name": "Mutation Testing",
+        "event": "schedule",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T15:05:08Z",
+        "updated_at": "2026-11-16T15:10:40Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43892576344"
+      },
+      {
+        "id": 43152830059,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1697451090",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:08:35Z",
+        "updated_at": "2026-11-12T04:09:28Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43152830059"
+      },
+      {
+        "id": 43152825272,
+        "name": "github_actions in /. - Update #1697450971",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:08:33Z",
+        "updated_at": "2026-11-12T04:09:05Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43152825272"
+      },
+      {
+        "id": 42644983132,
+        "name": "Mutation Testing",
+        "event": "schedule",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T15:28:16Z",
+        "updated_at": "2026-11-09T15:33:13Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42644983132"
+      },
+      {
+        "id": 42037571349,
+        "name": "github_actions in /. - Update #1683220773",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:34Z",
+        "updated_at": "2026-11-05T13:49:13Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037571349"
+      },
+      {
+        "id": 42037564197,
+        "name": "github_actions in /. - Update #1683220702",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:31Z",
+        "updated_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037564197"
+      },
+      {
+        "id": 42037553605,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:27Z",
+        "updated_at": "2026-11-05T13:51:36Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553605"
+      },
+      {
+        "id": 42037553614,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:27Z",
+        "updated_at": "2026-11-05T13:41:53Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553614"
+      },
+      {
+        "id": 42037553685,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:27Z",
+        "updated_at": "2026-11-05T13:40:09Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553685"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45753297846,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1731741716",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:08:25Z",
+        "updated_at": "2026-11-26T04:09:17Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45753297846"
+      },
+      {
+        "id": 45753293912,
+        "name": "github_actions in /. - Update #1731741586",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T04:08:24Z",
+        "updated_at": "2026-11-26T04:09:00Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45753293912"
+      },
+      {
+        "id": 45229240487,
+        "name": "Mutation Testing",
+        "event": "schedule",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-23T17:35:02Z",
+        "updated_at": "2026-11-23T17:40:02Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/45229240487"
+      },
+      {
+        "id": 44456241299,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1715729027",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:08:27Z",
+        "updated_at": "2026-11-19T04:09:19Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/44456241299"
+      },
+      {
+        "id": 44456236906,
+        "name": "github_actions in /. - Update #1715728858",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T04:08:25Z",
+        "updated_at": "2026-11-19T04:08:54Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/44456236906"
+      },
+      {
+        "id": 43892576344,
+        "name": "Mutation Testing",
+        "event": "schedule",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T15:05:08Z",
+        "updated_at": "2026-11-16T15:10:40Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43892576344"
+      },
+      {
+        "id": 43152830059,
+        "name": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1697451090",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:08:35Z",
+        "updated_at": "2026-11-12T04:09:28Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43152830059"
+      },
+      {
+        "id": 43152825272,
+        "name": "github_actions in /. - Update #1697450971",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T04:08:33Z",
+        "updated_at": "2026-11-12T04:09:05Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/43152825272"
+      },
+      {
+        "id": 42644983132,
+        "name": "Mutation Testing",
+        "event": "schedule",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-09T15:28:16Z",
+        "updated_at": "2026-11-09T15:33:13Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42644983132"
+      },
+      {
+        "id": 42037571349,
+        "name": "github_actions in /. - Update #1683220773",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:34Z",
+        "updated_at": "2026-11-05T13:49:13Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037571349"
+      },
+      {
+        "id": 42037564197,
+        "name": "github_actions in /. - Update #1683220702",
+        "event": "dynamic",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:31Z",
+        "updated_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037564197"
+      },
+      {
+        "id": 42037553605,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:27Z",
+        "updated_at": "2026-11-05T13:51:36Z",
+        "html_url": "https://github.com/adewale/olsen/actions/runs/42037553605"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45753297846,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-go, golangci/golangci-lint-action, actions/upload-artifact, astral-sh/setup-uv - Update #1731741716",
+        "sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T04:08:29Z",
+            "completed_at": "2026-11-26T04:09:16Z",
+            "html_url": "https://github.com/adewale/olsen/actions/runs/45753297846/job/139685916042"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45753293912,
+        "workflow": "github_actions in /. - Update #1731741586",
+        "sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T04:08:28Z",
+            "completed_at": "2026-11-26T04:08:59Z",
+            "html_url": "https://github.com/adewale/olsen/actions/runs/45753293912/job/139685908110"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45229240487,
+        "workflow": "Mutation Testing",
+        "sha": "0697b81deca8c35ea822a7d31400bf2989c56f16",
+        "jobs": [
+          {
+            "name": "Mutation test critical packages",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-23T17:35:05Z",
+            "completed_at": "2026-11-23T17:40:01Z",
+            "html_url": "https://github.com/adewale/olsen/actions/runs/45229240487/job/137883966710"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 7,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 7,
+        "title": "Fix audit findings: correctness bugs, security, CI, and code quality",
+        "url": "https://github.com/adewale/olsen/pull/7",
+        "shared_paths": [
+          "cmd/olsen/cli_integration_test.go"
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Test audit: seed facet/engine tests, real-SQLite temporal counts and HTTP zero-result test, compile LibRaw tests in CI, DB smoke test",
+        "url": "https://github.com/adewale/olsen/pull/11",
+        "shared_paths": [
+          "cmd/olsen/cli_integration_test.go"
+        ]
+      }
+    ]
+  }
+}

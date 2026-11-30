@@ -1,0 +1,1045 @@
+{
+  "repository": "adewale/slide-maker",
+  "revision": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The static and rendered checks both accepted translucent body text that Chromium painted at 2.81:1 contrast, below the required 4.5:1. Both rejected an opaque token that painted the same pixels. The static linter also rejected a valid shorthand for a 14:1 charcoal. Repair the contrast calculation in both checkers and retain their ordinary opaque-color controls.",
+  "scope": "The frozen tree has 343 blobs, six Actions workflows, nine gallery decks and one Node unit-test file. Reviewed the body-text contrast rule in the fast static and weekly rendered tiers. Used the complete 18-file examples/demo as the static fixture and a single local 16px paragraph on its opaque background for the rendered checker. Separately read the acceptance contract, CSS declarations, threshold calculations, runner and unit assertions.",
+  "read": [
+    "README.md",
+    ".github/workflows/verify.yml",
+    ".github/workflows/rendered-gate.yml",
+    "package.json",
+    "package-lock.json",
+    "skills/slide-maker/ACCEPTANCE_CHECKLIST.md",
+    "tools/deck-lint.mjs",
+    "tools/deck-lint.test.mjs",
+    "tools/gate-check.mjs",
+    "tools/render-gate.mjs",
+    "tools/slidev-nav.mjs",
+    "examples/demo/slides.md",
+    "examples/demo/styles/tokens.css",
+    "examples/demo/styles/theme.css",
+    "examples/demo/styles/index.css",
+    "examples/demo/styles/transitions.css",
+    "examples/demo/deck.spec.md",
+    "examples/demo/global-top.vue",
+    "examples/demo/global-bottom.vue",
+    "examples/demo/setup/mermaid-renderer.ts",
+    "examples/demo/setup/shortcuts.ts",
+    "examples/demo/layouts/SplitInsight.vue",
+    "examples/demo/components/AudienceQRCode.vue",
+    "examples/demo/components/KeyboardHelp.vue",
+    "examples/demo/components/MobileScrollView.vue",
+    "examples/demo/components/NavClock.vue",
+    "examples/demo/components/ProgressSegmentBar.vue",
+    "examples/demo/composables/useHelp.ts",
+    "examples/demo/composables/useSections.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Static deck validation and unit tests",
+      "entry": "verify/fast-gates runs npm run lint, npm run gate-check and npm test on main pushes and pull requests (.github/workflows/verify.yml:22, .github/workflows/verify.yml:50, .github/workflows/verify.yml:62).",
+      "receipt": "Exact-SHA fast-gates job 127280788147 passed November 5. Locally all 13 native unit tests passed and the unmodified demo passed the public lint command."
+    },
+    {
+      "name": "Rendered contrast",
+      "entry": "The Monday schedule and manual dispatch run a full build followed by python3 tools/build-and-verify.py --rendered --mobile (.github/workflows/rendered-gate.yml:10, .github/workflows/rendered-gate.yml:38). Sampled node tools/render-gate.mjs directly on a local slide-shaped HTML fixture.",
+      "receipt": "The exact-SHA rendered jobs on November 9, 16 and 23 failed. The latest was job 137888056215. The local controls exercised the native desktop checker on slide 1; the hosted failures are independent of these controls."
+    }
+  ],
+  "findings": [
+    {
+      "id": "slide-maker-01",
+      "class": "test-gap",
+      "title": "Foreground opacity changes the contrast verdict for identical pixels",
+      "contract": "Body text needs 4.5:1 effective contrast. On a known opaque background, equivalent CSS colors should receive the same result.",
+      "provenance": "README.md:93 and skills/slide-maker/ACCEPTANCE_CHECKLIST.md:104 specify the threshold. The demo declares both colors in examples/demo/styles/tokens.css:7 and applies them together in examples/demo/styles/theme.css:6. An independent calculation used sampled Chromium screenshot pixels for the solid foreground swatch and its background.",
+      "evidence": "With #00000066 on #f4f0e8, deck-lint printed 18.5:1 and exited 0. The rendered gate sampled the paragraph and exited 0 with no contrast finding. Its screenshot contained foreground RGB(146,144,139), identical to opaque #92908b, at 2.806:1. Both gates rejected the opaque control. The source rule admits alpha hex at tools/deck-lint.mjs:895, reads only the first three channel pairs at tools/deck-lint.mjs:320 and falls back to luminance 0.5 for the four-digit case at tools/deck-lint.mjs:338. It rejected #222f at 1.7:1, while #222222 painted the same pixels at 13.998:1. The browser sampler parses opacity at tools/render-gate.mjs:101 and passes only fg.rgb to the ratio at tools/render-gate.mjs:117.",
+      "decision": "Repair both public contrast checks. Include equivalence pairs at the 16px body-text boundary while preserving the opaque failure and success as controls.",
+      "history": "unmatched in reviewed history. November 23 PRs #2 and #14 calibrated brightness, navigation and gate execution. November 26 slide-maker-01 and slide-maker-02 concerned viewport/slide selection and failure reporting. The present checker visited the intended slide and evaluated the wrong color. The November 29 report concerns build destination collisions and verifier discovery.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "rejected-allowed-change"
+      ]
+    },
+    {
+      "id": "slide-maker-02",
+      "class": "retain",
+      "title": "Opaque controls distinguish readable and low-contrast text",
+      "contract": "A high-contrast solid foreground passes, and a low-contrast solid foreground produces a body-text finding with the target threshold.",
+      "provenance": "skills/slide-maker/ACCEPTANCE_CHECKLIST.md:104. tools/deck-lint.test.mjs:54 also names the independently known 21:1 black-on-white and 1:1 equal-color endpoints.",
+      "evidence": "The public linter and rendered CLI both passed #222222 at 13.998:1 and both exited 1 for #92908b at 2.806:1. The rendered report identified slide 1, the text ‘Body text’, size 16, ratio 2.81 and required ratio 4.5. Both runs reached the expected slide through tools/slidev-nav.mjs:57.",
+      "decision": "Keep the mathematical endpoint assertions and the browser check on the actual DOM. The browser sees inherited text, resolved styles and text size.",
+      "history": "known replay of the November 26 retained-good-tests entry for tools/deck-lint.test.mjs:54. This sample also exercised the public exits and the rendered paragraph.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root run python3 evidence/public/slide-maker/palette-controls.py. In its isolated copy it runs npm test and npm run lint -- <absolute examples/demo>.",
+      "result": "13 passed, 0 failed, exit 0. Unmodified demo PASS, reported 13.2:1 for body text, exit 0.",
+      "evidence": "palette-results.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "palette-controls.py cases opaque-charcoal and opaque-low-contrast run npm run lint -- <demo copy> and node tools/render-gate.mjs <html fixture> --json <report> --shots <directory>.",
+      "result": "#222222 passed both (0/0). #92908b failed both (1/1). The rendered check reported the 16px paragraph at 2.81:1 against a 4.5:1 minimum.",
+      "evidence": "palette-results.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "palette-controls.py case translucent-low-contrast runs the same two public commands with foreground #00000066.",
+      "result": "Both exited 0. Lint reported 18.5:1. The rendered report listed slide 1 and no violations. Pixels gave 2.806:1, identical to the rejected opaque control.",
+      "evidence": "palette-results.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "palette-controls.py case allowed-opaque-short runs the same two public commands with the equivalent charcoal spelling #222f.",
+      "result": "Lint exited 1 with a 1.7:1 error. The browser exited 0. The swatch pixels and measured 13.998:1 matched #222222 exactly.",
+      "evidence": "palette-results.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Deck authors can edit the CSS tokens directly, and Slidev or theme CSS supplies the final element style. At each checker’s input, preserve all four color channels and composite the foreground against a known opaque background before deriving luminance. Keep the numerical endpoints and independent rendered checks for the actual element, font size, cascade and viewport. These witnesses cover a single opaque background.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Measure effective body-text contrast in the static and rendered gates",
+      "rationale": "Correct the hexadecimal color reader in deck-lint and the computed foreground calculation in render-gate. Accept both charcoal spellings, reject both low-contrast spellings on the demo background and retain the rendered finding’s slide, text, ratio and threshold.",
+      "overlap": "Verified open PR #18 changes GitHub Actions versions in five workflows, and #15 changes Ruff workflow triggers. Neither edits the color readers, assertions or deck fixtures."
+    }
+  ],
+  "limitations": [
+    "Local Node was 24.22.3 versus CI’s 22. Browser controls used system Chromium 156, cached Playwright 1.62.1 versus lockfile 1.58.2, and matching pngjs 7.0.0. They ran the unmodified checker on local route-shaped HTML. The full Slidev browser build, mobile workflow, screenshot-audit and other evaluation tiers were outside the sample.",
+    "The two low-contrast colors are local fixture changes. The present evidence does not identify the cause of the hosted rendered failures or a low-contrast slide in the shipped gallery."
+  ],
+  "tool_feedback": "For visual checkers, compare differently encoded CSS values that paint the same pixels. A solid swatch with the text’s inherited color provided an independent contrast oracle for both public checkers without anti-aliased glyph sampling.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 36,
+    "task": "r36_slide_maker",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "9ee859ee796aa034d5066a4fd2dd1a7bd853573e",
+      "lines": 133,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/README.md"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "blob_sha": "6a6daa6396d722cc1dfcb2abb7f60bacda75de0c",
+      "lines": 73,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/verify.yml"
+    },
+    {
+      "path": ".github/workflows/rendered-gate.yml",
+      "blob_sha": "2ffd061849a2d979f6eb67ea8c1cee728b6a96f3",
+      "lines": 44,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/rendered-gate.yml"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "cedd5e9177b1e2f218e2a4cde1ec4ef0b480aa42",
+      "lines": 62,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "335e15cf3d9e3aed62cb93fb42bbca736cf9994d",
+      "lines": 10360,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/package-lock.json"
+    },
+    {
+      "path": "skills/slide-maker/ACCEPTANCE_CHECKLIST.md",
+      "blob_sha": "8a5569fcf2e41a4e3887e5b30254047c2c653687",
+      "lines": 153,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/skills/slide-maker/ACCEPTANCE_CHECKLIST.md"
+    },
+    {
+      "path": "tools/deck-lint.mjs",
+      "blob_sha": "71df9f2c274d383bfa54d4de88e886aa6bbbcfec",
+      "lines": 1821,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/deck-lint.mjs"
+    },
+    {
+      "path": "tools/deck-lint.test.mjs",
+      "blob_sha": "25217555e496bc979d3bfbc2c255556932b4fa23",
+      "lines": 100,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/deck-lint.test.mjs"
+    },
+    {
+      "path": "tools/gate-check.mjs",
+      "blob_sha": "f70aa0e560795b38f40e3ac8045229276898bf57",
+      "lines": 206,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/gate-check.mjs"
+    },
+    {
+      "path": "tools/render-gate.mjs",
+      "blob_sha": "279e9a75b33cd3ebc5bea70c6cd65d421a64c258",
+      "lines": 279,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/render-gate.mjs"
+    },
+    {
+      "path": "tools/slidev-nav.mjs",
+      "blob_sha": "ca9b054b6107773ca3de5074da4ff876dbd1752e",
+      "lines": 88,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/slidev-nav.mjs"
+    },
+    {
+      "path": "examples/demo/slides.md",
+      "blob_sha": "d95a3df5ae4cd292afc1357a29e03338ba513ee8",
+      "lines": 305,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/slides.md"
+    },
+    {
+      "path": "examples/demo/styles/tokens.css",
+      "blob_sha": "ab84e03a8f4fa83b4002c9b090da2e86de35addf",
+      "lines": 17,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/styles/tokens.css"
+    },
+    {
+      "path": "examples/demo/styles/theme.css",
+      "blob_sha": "0ee68aa939ab5c67eabd53cec3d386855084d3f9",
+      "lines": 193,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/styles/theme.css"
+    },
+    {
+      "path": "examples/demo/styles/index.css",
+      "blob_sha": "da5ac3cf00935bc96949e9f7ce254bac03597d0d",
+      "lines": 28,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/styles/index.css"
+    },
+    {
+      "path": "examples/demo/styles/transitions.css",
+      "blob_sha": "dfe632345cc217753026f84e8c8fb4e730b816f4",
+      "lines": 192,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/styles/transitions.css"
+    },
+    {
+      "path": "examples/demo/deck.spec.md",
+      "blob_sha": "26cd010650daa753e54a21dafda39e3c365313ee",
+      "lines": 148,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/deck.spec.md"
+    },
+    {
+      "path": "examples/demo/global-top.vue",
+      "blob_sha": "16529ab12b72c597a16d77ee7d2b145011d5804a",
+      "lines": 26,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/global-top.vue"
+    },
+    {
+      "path": "examples/demo/global-bottom.vue",
+      "blob_sha": "bf4f01b90d7d4e62dd2fe4ddca11823c845f77ae",
+      "lines": 16,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/global-bottom.vue"
+    },
+    {
+      "path": "examples/demo/setup/mermaid-renderer.ts",
+      "blob_sha": "4b99d780ea51b8f8b02accf137eeb822a907b494",
+      "lines": 15,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/setup/mermaid-renderer.ts"
+    },
+    {
+      "path": "examples/demo/setup/shortcuts.ts",
+      "blob_sha": "4131596d623940c023ceb7061f77a3c9dc95b0d6",
+      "lines": 32,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/setup/shortcuts.ts"
+    },
+    {
+      "path": "examples/demo/layouts/SplitInsight.vue",
+      "blob_sha": "c55d2e44faf6017d0fd10a9bedeab98f0e9feef5",
+      "lines": 43,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/layouts/SplitInsight.vue"
+    },
+    {
+      "path": "examples/demo/components/AudienceQRCode.vue",
+      "blob_sha": "427436d3342f316fda5a957825bd9222486e9692",
+      "lines": 157,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/components/AudienceQRCode.vue"
+    },
+    {
+      "path": "examples/demo/components/KeyboardHelp.vue",
+      "blob_sha": "d34a68d45bfa70141e991b955c93f32975cb00ba",
+      "lines": 221,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/components/KeyboardHelp.vue"
+    },
+    {
+      "path": "examples/demo/components/MobileScrollView.vue",
+      "blob_sha": "2fde2e1d0dca0fa078da3ddabd6d87ed3e518575",
+      "lines": 241,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/components/MobileScrollView.vue"
+    },
+    {
+      "path": "examples/demo/components/NavClock.vue",
+      "blob_sha": "0edaf9eaf7beaad246df826fe6065bc378f6d1ea",
+      "lines": 40,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/components/NavClock.vue"
+    },
+    {
+      "path": "examples/demo/components/ProgressSegmentBar.vue",
+      "blob_sha": "1602505b020a8d222e906a463ec6b268aa3ee5d6",
+      "lines": 74,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/components/ProgressSegmentBar.vue"
+    },
+    {
+      "path": "examples/demo/composables/useHelp.ts",
+      "blob_sha": "60703eb4f25c09f190bb9501c007691cee6b26bc",
+      "lines": 7,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/composables/useHelp.ts"
+    },
+    {
+      "path": "examples/demo/composables/useSections.ts",
+      "blob_sha": "2be63f0f0bd98144bee843ca85818130f37680a1",
+      "lines": 47,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/composables/useSections.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "skills/slide-maker/ACCEPTANCE_CHECKLIST.md",
+      "line": 104,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/skills/slide-maker/ACCEPTANCE_CHECKLIST.md#L104"
+    },
+    {
+      "path": ".github/workflows/rendered-gate.yml",
+      "line": 10,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/rendered-gate.yml#L10"
+    },
+    {
+      "path": ".github/workflows/rendered-gate.yml",
+      "line": 38,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/rendered-gate.yml#L38"
+    },
+    {
+      "path": "examples/demo/styles/tokens.css",
+      "line": 7,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/styles/tokens.css#L7"
+    },
+    {
+      "path": "examples/demo/styles/theme.css",
+      "line": 6,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/examples/demo/styles/theme.css#L6"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "line": 22,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/verify.yml#L22"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "line": 50,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/verify.yml#L50"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "line": 62,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/.github/workflows/verify.yml#L62"
+    },
+    {
+      "path": "tools/deck-lint.test.mjs",
+      "line": 54,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/deck-lint.test.mjs#L54"
+    },
+    {
+      "path": "tools/render-gate.mjs",
+      "line": 101,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/render-gate.mjs#L101"
+    },
+    {
+      "path": "tools/render-gate.mjs",
+      "line": 117,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/render-gate.mjs#L117"
+    },
+    {
+      "path": "tools/slidev-nav.mjs",
+      "line": 57,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/slidev-nav.mjs#L57"
+    },
+    {
+      "path": "tools/deck-lint.mjs",
+      "line": 895,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/deck-lint.mjs#L895"
+    },
+    {
+      "path": "tools/deck-lint.mjs",
+      "line": 320,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/deck-lint.mjs#L320"
+    },
+    {
+      "path": "tools/deck-lint.mjs",
+      "line": 338,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/tools/deck-lint.mjs#L338"
+    },
+    {
+      "path": "README.md",
+      "line": 93,
+      "url": "https://github.com/adewale/slide-maker/blob/5bb2317cc2c7d928d107f74e414dffd7e43087cf/README.md#L93"
+    }
+  ],
+  "evidence_files": {
+    "palette-controls.py": {
+      "bytes": 6298,
+      "sha256": "046ed2c33b346e0a265c87438f4ad6d4e79a6045c103ae37b92b5ac657a4b4b1"
+    },
+    "palette-results.json": {
+      "bytes": 3524,
+      "sha256": "605b965f1e38cb468bdc29ba7134617123e330bd9823dd41568cd4604ee77875"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 18,
+      "title": "Bump the github-actions group with 7 updates",
+      "url": "https://github.com/adewale/slide-maker/pull/18",
+      "head": "71b9003d6099a9f1a9db72d4d59178c09194e005",
+      "head_verified": true,
+      "changed_files": 5,
+      "recorded_paths": 5,
+      "paths": [
+        ".github/workflows/deploy-pages.yml",
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/rendered-gate.yml",
+        ".github/workflows/ruff.yml",
+        ".github/workflows/verify.yml"
+      ],
+      "paths_sha256": "db45ff7eca6f1c0823cb5fcca7118a208801863f0b4c9225d7bbdc64a1a13a26",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 15,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/slide-maker/pull/15",
+      "head": "a2103db2952b735ddfb963e9e1260e1a5ee81e2b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/slide-maker",
+    "revision": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:20.512155+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-26T12:24:47Z",
+        "completed_at": "2026-11-26T12:25:53Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819394119/job/139907399865",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-26T12:24:46Z",
+        "completed_at": "2026-11-26T12:25:14Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819389582/job/139907388764",
+        "app": "github-actions"
+      },
+      {
+        "name": "rendered",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-23T17:41:39Z",
+        "completed_at": "2026-11-23T17:50:51Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45230397861/job/137888056215",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-19T12:24:43Z",
+        "completed_at": "2026-11-19T12:25:42Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/44523619744/job/135558332130",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-19T12:24:42Z",
+        "completed_at": "2026-11-19T12:25:04Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/44523614194/job/135558316509",
+        "app": "github-actions"
+      },
+      {
+        "name": "rendered",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-16T15:14:17Z",
+        "completed_at": "2026-11-16T15:23:19Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43894168605/job/133393081643",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-12T12:24:52Z",
+        "completed_at": "2026-11-12T12:25:55Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43217649379/job/131180874314",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-12T12:24:51Z",
+        "completed_at": "2026-11-12T12:25:22Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43217645556/job/131180864436",
+        "app": "github-actions"
+      },
+      {
+        "name": "rendered",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-09T15:39:22Z",
+        "completed_at": "2026-11-09T15:50:57Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42646846901/job/129262277234",
+        "app": "github-actions"
+      },
+      {
+        "name": "deploy",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:48:18Z",
+        "completed_at": "2026-11-05T13:49:25Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918480/job/127282026158",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:51:00Z",
+        "completed_at": "2026-11-05T13:51:26Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037933433/job/127280846701",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:46:59Z",
+        "completed_at": "2026-11-05T13:48:16Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037930383/job/127280835050",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:40:59Z",
+        "completed_at": "2026-11-05T13:41:00Z",
+        "html_url": "https://github.com/adewale/slide-maker/runs/127280805791",
+        "app": "dependabot"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:49:11Z",
+        "completed_at": "2026-11-05T13:49:16Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918595/job/127280789140",
+        "app": "github-actions"
+      },
+      {
+        "name": "build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:42:00Z",
+        "completed_at": "2026-11-05T13:43:22Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918480/job/127280788377",
+        "app": "github-actions"
+      },
+      {
+        "name": "fast-gates",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:44:15Z",
+        "completed_at": "2026-11-05T13:44:39Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918600/job/127280788147",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:44:06Z",
+        "completed_at": "2026-11-05T13:44:13Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918445/job/127280787888",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "started_at": "2026-11-05T13:51:13Z",
+        "completed_at": "2026-11-05T13:51:20Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918388/job/127280787346",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45819394119,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1732592871",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:24:43Z",
+        "updated_at": "2026-11-26T12:25:53Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819394119"
+      },
+      {
+        "id": 45819389582,
+        "name": "github_actions in /. - Update #1732592749",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:24:42Z",
+        "updated_at": "2026-11-26T12:25:15Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819389582"
+      },
+      {
+        "id": 45230397861,
+        "name": "rendered-gate",
+        "event": "schedule",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-23T17:41:36Z",
+        "updated_at": "2026-11-23T17:50:52Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45230397861"
+      },
+      {
+        "id": 44523619744,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1716466195",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:24:40Z",
+        "updated_at": "2026-11-19T12:25:42Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/44523619744"
+      },
+      {
+        "id": 44523614194,
+        "name": "github_actions in /. - Update #1716466104",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:24:38Z",
+        "updated_at": "2026-11-19T12:25:04Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/44523614194"
+      },
+      {
+        "id": 43894168605,
+        "name": "rendered-gate",
+        "event": "schedule",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-16T15:14:14Z",
+        "updated_at": "2026-11-16T15:23:20Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43894168605"
+      },
+      {
+        "id": 43217649379,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1698318612",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:24:48Z",
+        "updated_at": "2026-11-12T12:25:56Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43217649379"
+      },
+      {
+        "id": 43217645556,
+        "name": "github_actions in /. - Update #1698318528",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:24:46Z",
+        "updated_at": "2026-11-12T12:25:22Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43217645556"
+      },
+      {
+        "id": 42646846901,
+        "name": "rendered-gate",
+        "event": "schedule",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-09T15:39:19Z",
+        "updated_at": "2026-11-09T15:50:58Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42646846901"
+      },
+      {
+        "id": 42037933433,
+        "name": "github_actions in /. - Update #1683223244",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:03Z",
+        "updated_at": "2026-11-05T13:51:27Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037933433"
+      },
+      {
+        "id": 42037930383,
+        "name": "github_actions in /. - Update #1683223215",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:01Z",
+        "updated_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037930383"
+      },
+      {
+        "id": 42037918600,
+        "name": "verify",
+        "event": "push",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:57Z",
+        "updated_at": "2026-11-05T13:44:40Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918600"
+      },
+      {
+        "id": 42037918388,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:56Z",
+        "updated_at": "2026-11-05T13:51:21Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918388"
+      },
+      {
+        "id": 42037918480,
+        "name": "Deploy to GitHub Pages",
+        "event": "push",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:56Z",
+        "updated_at": "2026-11-05T13:49:26Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918480"
+      },
+      {
+        "id": 42037918595,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:56Z",
+        "updated_at": "2026-11-05T13:49:17Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918595"
+      },
+      {
+        "id": 42037918445,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:56Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918445"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45819394119,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1732592871",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:24:43Z",
+        "updated_at": "2026-11-26T12:25:53Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819394119"
+      },
+      {
+        "id": 45819389582,
+        "name": "github_actions in /. - Update #1732592749",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:24:42Z",
+        "updated_at": "2026-11-26T12:25:15Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819389582"
+      },
+      {
+        "id": 45230397861,
+        "name": "rendered-gate",
+        "event": "schedule",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-23T17:41:36Z",
+        "updated_at": "2026-11-23T17:50:52Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/45230397861"
+      },
+      {
+        "id": 44523619744,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1716466195",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:24:40Z",
+        "updated_at": "2026-11-19T12:25:42Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/44523619744"
+      },
+      {
+        "id": 44523614194,
+        "name": "github_actions in /. - Update #1716466104",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:24:38Z",
+        "updated_at": "2026-11-19T12:25:04Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/44523614194"
+      },
+      {
+        "id": 43894168605,
+        "name": "rendered-gate",
+        "event": "schedule",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-16T15:14:14Z",
+        "updated_at": "2026-11-16T15:23:20Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43894168605"
+      },
+      {
+        "id": 43217649379,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1698318612",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:24:48Z",
+        "updated_at": "2026-11-12T12:25:56Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43217649379"
+      },
+      {
+        "id": 43217645556,
+        "name": "github_actions in /. - Update #1698318528",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:24:46Z",
+        "updated_at": "2026-11-12T12:25:22Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/43217645556"
+      },
+      {
+        "id": 42646846901,
+        "name": "rendered-gate",
+        "event": "schedule",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-09T15:39:19Z",
+        "updated_at": "2026-11-09T15:50:58Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42646846901"
+      },
+      {
+        "id": 42037933433,
+        "name": "github_actions in /. - Update #1683223244",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:03Z",
+        "updated_at": "2026-11-05T13:51:27Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037933433"
+      },
+      {
+        "id": 42037930383,
+        "name": "github_actions in /. - Update #1683223215",
+        "event": "dynamic",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:01Z",
+        "updated_at": "2026-11-05T13:48:17Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037930383"
+      },
+      {
+        "id": 42037918600,
+        "name": "verify",
+        "event": "push",
+        "head_sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:57Z",
+        "updated_at": "2026-11-05T13:44:40Z",
+        "html_url": "https://github.com/adewale/slide-maker/actions/runs/42037918600"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45819394119,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/configure-pages, actions/upload-pages-artifact, actions/deploy-pages, actions/setup-python, astral-sh/setup-uv - Update #1732592871",
+        "sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:24:47Z",
+            "completed_at": "2026-11-26T12:25:53Z",
+            "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819394119/job/139907399865"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45819389582,
+        "workflow": "github_actions in /. - Update #1732592749",
+        "sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:24:46Z",
+            "completed_at": "2026-11-26T12:25:14Z",
+            "html_url": "https://github.com/adewale/slide-maker/actions/runs/45819389582/job/139907388764"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45230397861,
+        "workflow": "rendered-gate",
+        "sha": "5bb2317cc2c7d928d107f74e414dffd7e43087cf",
+        "jobs": [
+          {
+            "name": "rendered",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-11-23T17:41:39Z",
+            "completed_at": "2026-11-23T17:50:51Z",
+            "html_url": "https://github.com/adewale/slide-maker/actions/runs/45230397861/job/137888056215"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 8,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Flash-bang rule, AI-slop rubric, and a predictive eval/gate stack",
+        "url": "https://github.com/adewale/slide-maker/pull/2",
+        "shared_paths": [
+          "tools/render-gate.mjs"
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Lesson 18 nav smoke per PR, deploy gated on verify, no swallowed navigation, executed recall",
+        "url": "https://github.com/adewale/slide-maker/pull/14",
+        "shared_paths": [
+          "tools/render-gate.mjs",
+          "tools/slidev-nav.mjs"
+        ]
+      }
+    ]
+  }
+}

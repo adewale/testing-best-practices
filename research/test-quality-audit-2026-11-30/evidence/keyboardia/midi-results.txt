@@ -1,0 +1,186 @@
+midi-writer-js=3.1.1
+vitest=4.1.11
+vite=7.3.6
+fast-check=4.5.3
+tsx=4.21.0
+
+[pinned-native] npm run test:unit -- --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+> keyboardia@0.2.0 test:unit
+> vitest run --project unit --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+
+ RUN  v4.1.11 /tmp/test-quality-keyboardia-qik32ng0
+
+
+ Test Files  3 passed (3)
+      Tests  166 passed (166)
+   Start at  10:39:20
+   Duration  1.49s (transform 188ms, setup 314ms, import 204ms, tests 85ms, environment 493ms)
+
+observed_exit=0
+
+[pinned-program-routing] node --import tsx read-midi.mjs channels
+[{"name":"Tempo","programs":[],"notes":[]},{"name":"synth:bass","programs":[[2,32]],"notes":[[1,60]]},{"name":"synth:lead","programs":[[3,80]],"notes":[[2,61]]},{"name":"clap","programs":[],"notes":[[10,39]]}]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     2,
+-     1,
+      32
+    ]
+  ]
+
+    at file:///tmp/test-quality-keyboardia-qik32ng0/read-midi.mjs:81:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ [ 2, 32 ] ],
+  expected: [ [ 1, 32 ] ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+observed_exit=1
+
+[pinned-drum] node --import tsx read-midi.mjs clap
+[{"name":"Tempo","programs":[],"notes":[]},{"name":"synth:bass","programs":[[2,32]],"notes":[[1,60]]},{"name":"synth:lead","programs":[[3,80]],"notes":[[2,61]]},{"name":"clap","programs":[],"notes":[[10,39]]}]
+observed_exit=0
+
+[corrected-writer-adapter] node --import tsx read-midi.mjs channels
+[{"name":"Tempo","programs":[],"notes":[]},{"name":"synth:bass","programs":[[1,32]],"notes":[[1,60]]},{"name":"synth:lead","programs":[[2,80]],"notes":[[2,61]]},{"name":"clap","programs":[],"notes":[[10,39]]}]
+observed_exit=0
+
+[corrected-reordered-synths] node --import tsx read-midi.mjs channels-reordered
+[{"name":"Tempo","programs":[],"notes":[]},{"name":"synth:lead","programs":[[1,80]],"notes":[[1,61]]},{"name":"synth:bass","programs":[[2,32]],"notes":[[2,60]]},{"name":"clap","programs":[],"notes":[[10,39]]}]
+observed_exit=0
+
+[corrected-native] npm run test:unit -- --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+> keyboardia@0.2.0 test:unit
+> vitest run --project unit --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+
+ RUN  v4.1.11 /tmp/test-quality-keyboardia-qik32ng0
+
+
+ Test Files  3 passed (3)
+      Tests  166 passed (166)
+   Start at  10:39:23
+   Duration  1.22s (transform 135ms, setup 264ms, import 137ms, tests 64ms, environment 461ms)
+
+observed_exit=0
+
+[wrong-clap-native] npm run test:unit -- --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+> keyboardia@0.2.0 test:unit
+> vitest run --project unit --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+
+ RUN  v4.1.11 /tmp/test-quality-keyboardia-qik32ng0
+
+
+ Test Files  3 passed (3)
+      Tests  166 passed (166)
+   Start at  10:39:25
+   Duration  1.20s (transform 166ms, setup 268ms, import 166ms, tests 67ms, environment 358ms)
+
+observed_exit=0
+
+[wrong-clap-file] node --import tsx read-midi.mjs clap
+[{"name":"Tempo","programs":[],"notes":[]},{"name":"synth:bass","programs":[[2,32]],"notes":[[1,60]]},{"name":"synth:lead","programs":[[3,80]],"notes":[[2,61]]},{"name":"clap","programs":[],"notes":[[10,38]]}]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+      10,
++     38
+-     39
+    ]
+  ]
+
+    at file:///tmp/test-quality-keyboardia-qik32ng0/read-midi.mjs:86:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ [ 10, 38 ] ],
+  expected: [ [ 10, 39 ] ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+observed_exit=1
+
+[equivalent-clap-native] npm run test:unit -- --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+> keyboardia@0.2.0 test:unit
+> vitest run --project unit --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+
+ RUN  v4.1.11 /tmp/test-quality-keyboardia-qik32ng0
+
+
+ Test Files  3 passed (3)
+      Tests  166 passed (166)
+   Start at  10:39:27
+   Duration  1.19s (transform 151ms, setup 274ms, import 157ms, tests 74ms, environment 388ms)
+
+observed_exit=0
+
+[equivalent-clap-file] node --import tsx read-midi.mjs clap
+[{"name":"Tempo","programs":[],"notes":[]},{"name":"synth:bass","programs":[[2,32]],"notes":[[1,60]]},{"name":"synth:lead","programs":[[3,80]],"notes":[[2,61]]},{"name":"clap","programs":[],"notes":[[10,39]]}]
+observed_exit=0
+
+[wrong-kick-native] npm run test:unit -- --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+> keyboardia@0.2.0 test:unit
+> vitest run --project unit --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts
+
+
+ RUN  v4.1.11 /tmp/test-quality-keyboardia-qik32ng0
+
+stdout | src/audio/midiExport.test.ts
+[fast-check] seed=24301 (override with FC_SEED=<n>)
+
+ ❯ |unit| src/audio/midiExport.test.ts (155 tests | 1 failed) 34ms
+     × handles case insensitivity 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| src/audio/midiExport.test.ts > getDrumNote > handles case insensitivity
+AssertionError: expected 38 to be 36 // Object.is equality
+
+- Expected
++ Received
+
+- 36
++ 38
+
+ ❯ src/audio/midiExport.test.ts:128:60
+    126|
+    127|   it('handles case insensitivity', () => {
+    128|     expect(getDrumNote(createTrack({ sampleId: 'KICK' }))).toBe(36);
+       |                                                            ^
+    129|     expect(getDrumNote(createTrack({ sampleId: 'Snare' }))).toBe(38);
+    130|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 165 passed (166)
+   Start at  10:39:29
+   Duration  1.44s (transform 181ms, setup 345ms, import 177ms, tests 91ms, environment 417ms)
+
+observed_exit=1

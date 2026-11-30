@@ -1,0 +1,65 @@
+scratch change: include every gate/critical assertion in null-check eligibility
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -m unittest discover -s tests -p test_eval_health.py -v
+exit 0
+test_every_flag_a_real_report_emits_is_a_registered_flag (test_eval_health.FlagsReachTheirConsumersTests.test_every_flag_a_real_report_emits_is_a_registered_flag) ... ok
+test_a_case_the_leakage_lint_already_names_is_not_reported_twice (test_eval_health.KnownAnswerTests.test_a_case_the_leakage_lint_already_names_is_not_reported_twice) ... ok
+test_a_reference_answer_that_fails_its_own_checks_is_a_grader_finding (test_eval_health.KnownAnswerTests.test_a_reference_answer_that_fails_its_own_checks_is_a_grader_finding) ... ok
+test_an_echoed_prompt_that_passes_every_check_is_flagged (test_eval_health.KnownAnswerTests.test_an_echoed_prompt_that_passes_every_check_is_flagged) ... ok
+test_known_answers_stay_private_on_held_out_cases (test_eval_health.KnownAnswerTests.test_known_answers_stay_private_on_held_out_cases) ... ok
+test_a_case_judged_only_by_a_gate_judge_leaves_the_benchmark_complete (test_eval_health.ReadinessGateTests.test_a_case_judged_only_by_a_gate_judge_leaves_the_benchmark_complete) ... ok
+test_an_incomplete_benchmark_is_a_blocker_not_an_empty_list (test_eval_health.ReadinessGateTests.test_an_incomplete_benchmark_is_a_blocker_not_an_empty_list) ... ok
+test_an_unknown_fail_on_token_stops_before_any_work (test_eval_health.ReadinessGateTests.test_an_unknown_fail_on_token_stops_before_any_work) ... ok
+test_arms_run_at_different_effort_leave_the_benchmark_incomplete (test_eval_health.ReadinessGateTests.test_arms_run_at_different_effort_leave_the_benchmark_incomplete) ... ok
+test_fail_on_blockers_reads_the_readiness_blockers_of_a_complete_benchmark (test_eval_health.ReadinessGateTests.test_fail_on_blockers_reads_the_readiness_blockers_of_a_complete_benchmark) ... ok
+test_fail_on_names_kinds_and_fails_closed_on_partial_runs (test_eval_health.ReadinessGateTests.test_fail_on_names_kinds_and_fails_closed_on_partial_runs) ... ok
+test_run_level_causes_are_findings_even_on_an_incomplete_benchmark (test_eval_health.ReadinessGateTests.test_run_level_causes_are_findings_even_on_an_incomplete_benchmark) ... ok
+test_sources_make_mark_one_observable (test_eval_health.RealismTests.test_sources_make_mark_one_observable) ... ok
+test_a_constant_lift_says_why_mark_four_cannot_be_read (test_eval_health.RunMeasuredFindingTests.test_a_constant_lift_says_why_mark_four_cannot_be_read) ... ok
+test_a_resolvable_eval_raises_nothing (test_eval_health.RunMeasuredFindingTests.test_a_resolvable_eval_raises_nothing) ... ok
+test_each_run_signal_maps_to_its_finding (test_eval_health.RunMeasuredFindingTests.test_each_run_signal_maps_to_its_finding) ... ok
+test_regression_guards_do_not_count_against_headroom (test_eval_health.RunMeasuredFindingTests.test_regression_guards_do_not_count_against_headroom) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.614s
+
+OK
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -m unittest discover -s tests -p test_grading.py -k test_p2_soft_judge_failure_leaves_combined_rate -v
+exit 0
+test_p2_soft_judge_failure_leaves_combined_rate (test_grading.ReviewFixRegressionTests.test_p2_soft_judge_failure_leaves_combined_rate) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK
+
+ all-text-good
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 CHECKOUT/skill_benchmark.py audit-manifest /tmp/skill-eval-known-answer-wpo82goc/all-text-good/evals/shared-benchmark.json --fail-on null-answer-passes --out /tmp/skill-eval-known-answer-wpo82goc/all-text-good/audit.json
+exit 0
+audit {"known_answer_check": {"references_checked": 0, "reference_failures": [], "null_answers_checked": 1, "null_answer_passes": []}, "mark": {"mark": 2, "id": "grader-correct", "question": "Is the grader right on known answers?", "status": "ok", "finding_kinds": [], "notes": ["no case declares reference_answer, so no known-good answer was graded"]}, "null_finding": []}
+contract all-text-good expected (0, 1, []) observed (0, 1, []) MATCH
+
+ all-text-echo-passes
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 CHECKOUT/skill_benchmark.py audit-manifest /tmp/skill-eval-known-answer-wpo82goc/all-text-echo-passes/evals/shared-benchmark.json --fail-on null-answer-passes --out /tmp/skill-eval-known-answer-wpo82goc/all-text-echo-passes/audit.json
+exit 1
+fail-on: null-answer-passes: 1 case(s) pass every gate check when the answer only echoes the prompt; the checks cannot tell an answer from no answer.
+audit {"known_answer_check": {"references_checked": 0, "reference_failures": [], "null_answers_checked": 1, "null_answer_passes": ["parcel"]}, "mark": {"mark": 2, "id": "grader-correct", "question": "Is the grader right on known answers?", "status": "concern", "finding_kinds": ["null-answer-passes"], "notes": ["no case declares reference_answer, so no known-good answer was graded"]}, "null_finding": [{"kind": "null-answer-passes", "severity": "required", "message": "1 case(s) pass every gate check when the answer only echoes the prompt; the checks cannot tell an answer from no answer.", "evidence": ["parcel"]}]}
+contract all-text-echo-passes expected (1, 1, ['parcel']) observed (1, 1, ['parcel']) MATCH
+
+ mixed-gate
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 CHECKOUT/skill_benchmark.py audit-manifest /tmp/skill-eval-known-answer-wpo82goc/mixed-gate/evals/shared-benchmark.json --fail-on null-answer-passes --out /tmp/skill-eval-known-answer-wpo82goc/mixed-gate/audit.json
+exit 0
+audit {"known_answer_check": {"references_checked": 0, "reference_failures": [], "null_answers_checked": 0, "null_answer_passes": []}, "mark": {"mark": 2, "id": "grader-correct", "question": "Is the grader right on known answers?", "status": "unavailable", "finding_kinds": [], "notes": ["no case declares reference_answer, so no known-good answer was graded"]}, "null_finding": []}
+contract mixed-gate expected (0, 0, []) observed (0, 0, []) MATCH
+
+ mixed-critical
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 CHECKOUT/skill_benchmark.py audit-manifest /tmp/skill-eval-known-answer-wpo82goc/mixed-critical/evals/shared-benchmark.json --fail-on null-answer-passes --out /tmp/skill-eval-known-answer-wpo82goc/mixed-critical/audit.json
+exit 0
+audit {"known_answer_check": {"references_checked": 0, "reference_failures": [], "null_answers_checked": 0, "null_answer_passes": []}, "mark": {"mark": 2, "id": "grader-correct", "question": "Is the grader right on known answers?", "status": "unavailable", "finding_kinds": [], "notes": ["no case declares reference_answer, so no known-good answer was graded"]}, "null_finding": []}
+contract mixed-critical expected (0, 0, []) observed (0, 0, []) MATCH
+
+ soft-judge
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 CHECKOUT/skill_benchmark.py audit-manifest /tmp/skill-eval-known-answer-wpo82goc/soft-judge/evals/shared-benchmark.json --fail-on null-answer-passes --out /tmp/skill-eval-known-answer-wpo82goc/soft-judge/audit.json
+exit 1
+fail-on: null-answer-passes: 1 case(s) pass every gate check when the answer only echoes the prompt; the checks cannot tell an answer from no answer.
+audit {"known_answer_check": {"references_checked": 0, "reference_failures": [], "null_answers_checked": 1, "null_answer_passes": ["parcel"]}, "mark": {"mark": 2, "id": "grader-correct", "question": "Is the grader right on known answers?", "status": "concern", "finding_kinds": ["null-answer-passes"], "notes": ["no case declares reference_answer, so no known-good answer was graded"]}, "null_finding": [{"kind": "null-answer-passes", "severity": "required", "message": "1 case(s) pass every gate check when the answer only echoes the prompt; the checks cannot tell an answer from no answer.", "evidence": ["parcel"]}]}
+contract soft-judge expected (1, 1, ['parcel']) observed (1, 1, ['parcel']) MATCH

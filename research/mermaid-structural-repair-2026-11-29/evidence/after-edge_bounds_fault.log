@@ -1,0 +1,54 @@
+## Paired layout gate
+
+Base `/workspace/mermaid-structural-repair-2026-11-29/base` vs head `a772f35`, same host, caches off. Objective: `compareLayoutPreference` on head-scored projections.
+
+| broken | regressed | improved | unchanged | geometric-mean layout time (head/base) |
+|---:|---:|---:|---:|---:|
+| 19 | 0 | 0 | 19 | 1.063× |
+
+### Broken (19)
+
+| sample | evidence |
+|---|---|
+| `official/state:stateDiagram.md#2` | measuredEdges 3 → 0 |
+| `official/state:stateDiagram.md#3` | measuredEdges 3 → 0 |
+| `official/state:stateDiagram.md#8` | measuredEdges 1 → 0 |
+| `official/state:stateDiagram.md#13` | measuredEdges 2 → 0 |
+| `official/state:stateDiagram.md#16` | measuredEdges 6 → 0 |
+| `fixture/beautiful-mermaid-11.mmd` | measuredEdges 2 → 0 |
+| `fixture/frankenmermaid-16.mmd` | measuredEdges 11 → 0 |
+| `fixture/mermaid-2131.mmd` | measuredEdges 8 → 0 |
+| `fixture/mermaid-2263.mmd` | measuredEdges 2 → 0 |
+| `fixture/mermaid-3856.mmd` | measuredEdges 35 → 0 |
+| `fixture/mermaid-6336.mmd` | measuredEdges 1 → 0 |
+| `fixture/mermaid-6337.mmd` | measuredEdges 15 → 0 |
+| `fixture/mermaid-8706.mmd` | measuredEdges 2 → 0 |
+| `fixture/mermaid-8869.mmd` | measuredEdges 5 → 0 |
+| `fixture/mermaid-rs-renderer-162-through-target.mmd` | measuredEdges 2 → 0 |
+| `fixture/merman-184.mmd` | measuredEdges 2 → 0 |
+| `fixture/nullean-mermaider-49.mmd` | measuredEdges 8 → 0 |
+| `fixture/state-composite-labels-rl.mmd` | measuredEdges 2 → 0 |
+| `fixture/stress/state-80-states.mmd` | measuredEdges 80 → 0 |
+
+### Largest layout-time ratios (samples ≥5 ms on base)
+
+Single-sample ratios are noisy at CI repetition counts; only the geometric mean above is gated.
+
+| sample | base ms | head ms | ratio |
+|---|---:|---:|---:|
+| `fixture/mermaid-8869.mmd` | 10.2 | 13.3 | 1.31× |
+| `fixture/mermaid-8706.mmd` | 6.4 | 8.4 | 1.31× |
+| `fixture/mermaid-6336.mmd` | 5.3 | 7.0 | 1.31× |
+| `official/state:stateDiagram.md#21` | 6.6 | 8.4 | 1.28× |
+| `fixture/stress/state-80-states.mmd` | 78.0 | 95.1 | 1.22× |
+| `fixture/frankenmermaid-16.mmd` | 22.9 | 28.0 | 1.22× |
+| `official/state:stateDiagram.md#19` | 10.6 | 12.7 | 1.20× |
+| `official/state:stateDiagram.md#13` | 9.1 | 10.8 | 1.19× |
+
+$ bun run eval/layout-compare/gate.ts --base "/workspace/mermaid-structural-repair-2026-11-29/base" --families state --rounds "2" --reps "2" --json "/workspace/mermaid-structural-repair-2026-11-29/evidence/after-edge_bounds_fault.json"
+round 1/2: base (38 inputs)
+round 1/2: head (38 inputs)
+round 2/2: head (38 inputs)
+round 2/2: base (38 inputs)
+19 broken sample(s)
+error: script "layout:gate" exited with code 1

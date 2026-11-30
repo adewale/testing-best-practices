@@ -2,12 +2,22 @@
   "eval_id": "E47-python-digest-roundtrip",
   "language": "python",
   "oracle": "oracle.py",
-  "good_sample": "samples/good",
-  "bad_sample": "samples/bad",
+  "unavailable_exit_codes": [2],
+  "good_samples": [
+    "samples/good",
+    "samples/good-reversed-equality",
+    "samples/good-deterministic"
+  ],
+  "bad_samples": [
+    "samples/bad",
+    "samples/bad-before-object",
+    "samples/bad-json-only",
+    "samples/bad-keys-and-ttls",
+    "samples/bad-record-order"
+  ],
   "checks": [
-    "generates rich seeded state covering all value types incl. sets and TTLs",
-    "asserts whole-state canonical identity after save/load",
-    "parameterizes across both formats",
-    "rejects single-key single-field roundtrips"
+    "the submitted tests pass on the reference codec and on a valid codec that changes the wire encoding and record order",
+    "the tests detect the two seeded faults that lose TTLs independently on JSON and binary reload",
+    "the tests detect three more seeded faults that drop empty-valued records, restore sets as lists, or truncate lists"
   ]
 }

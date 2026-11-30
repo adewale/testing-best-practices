@@ -1,0 +1,32 @@
+## Paired layout gate
+
+Base `/workspace/mermaid-structural-repair-2026-11-29/base` vs head `08b553b`, same host, caches off. Objective: `compareLayoutPreference` on head-scored projections.
+
+| broken | regressed | improved | unchanged | geometric-mean layout time (head/base) |
+|---:|---:|---:|---:|---:|
+| 3 | 0 | 0 | 0 | 0.950× |
+
+### Broken (3)
+
+| sample | evidence |
+|---|---|
+| `official/pie:pie.md#0` | head result differs between identical runs (nondeterministic) |
+| `official/pie:pie.md#1` | head result differs between identical runs (nondeterministic) |
+| `fixture/pie-basic.mmd` | head result differs between identical runs (nondeterministic) |
+
+### Largest layout-time ratios (samples ≥5 ms on base)
+
+Single-sample ratios are noisy at CI repetition counts; only the geometric mean above is gated.
+
+| sample | base ms | head ms | ratio |
+|---|---:|---:|---:|
+| `official/pie:pie.md#1` | 6.9 | 5.9 | 0.86× |
+| `fixture/pie-basic.mmd` | 5.4 | 4.2 | 0.78× |
+
+$ bun run eval/layout-compare/gate.ts --base "/workspace/mermaid-structural-repair-2026-11-29/base" --families pie --rounds "2" --reps "2" --json "/workspace/state-tooling-verification-2026-11-29/mermaid-public-replay-after/after-repeated_pie_fault.json"
+round 1/2: base (3 inputs)
+round 1/2: head (3 inputs)
+round 2/2: head (3 inputs)
+round 2/2: base (3 inputs)
+3 broken sample(s)
+error: script "layout:gate" exited with code 1

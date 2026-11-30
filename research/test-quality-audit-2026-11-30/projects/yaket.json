@@ -1,0 +1,1097 @@
+{
+  "repository": "adewale/yaket",
+  "revision": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The public highlighter inserts a closing marker between a letter and its accent in an ordinary decomposed word. Its current overlap fixture also accepts removal of longer-phrase precedence. In the extractor, sampled tests catch an inclusive dedup threshold but accept trimming the candidate list before deduplication.",
+  "scope": "126 tracked blobs, including 40 test/*.test.ts files. Sampled public highlight output, extractor deduplication and the neighboring candidate-construction checks. Nine checked-in Vitest files ran locally (51 cases), including both checked-in golden documents and the reference, options and hook suites. The Worker highlighter assertion was read separately.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "CONTRIBUTING.md",
+    "README.md",
+    "docs/api-reference.md",
+    "docs/audits/mutation-testing-2026-04-26.md",
+    "docs/correctness-by-construction-spec.md",
+    "package.json",
+    "package-lock.json",
+    "vitest.config.ts",
+    "src/index.ts",
+    "src/highlight.ts",
+    "src/KeywordExtractor.ts",
+    "src/similarity.ts",
+    "src/config.ts",
+    "src/DataCore.ts",
+    "src/ComposedWord.ts",
+    "test/highlight.test.ts",
+    "test/docs-sync.test.ts",
+    "test/cloudflare-runtime.test.ts",
+    "test/dedup-boundaries.test.ts",
+    "test/candidate-construction.test.ts",
+    "test/candidate-ordering.test.ts",
+    "test/golden-fixtures.test.ts",
+    "test/reference.test.ts",
+    "test/keyword-extractor-hooks.test.ts",
+    "test/options-and-scoring.test.ts",
+    "test/fixtures/reference.ts",
+    "test/fixtures/input/kaggle-excerpt.txt",
+    "test/fixtures/input/newsletter-chunk.txt",
+    "test/fixtures/expected/kaggle-excerpt.json",
+    "test/fixtures/expected/newsletter-chunk.json"
+  ],
+  "tiers": [
+    {
+      "name": "Node API, ranking and golden fixtures",
+      "entry": "package.json:56 invokes vitest run. vitest.config.ts:5 selects test/**/*.test.ts. The main push, PR and manual verify job runs npm run verify at .github/workflows/ci.yml:19.",
+      "receipt": "Exact main push 42038129162 on 2026-11-05: verify succeeded (job 127281520498). The November 26 branch runs were Dependabot. Local Node v24.22.3 and locked Vitest 4.1.11 passed all 51 selected baseline tests."
+    },
+    {
+      "name": "Separate runtime and parity tiers",
+      "entry": "package.json:57 selects the Cloudflare configuration. package.json:58 selects four parity files, and .github/workflows/ci.yml:38 requires the live reference. Mutation is manual at .github/workflows/ci.yml:57.",
+      "receipt": "On the same pinned push, verify (which includes Cloudflare) and python-parity (127281521140) succeeded. cli-coverage (127281521153) also reported success. Mutation (127281523315) was skipped as configured. These tiers were not rerun locally."
+    }
+  ],
+  "findings": [
+    {
+      "id": "yaket-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "Highlighting can split a decomposed accented word",
+      "contract": "Only a whole matched word gets markers. Surviving source text keeps its original code points.",
+      "provenance": "README.md:348 uses the public highlighter, docs/api-reference.md:175 describes wrapping extracted keywords, and test/highlight.test.ts:22 explicitly excludes substrings inside larger words. The input fixture and the platform's French word segmenter independently identify the complete words.",
+      "evidence": "src/highlight.ts:38 treats letters and decimal digits as word characters. A combining acute accent ends the match, and src/highlight.ts:67 inserts the marker before that accent. In ‘cafe, cafés, cafe\\u0301s.’ with keyword ‘cafe’, the ordinary standalone word was marked correctly, the precomposed plural stayed intact, and the decomposed plural became ‘<mark>cafe</mark>\\u0301s’. The platform segmenter kept that entire plural together. Matching the complete decomposed word preserved its spelling.",
+      "decision": "Correct the matcher’s word boundary and retain source offsets. A disposable repair that includes Unicode marks in both boundary checks passed all ten primary highlighter, docs and supplemental cases.",
+      "history": "unmatched in reviewed history — November 26 yaket-01 through -03 concerned the installed CLI, CLI coverage and a French ranking oracle. November 29 covered reuse of a stopword generator. November 27 R02/merged PR #1 addressed equivalent similarity changes and extractor boundaries; PR #2 concerned Unicode extraction parity."
+    },
+    {
+      "id": "yaket-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The longer-phrase test supplies both keywords in the desired order",
+      "contract": "An overlapping longer phrase wins even when the caller lists its shorter prefix first.",
+      "provenance": "test/highlight.test.ts:6 names the precedence rule and provides the exact expected markers at line 11. Reversing the array preserves the supplied keywords and the text.",
+      "evidence": "The longer phrase appears first at test/highlight.test.ts:9. Removing the priority sort at src/highlight.ts:81 kept all seven highlighter/docs tests green. The reversed fixture then marked only ‘Google Cloud’ in ‘Google Cloud Platform’. The unmodified implementation and an equivalent comparator both marked the full phrase. test/docs-sync.test.ts:52 checks matched tokens and test/cloudflare-runtime.test.ts:11 supplies only one keyword.",
+      "decision": "Give the existing literal-output case the shorter keyword first. Keep the docs and Worker checks for their public integration paths.",
+      "history": "unmatched in reviewed history — the November 26 yaket-03 French parity case concerned rank ties. November 27 R02/PR #1 left equivalent similarity optimizations alone; removing this ordering changes visible text."
+    },
+    {
+      "id": "yaket-03",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The top-limit fixture accepts truncation before deduplication",
+      "contract": "After a near duplicate is suppressed, the extractor continues down the ranked candidate list until it has filled top results or exhausted the list.",
+      "provenance": "test/dedup-boundaries.test.ts:93 names post-dedup truncation and docs/audits/mutation-testing-2026-04-26.md:69 records that contract. docs/api-reference.md:73 permits the public scorer hook used to fix candidate order. The strings ‘orchid’ and ‘orchids’ differ by one insertion, giving Levenshtein similarity 6/7, above 0.8.",
+      "evidence": "test/dedup-boundaries.test.ts:97 asserts only a length of two for its fixture. Pre-slicing scoredCandidateDetails to top at src/KeywordExtractor.ts:167 passed all six tests in that file and 31 more across the golden, reference, hook and scoring files. With the public scorer ordering ‘orchid, orchids, cedar’, top=2 returned [orchid, cedar] on the clean source and [orchid] after pre-slicing. The actual Levenshtein implementation handled the comparisons.",
+      "decision": "Replace the named length-only case with a fixture that must skip a duplicate and refill from the third candidate. Assert both result identities and order.",
+      "history": "related mechanism — November 27 R02/PR #1 distinguished equivalent survivors from public threshold/default faults and included the post-dedup limit claim. PR #4 strengthened ordered survivors for a different threshold fixture. This control isolates filling the final top slot after suppression; the earlier reviewed controls addressed different comparisons."
+    },
+    {
+      "id": "yaket-04",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The public equality-at-threshold assertion detects a changed comparison",
+      "contract": "A pair whose similarity equals dedupLim survives. A comparison strictly above the limit suppresses the lower-ranked candidate.",
+      "provenance": "docs/audits/mutation-testing-2026-04-26.md:69 states the strict rule. test/dedup-boundaries.test.ts:36 sets both similarity and threshold to the same literal and line 54 uses the no-dedup result as a separate reference for the surviving words.",
+      "evidence": "With > changed to >= at src/KeywordExtractor.ts:171, the existing assertion at test/dedup-boundaries.test.ts:55 failed on one survivor versus seven. The other five cases remained green. The neighboring check at test/dedup-boundaries.test.ts:75 retains the above-threshold observation.",
+      "decision": "Keep the public result comparison. No helper exports or mutation-score threshold are needed to preserve it.",
+      "history": "known replay — November 27 R02/merged PR #1 distinguished contract-equivalent cache/algorithm changes from this observable dedup boundary. The scratch result independently confirms the existing keeper."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/yaket/replay.py /tmp/yaketaudit-pjzszay6/source/node_modules; phase unmodified-native runs npm test -- with the nine named files recorded in the receipt.",
+      "result": "Exit 0, nine files and 51 tests passed. The dependency versions copied into the disposable directory were checked against the frozen lockfile.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, unmodified-probes and combining-mark-repair; npm test -- test/highlighting-probe.test.ts, then that file with test/highlight.test.ts and test/docs-sync.test.ts after the scratch boundary repair.",
+      "result": "Clean implementation exited 1 with only the decomposed-plural case failing. The reversed input order and full decomposed match both passed. Repair exited 0, ten tests passed.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py, priority-removed-native and priority-removed-short-first; npm test -- test/highlight.test.ts test/docs-sync.test.ts, then npm test -- test/highlighting-probe.test.ts -t 'shorter keyword first'.",
+      "result": "Existing tests exited 0, 7/7 passed. The reversed-order check exited 1 on the prematurely closed marker.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "replay.py, equivalent-comparator-native and equivalent-comparator-short-first; same commands with a comparator that returns the first nonzero ordering difference.",
+      "result": "Both runs exited 0. All seven checked-in cases and the selected short-first case passed.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "replay.py, unmodified-cap; npm test -- test/dedup-cap-probe.test.ts.",
+      "result": "Exit 0, returned orchid and cedar in that order.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py, premature-cap-native, premature-cap-siblings and premature-cap-probe; npm test -- test/dedup-boundaries.test.ts, then the four sibling files, then test/dedup-cap-probe.test.ts.",
+      "result": "Six native boundary tests and 31 sibling tests passed (both exit 0). The supplemental test exited 1 when cedar disappeared.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, dedup-equality-fault; npm test -- test/dedup-boundaries.test.ts after substituting >= for >.",
+      "result": "Exit 1 with the equality-at-threshold assertion failing on one result versus seven. Five tests passed.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "DataCore.tryBuildCandidate owns the indexed-term lookup and yields null for no matching terms (src/DataCore.ts:109). Direct public construction separately rejects an empty or all-null input (src/ComposedWord.ts:25). Keep the null, exception and partial-term assertions at test/candidate-construction.test.ts:13, which cover distinct public calls. These guarantees apply at creation. parseYakeOptions rejects invalid numeric limits at src/config.ts:82; a valid number still needs the public output checks for equality and refill. TextHighlighter owns span selection at src/highlight.ts:49. Its string and keyword input types cannot establish whole-word boundaries or overlap precedence.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Keep combining accents inside words and verify longest-phrase highlighting",
+      "rationale": "The same TextHighlighter owner controls both returned spans. Accept the decomposed-word source-preservation regression and the short-first phrase case alongside the existing case, punctuation, formatting and documentation checks.",
+      "overlap": "The sole open PR #7 at verified head 526d1eab36ca000852d39bf08131ced42159a9dc updates checkout, setup-node and setup-python in the CI, Pages and release workflow files. All three changed paths were available. It changes neither the matcher nor its tests."
+    },
+    {
+      "disposition": "create",
+      "title": "Verify that deduplication refills the requested result count",
+      "rationale": "Strengthen the existing top-limit case in test/dedup-boundaries.test.ts. Use the public ranking hook and real similarity function. Require both surviving keywords when the second-ranked candidate duplicates the first. Preserve the existing strict-threshold proof.",
+      "overlap": "The sole open PR #7 at verified head 526d1eab36ca000852d39bf08131ced42159a9dc updates checkout, setup-node and setup-python in the CI, Pages and release workflow files. All three changed paths were available. It changes neither the extractor nor the boundary fixtures."
+    }
+  ],
+  "limitations": [
+    "The default suite, Worker runtime, Python parity, release and CLI tiers were not executed locally. The unchanged Worker assertion was inspected. No whole-suite fault-survival claim follows from the selected native files.",
+    "The Unicode control covers a decomposed Latin accent inside a word and exact source preservation. No language-wide segmentation or cross-normalization equivalence claim was tested."
+  ],
+  "tool_feedback": "Reordering an existing pair and placing a duplicate in a constrained prefix distinguished input fixtures that already satisfy the named rule from fixtures that require the owner to enforce it. Running sibling reference and golden cases established how far the second missed fault traveled.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 24,
+    "task": "r24_yaket",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "f7b26ea764b6be92708fc260fb6b288586c3fbfb",
+      "lines": 67,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/.github/workflows/ci.yml"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "923d26bb50a38c9fca98bcf4e90a5c1bb59a8dca",
+      "lines": 69,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/CONTRIBUTING.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "71ef3f4791c9f4436ad609362f9661dd67cf5a16",
+      "lines": 520,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/README.md"
+    },
+    {
+      "path": "docs/api-reference.md",
+      "blob_sha": "134911e731091a3cf7e9caa0f17418b51e4ca998",
+      "lines": 248,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/docs/api-reference.md"
+    },
+    {
+      "path": "docs/audits/mutation-testing-2026-04-26.md",
+      "blob_sha": "ecc954795ea9880f8e797306e951586e7d92192e",
+      "lines": 102,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/docs/audits/mutation-testing-2026-04-26.md"
+    },
+    {
+      "path": "docs/correctness-by-construction-spec.md",
+      "blob_sha": "5f0786b5a656ed28a08643a9a2836e6bc269d9fc",
+      "lines": 408,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/docs/correctness-by-construction-spec.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "619f8188add5e8618db9c0e4eb0b2f5496e18b93",
+      "lines": 97,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "041008bc79d9c59f382ed941b3c077fa049a93a0",
+      "lines": 6539,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/package-lock.json"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "8b5840acac7af00022dc5e1797e1ee64c69c745d",
+      "lines": 7,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/vitest.config.ts"
+    },
+    {
+      "path": "src/index.ts",
+      "blob_sha": "c29f6125f5d0cf429874903acd0205127378a9d3",
+      "lines": 27,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/index.ts"
+    },
+    {
+      "path": "src/highlight.ts",
+      "blob_sha": "9869d1ea3d6e1dec0983a4669b673d65ae295979",
+      "lines": 109,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/highlight.ts"
+    },
+    {
+      "path": "src/KeywordExtractor.ts",
+      "blob_sha": "0715c89c311456bc62df3600c154b254ad464925",
+      "lines": 326,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/KeywordExtractor.ts"
+    },
+    {
+      "path": "src/similarity.ts",
+      "blob_sha": "841b81b1cca83dfe1b99dac2c58e2e2db879aa76",
+      "lines": 404,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/similarity.ts"
+    },
+    {
+      "path": "src/config.ts",
+      "blob_sha": "3e2242dff5a653cd04b3a8520f20075672e511a8",
+      "lines": 120,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/config.ts"
+    },
+    {
+      "path": "src/DataCore.ts",
+      "blob_sha": "d38ee69e3c346a7995f36c2b4cc907daa6f3788a",
+      "lines": 320,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/DataCore.ts"
+    },
+    {
+      "path": "src/ComposedWord.ts",
+      "blob_sha": "7de14fbae7d6df56664308a15032faad13edc64b",
+      "lines": 106,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/ComposedWord.ts"
+    },
+    {
+      "path": "test/highlight.test.ts",
+      "blob_sha": "d6b5f7aec2f4e10cb81d9a89ef591f11740b27e3",
+      "lines": 44,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/highlight.test.ts"
+    },
+    {
+      "path": "test/docs-sync.test.ts",
+      "blob_sha": "a2293dbdef56fd6a1ce521fd9555a8d2131e6df8",
+      "lines": 89,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/docs-sync.test.ts"
+    },
+    {
+      "path": "test/cloudflare-runtime.test.ts",
+      "blob_sha": "29f0e9f563f741fbc820bcf2c8890b10a6dd46d0",
+      "lines": 33,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/cloudflare-runtime.test.ts"
+    },
+    {
+      "path": "test/dedup-boundaries.test.ts",
+      "blob_sha": "e3a05612da8590079f0d52901ec7c78800989cb7",
+      "lines": 99,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/dedup-boundaries.test.ts"
+    },
+    {
+      "path": "test/candidate-construction.test.ts",
+      "blob_sha": "8f6574720ef3ada8e566d3d26c3a82dcbdc5de82",
+      "lines": 45,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/candidate-construction.test.ts"
+    },
+    {
+      "path": "test/candidate-ordering.test.ts",
+      "blob_sha": "eddda04a6907b127fd69b3f4080e53c935e1f133",
+      "lines": 58,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/candidate-ordering.test.ts"
+    },
+    {
+      "path": "test/golden-fixtures.test.ts",
+      "blob_sha": "0c1c01c8f8d15f2a7c6ff98382f7065d13bcde84",
+      "lines": 41,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/golden-fixtures.test.ts"
+    },
+    {
+      "path": "test/reference.test.ts",
+      "blob_sha": "72b2be27296fc63119e1a534523f7a4c462681ce",
+      "lines": 112,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/reference.test.ts"
+    },
+    {
+      "path": "test/keyword-extractor-hooks.test.ts",
+      "blob_sha": "e6ea97f5eb57f01401693dda494c7445483fe128",
+      "lines": 78,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/keyword-extractor-hooks.test.ts"
+    },
+    {
+      "path": "test/options-and-scoring.test.ts",
+      "blob_sha": "ee1b15f01b5e8c2bcb4735a0956cb88edb5ad700",
+      "lines": 94,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/options-and-scoring.test.ts"
+    },
+    {
+      "path": "test/fixtures/reference.ts",
+      "blob_sha": "6cb959a100d68aae8627f6bf41757ff94d1382a1",
+      "lines": 133,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/fixtures/reference.ts"
+    },
+    {
+      "path": "test/fixtures/input/kaggle-excerpt.txt",
+      "blob_sha": "b7bcdebdf87161c12eec7074457f970effede75f",
+      "lines": 1,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/fixtures/input/kaggle-excerpt.txt"
+    },
+    {
+      "path": "test/fixtures/input/newsletter-chunk.txt",
+      "blob_sha": "4f66deb1926f2a9e1f8ddb1a53bf744277ff6764",
+      "lines": 1,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/fixtures/input/newsletter-chunk.txt"
+    },
+    {
+      "path": "test/fixtures/expected/kaggle-excerpt.json",
+      "blob_sha": "e10266af94a357ff4dd94bc228e36a968fc3f062",
+      "lines": 42,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/fixtures/expected/kaggle-excerpt.json"
+    },
+    {
+      "path": "test/fixtures/expected/newsletter-chunk.json",
+      "blob_sha": "31b32317b2efcb5c82340caeb4e38161722501c4",
+      "lines": 42,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/fixtures/expected/newsletter-chunk.json"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "docs/audits/mutation-testing-2026-04-26.md",
+      "line": 69,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/docs/audits/mutation-testing-2026-04-26.md#L69"
+    },
+    {
+      "path": "test/candidate-construction.test.ts",
+      "line": 13,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/candidate-construction.test.ts#L13"
+    },
+    {
+      "path": "test/cloudflare-runtime.test.ts",
+      "line": 11,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/cloudflare-runtime.test.ts#L11"
+    },
+    {
+      "path": "test/dedup-boundaries.test.ts",
+      "line": 93,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/dedup-boundaries.test.ts#L93"
+    },
+    {
+      "path": "test/dedup-boundaries.test.ts",
+      "line": 97,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/dedup-boundaries.test.ts#L97"
+    },
+    {
+      "path": "test/dedup-boundaries.test.ts",
+      "line": 36,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/dedup-boundaries.test.ts#L36"
+    },
+    {
+      "path": "test/dedup-boundaries.test.ts",
+      "line": 55,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/dedup-boundaries.test.ts#L55"
+    },
+    {
+      "path": "test/dedup-boundaries.test.ts",
+      "line": 75,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/dedup-boundaries.test.ts#L75"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 19,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/.github/workflows/ci.yml#L19"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 38,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/.github/workflows/ci.yml#L38"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 57,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/.github/workflows/ci.yml#L57"
+    },
+    {
+      "path": "src/KeywordExtractor.ts",
+      "line": 167,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/KeywordExtractor.ts#L167"
+    },
+    {
+      "path": "src/KeywordExtractor.ts",
+      "line": 171,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/KeywordExtractor.ts#L171"
+    },
+    {
+      "path": "test/highlight.test.ts",
+      "line": 22,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/highlight.test.ts#L22"
+    },
+    {
+      "path": "test/highlight.test.ts",
+      "line": 6,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/highlight.test.ts#L6"
+    },
+    {
+      "path": "test/highlight.test.ts",
+      "line": 9,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/highlight.test.ts#L9"
+    },
+    {
+      "path": "test/docs-sync.test.ts",
+      "line": 52,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/test/docs-sync.test.ts#L52"
+    },
+    {
+      "path": "docs/api-reference.md",
+      "line": 175,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/docs/api-reference.md#L175"
+    },
+    {
+      "path": "docs/api-reference.md",
+      "line": 73,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/docs/api-reference.md#L73"
+    },
+    {
+      "path": "src/ComposedWord.ts",
+      "line": 25,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/ComposedWord.ts#L25"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 5,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/vitest.config.ts#L5"
+    },
+    {
+      "path": "src/highlight.ts",
+      "line": 38,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/highlight.ts#L38"
+    },
+    {
+      "path": "src/highlight.ts",
+      "line": 67,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/highlight.ts#L67"
+    },
+    {
+      "path": "src/highlight.ts",
+      "line": 81,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/highlight.ts#L81"
+    },
+    {
+      "path": "src/highlight.ts",
+      "line": 49,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/highlight.ts#L49"
+    },
+    {
+      "path": "src/DataCore.ts",
+      "line": 109,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/DataCore.ts#L109"
+    },
+    {
+      "path": "src/config.ts",
+      "line": 82,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/src/config.ts#L82"
+    },
+    {
+      "path": "package.json",
+      "line": 56,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/package.json#L56"
+    },
+    {
+      "path": "package.json",
+      "line": 57,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/package.json#L57"
+    },
+    {
+      "path": "package.json",
+      "line": 58,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/package.json#L58"
+    },
+    {
+      "path": "README.md",
+      "line": 348,
+      "url": "https://github.com/adewale/yaket/blob/0d9d7ea29bb318e4420baa1f2f1cc600425e1e37/README.md#L348"
+    }
+  ],
+  "evidence_files": {
+    "dedup-cap-probe.test.ts": {
+      "bytes": 746,
+      "sha256": "eab74133610e2e4a4e6621660b79bbad2a42da9b5a9d3e20c41c37d365f28a38"
+    },
+    "highlighting-probe.test.ts": {
+      "bytes": 1152,
+      "sha256": "0647e94db8632d07a8b1573d20a314c1f3eeba8fe53eab8e233a15068f981d72"
+    },
+    "observed.json": {
+      "bytes": 11395,
+      "sha256": "8097682a12cef5aa22c2bceaeb32aa3e07575f03010085156ae0890ccbd68e18"
+    },
+    "replay.py": {
+      "bytes": 5812,
+      "sha256": "352585a1d788bcca1aea98ce2beea1db645e90ef3c6888362ce566414ab03016"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 7,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/yaket/pull/7",
+      "head": "526d1eab36ca000852d39bf08131ced42159a9dc",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/pages.yml",
+        ".github/workflows/release.yml"
+      ],
+      "paths_sha256": "497f1d7209df7be497ef9bc9703d48f95a59e4d5861231602ebcce0da5eb38a9",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/yaket",
+    "revision": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:28.806938+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-26T12:06:48Z",
+        "completed_at": "2026-11-26T12:07:53Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/45816611177/job/139897870651",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-26T12:06:46Z",
+        "completed_at": "2026-11-26T12:07:07Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/45816607334/job/139897859271",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-19T12:06:54Z",
+        "completed_at": "2026-11-19T12:07:36Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/44520858186/job/135548773463",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-19T12:06:52Z",
+        "completed_at": "2026-11-19T12:07:21Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/44520854531/job/135548765701",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-12T12:06:26Z",
+        "completed_at": "2026-11-12T12:07:13Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/43214894235/job/131171500813",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-12T12:06:24Z",
+        "completed_at": "2026-11-12T12:06:54Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/43214889640/job/131171485939",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:51:52Z",
+        "completed_at": "2026-11-05T13:52:18Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038142940/job/127281577300",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:50:31Z",
+        "completed_at": "2026-11-05T13:51:21Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038139099/job/127281562739",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:42:24Z",
+        "completed_at": "2026-11-05T13:42:25Z",
+        "html_url": "https://github.com/adewale/yaket/runs/127281528297",
+        "app": "dependabot"
+      },
+      {
+        "name": "mutation",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:42:23Z",
+        "completed_at": "2026-11-05T13:42:23Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129162/job/127281523315",
+        "app": "github-actions"
+      },
+      {
+        "name": "deploy",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:48:23Z",
+        "completed_at": "2026-11-05T13:49:34Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129273/job/127281522294",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:45:14Z",
+        "completed_at": "2026-11-05T13:45:22Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129230/job/127281521243",
+        "app": "github-actions"
+      },
+      {
+        "name": "cli-coverage",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:52:52Z",
+        "completed_at": "2026-11-05T13:53:37Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129162/job/127281521153",
+        "app": "github-actions"
+      },
+      {
+        "name": "python-parity",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:54:19Z",
+        "completed_at": "2026-11-05T13:55:00Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129162/job/127281521140",
+        "app": "github-actions"
+      },
+      {
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "started_at": "2026-11-05T13:52:33Z",
+        "completed_at": "2026-11-05T13:53:52Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129162/job/127281520498",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45816611177,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1732561249",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:06:44Z",
+        "updated_at": "2026-11-26T12:07:54Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/45816611177"
+      },
+      {
+        "id": 45816607334,
+        "name": "github_actions in /. - Update #1732561137",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:06:42Z",
+        "updated_at": "2026-11-26T12:07:07Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/45816607334"
+      },
+      {
+        "id": 44520858186,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1716438925",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:06:50Z",
+        "updated_at": "2026-11-19T12:07:37Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/44520858186"
+      },
+      {
+        "id": 44520854531,
+        "name": "github_actions in /. - Update #1716438800",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:06:48Z",
+        "updated_at": "2026-11-19T12:07:21Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/44520854531"
+      },
+      {
+        "id": 43214894235,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1698289195",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:06:22Z",
+        "updated_at": "2026-11-12T12:07:14Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/43214894235"
+      },
+      {
+        "id": 43214889640,
+        "name": "github_actions in /. - Update #1698289065",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:06:20Z",
+        "updated_at": "2026-11-12T12:06:55Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/43214889640"
+      },
+      {
+        "id": 42038142940,
+        "name": "github_actions in /. - Update #1683226234",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:28Z",
+        "updated_at": "2026-11-05T13:52:19Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038142940"
+      },
+      {
+        "id": 42038139099,
+        "name": "github_actions in /. - Update #1683226107",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:26Z",
+        "updated_at": "2026-11-05T13:51:21Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038139099"
+      },
+      {
+        "id": 42038129273,
+        "name": "Pages",
+        "event": "push",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:22Z",
+        "updated_at": "2026-11-05T13:49:35Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129273"
+      },
+      {
+        "id": 42038129162,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:22Z",
+        "updated_at": "2026-11-05T13:55:01Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129162"
+      },
+      {
+        "id": 42038129230,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:22Z",
+        "updated_at": "2026-11-05T13:45:22Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129230"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45816611177,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1732561249",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:06:44Z",
+        "updated_at": "2026-11-26T12:07:54Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/45816611177"
+      },
+      {
+        "id": 45816607334,
+        "name": "github_actions in /. - Update #1732561137",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:06:42Z",
+        "updated_at": "2026-11-26T12:07:07Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/45816607334"
+      },
+      {
+        "id": 44520858186,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1716438925",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:06:50Z",
+        "updated_at": "2026-11-19T12:07:37Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/44520858186"
+      },
+      {
+        "id": 44520854531,
+        "name": "github_actions in /. - Update #1716438800",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:06:48Z",
+        "updated_at": "2026-11-19T12:07:21Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/44520854531"
+      },
+      {
+        "id": 43214894235,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1698289195",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:06:22Z",
+        "updated_at": "2026-11-12T12:07:14Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/43214894235"
+      },
+      {
+        "id": 43214889640,
+        "name": "github_actions in /. - Update #1698289065",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:06:20Z",
+        "updated_at": "2026-11-12T12:06:55Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/43214889640"
+      },
+      {
+        "id": 42038142940,
+        "name": "github_actions in /. - Update #1683226234",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:28Z",
+        "updated_at": "2026-11-05T13:52:19Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038142940"
+      },
+      {
+        "id": 42038139099,
+        "name": "github_actions in /. - Update #1683226107",
+        "event": "dynamic",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:26Z",
+        "updated_at": "2026-11-05T13:51:21Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038139099"
+      },
+      {
+        "id": 42038129273,
+        "name": "Pages",
+        "event": "push",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:22Z",
+        "updated_at": "2026-11-05T13:49:35Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129273"
+      },
+      {
+        "id": 42038129162,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:22Z",
+        "updated_at": "2026-11-05T13:55:01Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129162"
+      },
+      {
+        "id": 42038129230,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:22Z",
+        "updated_at": "2026-11-05T13:45:22Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/42038129230"
+      },
+      {
+        "id": 38185429856,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "6f7be9ca92f67cf9936c41193df8ddfa061038cd",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-11T23:44:45Z",
+        "updated_at": "2026-10-11T23:45:25Z",
+        "html_url": "https://github.com/adewale/yaket/actions/runs/38185429856"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45816611177,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1732561249",
+        "sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:06:48Z",
+            "completed_at": "2026-11-26T12:07:53Z",
+            "html_url": "https://github.com/adewale/yaket/actions/runs/45816611177/job/139897870651"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45816607334,
+        "workflow": "github_actions in /. - Update #1732561137",
+        "sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:06:46Z",
+            "completed_at": "2026-11-26T12:07:07Z",
+            "html_url": "https://github.com/adewale/yaket/actions/runs/45816607334/job/139897859271"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44520858186,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/setup-python - Update #1716438925",
+        "sha": "0d9d7ea29bb318e4420baa1f2f1cc600425e1e37",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T12:06:54Z",
+            "completed_at": "2026-11-19T12:07:36Z",
+            "html_url": "https://github.com/adewale/yaket/actions/runs/44520858186/job/135548773463"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 6,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Yaket 0.6: multilingual parity, alias removal, and pluggable internals",
+        "url": "https://github.com/adewale/yaket/pull/1",
+        "shared_paths": [
+          "test/dedup-boundaries.test.ts"
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Test audit: fix stale demo output, replace vacuous and source-text tests",
+        "url": "https://github.com/adewale/yaket/pull/4",
+        "shared_paths": [
+          "test/docs-sync.test.ts",
+          "test/dedup-boundaries.test.ts"
+        ]
+      },
+      {
+        "number": 5,
+        "title": "chore: patch tooling and migrate the existing Workers test plugin",
+        "url": "https://github.com/adewale/yaket/pull/5",
+        "shared_paths": [
+          "test/cloudflare-runtime.test.ts"
+        ]
+      }
+    ]
+  }
+}

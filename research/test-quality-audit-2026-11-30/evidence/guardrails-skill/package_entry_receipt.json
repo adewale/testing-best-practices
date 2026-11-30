@@ -1,0 +1,109 @@
+{
+  "python": "3.12.14",
+  "observations": [
+    {
+      "case": "pinned",
+      "declared_document": {
+        "entry": "skills/guardrails/SKILL.md",
+        "read": "ok",
+        "git_blob": "caf8435a408a3bb2f520f88ad7343b663fac905d"
+      },
+      "checker": {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/check_install_boundary.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: installable skill boundary is clean: skills/guardrails\n",
+        "stderr": ""
+      },
+      "focused_suite": {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_install_boundary.py",
+          "-v"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": "test_banned_file_inside_skill_fails (test_install_boundary.InstallBoundaryTest.test_banned_file_inside_skill_fails) ... ok\ntest_clean_skill_tree_passes (test_install_boundary.InstallBoundaryTest.test_clean_skill_tree_passes) ... ok\ntest_invalid_install_metadata_is_an_error (test_install_boundary.InstallBoundaryTest.test_invalid_install_metadata_is_an_error) ... ok\ntest_missing_declared_skill_directory_fails (test_install_boundary.InstallBoundaryTest.test_missing_declared_skill_directory_fails) ... ok\ntest_missing_skill_md_fails (test_install_boundary.InstallBoundaryTest.test_missing_skill_md_fails) ... ok\ntest_near_miss_names_pass (test_install_boundary.InstallBoundaryTest.test_near_miss_names_pass) ... ok\ntest_repo_only_directory_inside_skill_fails (test_install_boundary.InstallBoundaryTest.test_repo_only_directory_inside_skill_fails) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.434s\n\nOK\n"
+      }
+    },
+    {
+      "case": "filename-typo",
+      "declared_document": {
+        "entry": "skills/guardrails/SKILLS.md",
+        "read": "FileNotFoundError"
+      },
+      "checker": {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/check_install_boundary.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: installable skill boundary is clean: skills/guardrails\n",
+        "stderr": ""
+      },
+      "focused_suite": {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_install_boundary.py",
+          "-v"
+        ],
+        "exit": 0,
+        "stdout": "",
+        "stderr": "test_banned_file_inside_skill_fails (test_install_boundary.InstallBoundaryTest.test_banned_file_inside_skill_fails) ... ok\ntest_clean_skill_tree_passes (test_install_boundary.InstallBoundaryTest.test_clean_skill_tree_passes) ... ok\ntest_invalid_install_metadata_is_an_error (test_install_boundary.InstallBoundaryTest.test_invalid_install_metadata_is_an_error) ... ok\ntest_missing_declared_skill_directory_fails (test_install_boundary.InstallBoundaryTest.test_missing_declared_skill_directory_fails) ... ok\ntest_missing_skill_md_fails (test_install_boundary.InstallBoundaryTest.test_missing_skill_md_fails) ... ok\ntest_near_miss_names_pass (test_install_boundary.InstallBoundaryTest.test_near_miss_names_pass) ... ok\ntest_repo_only_directory_inside_skill_fails (test_install_boundary.InstallBoundaryTest.test_repo_only_directory_inside_skill_fails) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.400s\n\nOK\n"
+      }
+    },
+    {
+      "case": "equivalent-dot-path",
+      "declared_document": {
+        "entry": "./skills/guardrails/SKILL.md",
+        "read": "ok",
+        "git_blob": "caf8435a408a3bb2f520f88ad7343b663fac905d"
+      },
+      "checker": {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/check_install_boundary.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: installable skill boundary is clean: skills/guardrails\n",
+        "stderr": ""
+      }
+    },
+    {
+      "case": "missing-canonical-document",
+      "declared_document": {
+        "entry": "skills/guardrails/SKILL.md",
+        "read": "FileNotFoundError"
+      },
+      "checker": {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/check_install_boundary.py"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "FAIL: skills/guardrails: missing SKILL.md\n"
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+bun test v1.4.4 (38afee6c8)
+
+src/__tests__/audit-red-orthogonal-router.test.ts:
+87 |     const request: OrthogonalRouteRequest = {
+88 |       start: { x: 1, y: 5 }, end: { x: 3, y: 7 }, exit: 'E', entry: 'E', minRun: 4,
+89 |       channels: { x, y: [1, 5, 7] }, channelsOnly: true, clearance: 0, obstacles: [], guided,
+90 |     }
+91 |     const route = routeOrthogonal(request)!
+92 |     expect(route).toBeDefined()
+                       ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/workspace/mermaid-structural-repair-2026-11-29/base/src/__tests__/audit-red-orthogonal-router.test.ts:92:19)
+(fail) a feasible minimum-run route survives a finer corridor grid [11.47ms]
+151 |   { name: 'or a grown box its endpoint lies inside', request: { ...stubbed, obstacles: [{ x0: -5, y0: -5, x1: 5, y1: 5 }] }, routes: true, own: true },
+152 |   { name: 'a band blocks a stub along it', request: { ...stubbed, axisObstacles: { horizontal: [thin] } }, routes: false },
+153 |   { name: 'but not a stub across it', request: { ...stubbed, exit: 'S', axisObstacles: { horizontal: [{ x0: -10, y0: 2, x1: 10, y1: 5 }] } }, routes: true },
+154 | ] as { name: string; request: OrthogonalRouteRequest; routes: boolean; own?: true }[])('$name', ({ request, routes, own }) => {
+155 |   const route = routeOrthogonal(request)
+156 |   expect(route !== undefined).toBe(routes)
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/workspace/mermaid-structural-repair-2026-11-29/base/src/__tests__/audit-red-orthogonal-router.test.ts:156:31)
+(fail) a start stub may not share a line with a peer [1.60ms]
+151 |   { name: 'or a grown box its endpoint lies inside', request: { ...stubbed, obstacles: [{ x0: -5, y0: -5, x1: 5, y1: 5 }] }, routes: true, own: true },
+152 |   { name: 'a band blocks a stub along it', request: { ...stubbed, axisObstacles: { horizontal: [thin] } }, routes: false },
+153 |   { name: 'but not a stub across it', request: { ...stubbed, exit: 'S', axisObstacles: { horizontal: [{ x0: -10, y0: 2, x1: 10, y1: 5 }] } }, routes: true },
+154 | ] as { name: string; request: OrthogonalRouteRequest; routes: boolean; own?: true }[])('$name', ({ request, routes, own }) => {
+155 |   const route = routeOrthogonal(request)
+156 |   expect(route !== undefined).toBe(routes)
+                                    ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/workspace/mermaid-structural-repair-2026-11-29/base/src/__tests__/audit-red-orthogonal-router.test.ts:156:31)
+(fail) nor may an end stub [1.13ms]
+156 |   expect(route !== undefined).toBe(routes)
+157 |   if (route && !own) for (const obstacle of request.obstacles) expect(hits(route, obstacle)).toBe(false)
+158 |   if (route) for (const [p, q] of request.avoid?.segments ?? []) {
+159 |     for (let i = 1; i < route.length; i++) {
+160 |       const a = route[i - 1]!, b = route[i]!
+161 |       if (a.y === p.y && b.y === p.y) expect(Math.min(Math.max(a.x, b.x), q.x) - Math.max(Math.min(a.x, b.x), p.x)).toBeLessThanOrEqual(0)
+                                                                                                                          ^
+error: expect(received).toBeLessThanOrEqual(expected)
+
+Expected: <= 0
+Received: 4
+
+      at <anonymous> (/workspace/mermaid-structural-repair-2026-11-29/base/src/__tests__/audit-red-orthogonal-router.test.ts:161:117)
+(fail) another exit avoids the peer [0.39ms]
+(pass) a peer at the allowed separation leaves the stub clear [0.25ms]
+
+src/__tests__/audit-red-position-cache-ownership.test.ts:
+126 |     reading.authored = 'edited'
+127 |     reading.prepared.lines[0][0].text = 'changed run'
+128 |     assert.equal(cached.authored, original)
+129 |     assert.equal(cached.prepared.lines[0][0].text, originalRun)
+130 |   `], { cwd: `${import.meta.dir}/../..`, env: { ...process.env, AGENTIC_MERMAID_SCENE_ASSERTIONS: '0' } })
+131 |   expect(child.stderr).toBe('')
+                             ^
+error: expect(received).toBe(expected)
+
+- ""
++ "25 |     const reading = note.textContent = structuredClone(note.textContent)
++ 26 |     const original = reading.authored
++ 27 |     retainPositioned(family, 'state-note', { positioned: layoutGraphSync(state) }, undefined, true)
++ 28 |     const cached = cachedPositioned(family, 'state-note').positioned.notes[0].textContent
++ 29 |     const originalRun = reading.prepared.lines[0][0].text
++ 30 |     reading.authored = 'edited'
++          ^
++ TypeError: Attempted to assign to readonly property.
++       at /workspace/mermaid-structural-repair-2026-11-29/base/[eval]:30:5
++ 
++ Bun v1.4.4 (Linux x64)
++ "
+
+- Expected  - 1
++ Received  + 12
+
+      at <anonymous> (/workspace/mermaid-structural-repair-2026-11-29/base/src/__tests__/audit-red-position-cache-ownership.test.ts:131:24)
+(fail) caching a finished graph freezes nothing the authored graph owns [280.55ms]
+
+ 1 pass
+ 77 filtered out
+ 5 fail
+ 31 expect() calls
+Ran 6 tests across 2 files. [343.00ms]

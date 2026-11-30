@@ -1,0 +1,16 @@
+cwd /tmp/aha-quality-pp_kto5a/internal/testquality
+$ /tmp/test-audit-toolchain/go/bin/go test -count=1 -v -run '^TestVerifyMutationDiffRunsInsideChangedPackagesOnly$' verify_mutation_test.go infrastructure_isolation_test.go
+=== RUN   TestVerifyMutationDiffRunsInsideChangedPackagesOnly
+    verify_mutation_test.go:112: verify.sh mutation calls:
+        go clean -testcache
+        gremlins [/internal/model/ diff.relative=true] unleash --diff HEAD --workers 2
+        gremlins [/internal/depot/ diff.relative=true] unleash --diff HEAD --workers 2
+        
+        want:
+        go clean -testcache
+        gremlins [/internal/model/ diff.relative=true] unleash --diff HEAD --workers 2
+--- FAIL: TestVerifyMutationDiffRunsInsideChangedPackagesOnly (0.05s)
+FAIL
+FAIL	command-line-arguments	0.054s
+FAIL
+exit 1

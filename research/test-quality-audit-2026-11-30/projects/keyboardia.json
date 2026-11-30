@@ -1,0 +1,2230 @@
+{
+  "repository": "adewale/keyboardia",
+  "revision": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "A MIDI export from frozen main sends a synth's program change one channel above its notes. Bass notes went to channel 1 while the bass program went to channel 2, where the lead notes played. Separately, the clap mapping was correct on main, but changing it to snare escaped all 166 locally exercised MIDI checks. A literal kick expectation detected the corresponding kick fault.",
+  "scope": "The frozen tree contains 2,531 tracked blobs, including 324 paths containing .test. and 42 TypeScript Playwright specs under app/e2e. Selected the four MIDI-named unit files and one browser-download spec because a valid-looking download can assign a different instrument to its notes. Ran three unit files and examined the relevant assertions in the fourth. Traced the exported Blob through the UI-facing wrapper to the shared writer, and checked the documented GM contract, locked library conventions, CI selection, and browser handoff. Other instrument, network and UI owners were outside this sample.",
+  "read": [
+    "AGENTS.md",
+    ".github/workflows/ci.yml",
+    ".github/workflows/property-seed.yml",
+    "app/package.json",
+    "app/package-lock.json",
+    "app/vitest.config.ts",
+    "app/src/test/setup-fast-check.ts",
+    "app/src/test/fast-check-seed.ts",
+    "app/src/shared/constants.ts",
+    "app/src/shared/pattern-expansion.ts",
+    "app/src/shared/instrument-classification.ts",
+    "app/src/shared/instrument-classification.test.ts",
+    "app/src/shared/midi-core.ts",
+    "app/src/shared/midi-core.roundtrip.property.test.ts",
+    "app/src/audio/midiExport.ts",
+    "app/src/audio/midiExport.types.ts",
+    "app/src/audio/midiExport.worker.ts",
+    "app/src/audio/midiExport.test.ts",
+    "app/src/audio/midiExport.fidelity.test.ts",
+    "app/src/audio/midiExport.dispatch.test.ts",
+    "app/e2e/midi-export-download.spec.ts",
+    "app/e2e/lane-identities.json",
+    "app/e2e/lane-contracts.json",
+    "docs/MIDI-MAPPINGS.md",
+    "specs/MIDI-EXPORT.md",
+    "specs/TESTING.md"
+  ],
+  "tiers": [
+    {
+      "name": "MIDI unit and file-fidelity tests",
+      "entry": "From app, npm run test:unit selects the unit project via app/package.json:15. app/vitest.config.ts:90 includes the four MIDI test files. The Unit Tests job invokes that project at .github/workflows/ci.yml:155. The rotating-seed workflow runs this unit project separately.",
+      "receipt": "Exact SHA and latest cached main run were both scheduled CI 46260459687 (November 29). Unit Tests job 141338692059 succeeded although the overall run was cancelled and Visual Tests (macOS) was cancelled. The rotating-unit job 137718195135 on the same SHA succeeded November 23 although its overall workflow 45182094013 failed. Locally, three selected native files passed 166 tests with the pinned default seed 24301. The fourth, midiExport.fidelity.test.ts, received source review only because the existing local runtime lacked midi-file."
+    },
+    {
+      "name": "Browser Worker to downloaded file",
+      "entry": "app/e2e/midi-export-download.spec.ts:61 clicks Export MIDI, captures a download and observes the real Worker reply. app/e2e/lane-identities.json:423 and app/e2e/lane-identities.json:652 enroll this case in the real-backend Chromium and WebKit lanes. .github/workflows/ci.yml:738 and .github/workflows/ci.yml:800 invoke those lanes.",
+      "receipt": "The real-backend Chromium job 141338786986 and WebKit job 141338786945 succeeded in exact-SHA main run 46260459687. This audit inspected case enrollment and job conclusions. It did not execute a local browser or inspect an individual hosted test transcript."
+    }
+  ],
+  "findings": [
+    {
+      "id": "keyboardia-01",
+      "class": "product-defect",
+      "title": "Synth program changes address the next MIDI channel",
+      "contract": "A synth track's General MIDI program change must address the same channel as its notes so a player selects the intended instrument. Bass and lead have distinct programs and assigned channels.",
+      "provenance": "docs/MIDI-MAPPINGS.md:46 assigns each synth its own channel. docs/MIDI-MAPPINGS.md:54 and docs/MIDI-MAPPINGS.md:62 specify bass program 33 and lead 81, which encode as 32 and 80. docs/MIDI-MAPPINGS.md:137 describes the channel sequence. The expectation pairs events by the decoded channel and identifies the instrument by the track name.",
+      "evidence": "app/src/audio/midiExport.ts:25 wraps encodeMidi's bytes in the public Blob. app/src/shared/midi-core.ts:379 and app/src/shared/midi-core.ts:422 pass the same number to two different writer constructors. The locked midi-writer-js 3.1.1 at app/package-lock.json:6134 uses a zero-based status channel for ProgramChangeEvent and a one-based channel for NoteEvent. The independently decoded frozen file showed bass program [2,32] with note [1,60] and lead program [3,80] with note [2,61] (human-numbered channels). Changing only the program-event argument to channel - 1 paired both correctly, including after reversing the two input tracks. app/src/audio/midiExport.fidelity.test.ts:147 records the program channel, but its bass assertion at app/src/audio/midiExport.fidelity.test.ts:620 searches only for the program value. The mixed-channel assertion at app/src/audio/midiExport.fidelity.test.ts:586 checks membership.",
+      "decision": "Correct the writer adapter and the parallel example at specs/MIDI-EXPORT.md:380. In the existing decoded-file test, pair each named synth's program with its note-on channel and assert the documented program number. Keep the browser download and real Worker reply as independent delivery checks.",
+      "history": "related mechanism — Merged July PR #79 added a real browser/Worker MIDI download and inspected the MThd header. The current witness examines the same exported artifact more deeply by pairing program and note channels. The earlier check retains independent browser handoff proof. November 27 native checks substantiate transport callback wiring and Worker workload/seed repairs. A separate demo fixture accepted an out-of-scale note, which concerns pitch membership. Earlier PDA work reconstructed attachment export bytes. None of these three owners selected program-change and note-event channels for one MIDI track. The November 26 keyboardia-01 through keyboardia-04 covered Darwin CI cancellation, Worker command counts, sync-validator dispatch, and a discovery grader. The November 29 sections on queued edits and failed New/Remix operations concerned session ownership. None addressed the two MIDI writer channel conventions.",
+      "reviewer_history": "unmatched in reviewed history. The November 26 keyboardia-01 through keyboardia-04 covered Darwin CI cancellation, Worker command counts, sync-validator dispatch, and a discovery grader. The November 29 sections on queued edits and failed New/Remix operations concerned session ownership. None addressed the two MIDI writer channel conventions.",
+      "modes": [
+        "product-behavior"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "keyboardia-02",
+      "class": "test-gap",
+      "title": "The clap pitch expectation changes with the production drum map",
+      "contract": "An exported hand clap must produce General MIDI note 39 on channel 10. Note 38 selects acoustic snare.",
+      "provenance": "docs/MIDI-MAPPINGS.md:17 sets the channel, docs/MIDI-MAPPINGS.md:25 gives hand clap 39, and docs/MIDI-MAPPINGS.md:22 gives snare 38. These user-facing rows supply expected values independently of the implementation. Frozen main emitted the correct clap.",
+      "evidence": "app/src/audio/midiExport.test.ts:112 draws its cases and expected values from DRUM_NOTE_MAP. The decoded-byte table at app/src/audio/midiExport.fidelity.test.ts:373 does the same, and its eight-drum comparison at app/src/audio/midiExport.fidelity.test.ts:812 derives the expected notes from that table. Changing only clap 39 to 38 at app/src/shared/midi-core.ts:66 made the public Blob contain [10,38] instead of [10,39]. All 166 executed checks passed; the independent clap assertion rejected it. Reordering the unchanged clap and tom declarations preserved [10,39] and passed. The fidelity file's expectation dependency was inspected directly.",
+      "decision": "Use independently specified instrument IDs and literal GM pitches for the documented mappings in the existing file-fidelity test. Compare each named instrument with its decoded note and channel. The existing table iteration can still check that lookup and emission agree for additional aliases.",
+      "history": "related mechanism — A November 27 technical control changed a D-minor demo note from MIDI 62 to 63. All five demo tests accepted the wrong musical value because they checked its range. Both that case and the current clap case lack an independent musical expectation. They use different sources, with the drum-export test deriving its expectation from the production map. The earlier PR #40 additionally tested scheduler pitch against playable ranges. These are adjacent checks with different expected values. November 26 keyboardia-03 tested a source-spelling sync matcher and keyboardia-04 an omitted verification phase. Neither involved a MIDI expectation derived from the production mapping. The November 29 session-state sections did not cover percussion export.",
+      "reviewer_history": "unmatched in reviewed history. November 26 keyboardia-03 tested a source-spelling sync matcher and keyboardia-04 an omitted verification phase. Neither involved a MIDI expectation derived from the production mapping. The November 29 session-state sections did not cover percussion export.",
+      "modes": [
+        "missed-fault"
+      ],
+      "evidence_grade": "witnessed"
+    },
+    {
+      "id": "keyboardia-03",
+      "class": "retain",
+      "title": "The literal kick mapping and browser handoff protect different contracts",
+      "contract": "Case-insensitive kick lookup retains its documented pitch. The browser's Export MIDI button produces a downloadable file through the real Worker.",
+      "provenance": "docs/MIDI-MAPPINGS.md:21 identifies kick as 36. app/e2e/midi-export-download.spec.ts:19 subscribes to the actual Worker's reply and app/e2e/midi-export-download.spec.ts:64 opens the download stream.",
+      "evidence": "Changing only kick 36 to 38 produced one native failure at app/src/audio/midiExport.test.ts:128: expected 36, received 38 (165 passed). The browser case separately checks the filename and MThd header at app/e2e/midi-export-download.spec.ts:69 and the specific Worker and reply at app/e2e/midi-export-download.spec.ts:84. A binary-only unit test cannot exercise that UI/Worker/download connection.",
+      "decision": "Retain the case-normalization example and browser handoff alongside the decoded mapping checks. A second browser matrix for General MIDI table rows is unnecessary.",
+      "history": "no finding — November 27 also demonstrated the value of real transport events. The kick literal is a separate keeper. The download handoff and header are retained positive proof from merged PR #79. November 26 retained tests concerned Worker persistence, browser tempo propagation, serialized saves and native sample decoding. This sample exercises a different public artifact and delivery path.",
+      "reviewer_history": "no finding. November 26 retained tests concerned Worker persistence, browser tempo propagation, serialized saves and native sample decoding. This sample exercises a different public artifact and delivery path.",
+      "modes": [
+        "positive-control"
+      ],
+      "evidence_grade": "retained"
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root run python3 evidence/public/keyboardia/replay.py. In its private app copy, [pinned-native] runs FC_SEED=24301 npm run test:unit -- --maxWorkers=1 src/audio/midiExport.test.ts src/audio/midiExport.dispatch.test.ts src/shared/midi-core.roundtrip.property.test.ts.",
+      "result": "Exit 0, 3 files and 166 tests passed under Node 24.22.3 and the locked Vitest 4.1.11. All source edits in subsequent checks are confined to the disposable copy.",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/keyboardia/replay.py, [pinned-program-routing] and [pinned-drum]. Each runs node --import tsx read-midi.mjs with channels or clap against exportToMidi's Blob.",
+      "result": "The channel association assertion exited 1 on unmodified main. Bass and lead program channels were 2 and 3 while their notes were on 1 and 2. The independent clap assertion exited 0 with [10,39].",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/keyboardia/replay.py, [corrected-writer-adapter] and [corrected-native]. The one scratch edit passes channel - 1 to ProgramChangeEvent.",
+      "result": "Exit 0 on both. Bass program [1,32] and lead program [2,80] now match their respective note channels. The three native files still passed all 166 tests.",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/keyboardia/replay.py, [corrected-reordered-synths]: node --import tsx read-midi.mjs channels-reordered.",
+      "result": "Exit 0. Reversing the synth order on the corrected adapter assigned lead program 80 and its note to channel 1 and bass program 32 and its note to channel 2.",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/keyboardia/replay.py, [wrong-clap-native] and [wrong-clap-file]. Restore pinned source, then change clap 39 to 38 and run the same three native files and node --import tsx read-midi.mjs clap.",
+      "result": "Native exit 0 with 166 passed. The independent file check exited 1 because it received channel 10 note 38 instead of 39.",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/keyboardia/replay.py, [equivalent-clap-native] and [equivalent-clap-file]. Restore pinned source and reverse the clap/tom map declaration order.",
+      "result": "Both exited 0. All 166 native tests passed and the public file still contained channel 10 note 39.",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/keyboardia/replay.py, [wrong-kick-native]. Restore pinned source and change kick 36 to 38; run the identical three-file native selection.",
+      "result": "Exit 1. The literal KICK expectation at app/src/audio/midiExport.test.ts:128 reported expected 36, received 38, with 1 failed and 165 passed.",
+      "evidence": "midi-results.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "encodeMidi assigns each instrument's human-numbered channel at app/src/shared/midi-core.ts:371. Make that assignment the input to a single writer adapter which supplies the library-specific channel representation for each event constructor. The download Worker and synchronous wrapper already share this encoder. Keep a decoded-byte assertion across the library boundary, the independent GM mapping examples and the browser handoff. The drum table can own lookup data; it cannot independently attest its own pitches.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Route MIDI programs to their notes and verify documented percussion pitches",
+      "rationale": "The shared MIDI exporter owns both fixes. Accept decoded exports with bass and lead in either input order, programs 32 and 80 paired with their notes, and hand clap 39 on channel 10. The pinned emitter must expose the channel regression, and the one-row clap-to-snare change must fail the revised fidelity test. Preserve the case-insensitive kick assertion and browser Worker/download test.",
+      "overlap": "All ten open PR heads and path lists were verified and complete. #87 changes docs/MIDI-MAPPINGS.md and specs/MIDI-EXPORT.md as part of envelope-v2 authoring, but its 113 paths exclude the MIDI encoder and its tests. Coordinate the small shared spec edit. #127's piano-roll work and #134's sync and sample-waiver checks have no MIDI export paths."
+    }
+  ],
+  "limitations": [
+    "The existing cached app runtime contained the locked writer, Vitest, Vite, fast-check and tsx but lacked midi-file 1.2.4. The fourth, file-fidelity unit suite was inspected and has a successful enclosing exact-SHA CI job; it was not locally replayed under the faults. The independent Blob reader consumes the events used by this fixture and does not implement the full SMF format.",
+    "Local execution did not launch a browser, import the file in a DAW, run the full unit suite or test Worker networking. The reproduced program/channel mismatch is an observation of the downloadable file bytes."
+  ],
+  "tool_feedback": "A neighbouring constant is a useful calibration control for production-derived tables. The same wrong-note change escaped the clap cases but failed the literal kick case through exactly the same native command. Pairing program and note events by decoded channel also exposed a defect that assertions about their separate presence missed.",
+  "additional_history_checked_by": "Portfolio coordinator",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 6,
+    "task": "r06_keyboardia",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "08488c4b05919334766e5fac29efe5831701e733",
+      "lines": 58,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/AGENTS.md"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "444c6280c42f7a09c7c74eafbac83902b0512166",
+      "lines": 924,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/.github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/property-seed.yml",
+      "blob_sha": "ce7dcb03b3c0502ed9d1be434afc102411559d1c",
+      "lines": 137,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/.github/workflows/property-seed.yml"
+    },
+    {
+      "path": "app/package.json",
+      "blob_sha": "8824ad49e21afd50c0f7136a687a4e6e305ec180",
+      "lines": 173,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/package.json"
+    },
+    {
+      "path": "app/package-lock.json",
+      "blob_sha": "bc746140217ee916150dedffe267d8c181f79ac5",
+      "lines": 8771,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/package-lock.json"
+    },
+    {
+      "path": "app/vitest.config.ts",
+      "blob_sha": "3ce371e903be3ca199ac345bb0ad5887790e6af7",
+      "lines": 125,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/vitest.config.ts"
+    },
+    {
+      "path": "app/src/test/setup-fast-check.ts",
+      "blob_sha": "284664b246588bc90ae48767beda433931bb590f",
+      "lines": 48,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/test/setup-fast-check.ts"
+    },
+    {
+      "path": "app/src/test/fast-check-seed.ts",
+      "blob_sha": "425097de3db09fc65cbb38ad46e85c5df29b4942",
+      "lines": 10,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/test/fast-check-seed.ts"
+    },
+    {
+      "path": "app/src/shared/constants.ts",
+      "blob_sha": "6ab2d9d87079e119ea811d7d9830f638ec2dce09",
+      "lines": 114,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/constants.ts"
+    },
+    {
+      "path": "app/src/shared/pattern-expansion.ts",
+      "blob_sha": "32abb69f99c4dfa8ebc58dcf78433d8fa239bcf8",
+      "lines": 111,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/pattern-expansion.ts"
+    },
+    {
+      "path": "app/src/shared/instrument-classification.ts",
+      "blob_sha": "066563963f8f4afdadd93fa5b94b73767c169b44",
+      "lines": 136,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/instrument-classification.ts"
+    },
+    {
+      "path": "app/src/shared/instrument-classification.test.ts",
+      "blob_sha": "6fcbf439fdae1f0a97b5f1c473837c362dfb0a75",
+      "lines": 218,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/instrument-classification.test.ts"
+    },
+    {
+      "path": "app/src/shared/midi-core.ts",
+      "blob_sha": "528a37fe551cbfabddb87c38be3c1ddba92af7b2",
+      "lines": 445,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/midi-core.ts"
+    },
+    {
+      "path": "app/src/shared/midi-core.roundtrip.property.test.ts",
+      "blob_sha": "ea4e9b7eb79940a93c20b20798952b4d155e585c",
+      "lines": 193,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/midi-core.roundtrip.property.test.ts"
+    },
+    {
+      "path": "app/src/audio/midiExport.ts",
+      "blob_sha": "f52dd6b21207e775648f598f06ba7953cad9e9e4",
+      "lines": 154,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.ts"
+    },
+    {
+      "path": "app/src/audio/midiExport.types.ts",
+      "blob_sha": "9a523f125c80cbacfb0f734e32cd58b4d5f1ddd3",
+      "lines": 24,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.types.ts"
+    },
+    {
+      "path": "app/src/audio/midiExport.worker.ts",
+      "blob_sha": "91ea8c33e2b58fa830e155033f27d2b2bf65ac46",
+      "lines": 31,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.worker.ts"
+    },
+    {
+      "path": "app/src/audio/midiExport.test.ts",
+      "blob_sha": "543fd9ce71651e1249b66e8979aa73b7292acd6e",
+      "lines": 662,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.test.ts"
+    },
+    {
+      "path": "app/src/audio/midiExport.fidelity.test.ts",
+      "blob_sha": "94009818e98463703113342d0a3ea87587f7e9ae",
+      "lines": 919,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.fidelity.test.ts"
+    },
+    {
+      "path": "app/src/audio/midiExport.dispatch.test.ts",
+      "blob_sha": "54d616a21072d20a74096314f4ed76be33104cba",
+      "lines": 159,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.dispatch.test.ts"
+    },
+    {
+      "path": "app/e2e/midi-export-download.spec.ts",
+      "blob_sha": "46eb0b24853c13f5cc8466468bd40ca2448b92ab",
+      "lines": 86,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/midi-export-download.spec.ts"
+    },
+    {
+      "path": "app/e2e/lane-identities.json",
+      "blob_sha": "e3c07c7bb41e50f35179d637a510865140c6cded",
+      "lines": 834,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/lane-identities.json"
+    },
+    {
+      "path": "app/e2e/lane-contracts.json",
+      "blob_sha": "4258f36e7bdd093028e83e1d9bead9b8682baed4",
+      "lines": 16,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/lane-contracts.json"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "blob_sha": "f3f2bcb4564578838d82523eaca07109dd78e8f3",
+      "lines": 174,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md"
+    },
+    {
+      "path": "specs/MIDI-EXPORT.md",
+      "blob_sha": "c0eadb610e7ce1c7ddafc1d18c760f87c4ea2498",
+      "lines": 907,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/specs/MIDI-EXPORT.md"
+    },
+    {
+      "path": "specs/TESTING.md",
+      "blob_sha": "a2f91459f1acb489843faae520f751fd57feaf21",
+      "lines": 874,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/specs/TESTING.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "app/src/audio/midiExport.fidelity.test.ts",
+      "line": 147,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.fidelity.test.ts#L147"
+    },
+    {
+      "path": "app/src/audio/midiExport.fidelity.test.ts",
+      "line": 620,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.fidelity.test.ts#L620"
+    },
+    {
+      "path": "app/src/audio/midiExport.fidelity.test.ts",
+      "line": 586,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.fidelity.test.ts#L586"
+    },
+    {
+      "path": "app/src/audio/midiExport.fidelity.test.ts",
+      "line": 373,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.fidelity.test.ts#L373"
+    },
+    {
+      "path": "app/src/audio/midiExport.fidelity.test.ts",
+      "line": 812,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.fidelity.test.ts#L812"
+    },
+    {
+      "path": "app/e2e/midi-export-download.spec.ts",
+      "line": 61,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/midi-export-download.spec.ts#L61"
+    },
+    {
+      "path": "app/e2e/midi-export-download.spec.ts",
+      "line": 19,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/midi-export-download.spec.ts#L19"
+    },
+    {
+      "path": "app/e2e/midi-export-download.spec.ts",
+      "line": 64,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/midi-export-download.spec.ts#L64"
+    },
+    {
+      "path": "app/e2e/midi-export-download.spec.ts",
+      "line": 69,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/midi-export-download.spec.ts#L69"
+    },
+    {
+      "path": "app/e2e/midi-export-download.spec.ts",
+      "line": 84,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/midi-export-download.spec.ts#L84"
+    },
+    {
+      "path": "app/src/audio/midiExport.test.ts",
+      "line": 112,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.test.ts#L112"
+    },
+    {
+      "path": "app/src/audio/midiExport.test.ts",
+      "line": 128,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.test.ts#L128"
+    },
+    {
+      "path": "app/e2e/lane-identities.json",
+      "line": 423,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/lane-identities.json#L423"
+    },
+    {
+      "path": "app/e2e/lane-identities.json",
+      "line": 652,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/e2e/lane-identities.json#L652"
+    },
+    {
+      "path": "app/src/shared/midi-core.ts",
+      "line": 379,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/midi-core.ts#L379"
+    },
+    {
+      "path": "app/src/shared/midi-core.ts",
+      "line": 422,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/midi-core.ts#L422"
+    },
+    {
+      "path": "app/src/shared/midi-core.ts",
+      "line": 66,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/midi-core.ts#L66"
+    },
+    {
+      "path": "app/src/shared/midi-core.ts",
+      "line": 371,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/shared/midi-core.ts#L371"
+    },
+    {
+      "path": "app/src/audio/midiExport.ts",
+      "line": 25,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/src/audio/midiExport.ts#L25"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 155,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/.github/workflows/ci.yml#L155"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 738,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/.github/workflows/ci.yml#L738"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 800,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/.github/workflows/ci.yml#L800"
+    },
+    {
+      "path": "app/package-lock.json",
+      "line": 6134,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/package-lock.json#L6134"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 46,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L46"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 54,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L54"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 62,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L62"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 137,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L137"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 17,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L17"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 25,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L25"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 22,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L22"
+    },
+    {
+      "path": "docs/MIDI-MAPPINGS.md",
+      "line": 21,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/docs/MIDI-MAPPINGS.md#L21"
+    },
+    {
+      "path": "app/vitest.config.ts",
+      "line": 90,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/vitest.config.ts#L90"
+    },
+    {
+      "path": "specs/MIDI-EXPORT.md",
+      "line": 380,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/specs/MIDI-EXPORT.md#L380"
+    },
+    {
+      "path": "app/package.json",
+      "line": 15,
+      "url": "https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/package.json#L15"
+    }
+  ],
+  "evidence_files": {
+    "historical-pr79.json": {
+      "bytes": 728,
+      "sha256": "5977a7afdfa032db6602f6bfb01695bb722d49e10790d39dc3b6432e392f4ccf"
+    },
+    "midi-results.txt": {
+      "bytes": 6660,
+      "sha256": "1a2c7c2d5b523d7186414ad4ca47b99d856ee0e8f61bdfa22989c7aa7a98bdd8"
+    },
+    "read-midi.mjs": {
+      "bytes": 3454,
+      "sha256": "b19c33fafbad7882f5f44f9cb97b0c166624173649f1ca90a94979f62dff689f"
+    },
+    "replay.py": {
+      "bytes": 3969,
+      "sha256": "dd0df31602a9e56f6945b5a2963c8fec2a5498a1ed87af703977a34e82618c74"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 127,
+      "title": "feat: piano roll editor dock, with spec, mocks and a first implementation",
+      "url": "https://github.com/adewale/keyboardia/pull/127",
+      "head": "4fc33512bff2933aa689093d93c2c1dc00debee5",
+      "head_verified": true,
+      "changed_files": 122,
+      "recorded_paths": 122,
+      "paths": [
+        "CHANGELOG.md",
+        "app/e2e/change-instrument.spec.ts",
+        "app/e2e/chromatic-grid.spec.ts",
+        "app/e2e/core.spec.ts",
+        "app/e2e/landscape-alignment.spec.ts",
+        "app/e2e/lane-contracts.json",
+        "app/e2e/lane-identities.json",
+        "app/e2e/lock-marks.spec.ts",
+        "app/e2e/mobile-orientation.spec.ts",
+        "app/e2e/mock-compatible-files.txt",
+        "app/e2e/motion-accessibility.spec.ts",
+        "app/e2e/pages/sequencer.page.ts",
+        "app/e2e/phase3-refactoring.spec.ts",
+        "app/e2e/piano-roll-dock.spec.ts",
+        "app/e2e/pitch-contour-alignment.spec.ts",
+        "app/e2e/plock-editor.spec.ts",
+        "app/e2e/scrollbar.spec.ts",
+        "app/e2e/test-title-inventory.txt",
+        "app/e2e/track-reorder.spec.ts",
+        "app/e2e/velocity-lane.spec.ts",
+        "app/e2e/visual.spec.ts",
+        "app/e2e/visual.spec.ts-snapshots/desktop-wide-chromium-linux.png",
+        "app/e2e/visual.spec.ts-snapshots/sequencer-grid-chromium-linux.png",
+        "app/e2e/visual.spec.ts-snapshots/step-cell-active-chromium-linux.png",
+        "app/e2e/visual.spec.ts-snapshots/step-cell-inactive-chromium-linux.png",
+        "app/e2e/visual.spec.ts-snapshots/tablet-layout-ipad-chromium-linux.png",
+        "app/e2e/visual.spec.ts-snapshots/track-row-with-steps-chromium-linux.png",
+        "app/e2e/visual.spec.ts-snapshots/velocity-lane-expanded-chromium-linux.png",
+        "app/e2e/worker-required-files.txt",
+        "app/package.json",
+        "app/scripts/check-e2e-inventories.mjs",
+        "app/scripts/e2e-full-stack-args.ts",
+        "app/scripts/generate-instrument-notes.ts",
+        "app/src/audio/instrument-configuration.test.ts",
+        "app/src/audio/instrument-ranges.ts",
+        "app/src/components/ChromaticGrid.css",
+        "app/src/components/ChromaticGrid.scale-lock.test.tsx",
+        "app/src/components/ChromaticGrid.tsx",
+        "app/src/components/CopyStatus.css",
+        "app/src/components/CopyStatus.test.tsx",
+        "app/src/components/CopyStatus.tsx",
+        "app/src/components/DockPanes.tsx",
+        "app/src/components/EditorDock.css",
+        "app/src/components/EditorDock.tsx",
+        "app/src/components/InlineDrawer.css",
+        "app/src/components/InlineDrawer.tsx",
+        "app/src/components/LoopRuler.css",
+        "app/src/components/LoopRuler.test.tsx",
+        "app/src/components/LoopRuler.tsx",
+        "app/src/components/ParameterLockEditor.css",
+        "app/src/components/ParameterLockEditor.test.tsx",
+        "app/src/components/ParameterLockEditor.tsx",
+        "app/src/components/PatternToolsPanel.css",
+        "app/src/components/PatternToolsPanel.test.tsx",
+        "app/src/components/PatternToolsPanel.tsx",
+        "app/src/components/PianoRoll.css",
+        "app/src/components/PianoRoll.tsx",
+        "app/src/components/PianoRollEditor.css",
+        "app/src/components/PianoRollEditor.test.tsx",
+        "app/src/components/PianoRollEditor.tsx",
+        "app/src/components/PitchContour.test.ts",
+        "app/src/components/StepCell.css",
+        "app/src/components/StepCell.test.tsx",
+        "app/src/components/StepCell.tsx",
+        "app/src/components/StepCountDropdown.tsx",
+        "app/src/components/StepSequencer.css",
+        "app/src/components/StepSequencer.dock.test.tsx",
+        "app/src/components/StepSequencer.tsx",
+        "app/src/components/TrackDrawer.tsx",
+        "app/src/components/TrackNameEditor.test.tsx",
+        "app/src/components/TrackNameEditor.tsx",
+        "app/src/components/TrackRow.change-instrument.test.tsx",
+        "app/src/components/TrackRow.control-tile.test.tsx",
+        "app/src/components/TrackRow.css",
+        "app/src/components/TrackRow.dock.test.tsx",
+        "app/src/components/TrackRow.marks.test.tsx",
+        "app/src/components/TrackRow.tsx",
+        "app/src/components/TrackSkeleton.css",
+        "app/src/components/Transport.css",
+        "app/src/components/VelocityLane.css",
+        "app/src/components/VelocityLane.tsx",
+        "app/src/components/copy-status-message.ts",
+        "app/src/components/drag-to-paint.test.tsx",
+        "app/src/components/editor-dock-state.test.ts",
+        "app/src/components/editor-dock-state.ts",
+        "app/src/components/piano-roll-bars.test.ts",
+        "app/src/components/piano-roll-bars.ts",
+        "app/src/components/piano-roll-view.test.ts",
+        "app/src/components/piano-roll-view.ts",
+        "app/src/components/sample-constants.ts",
+        "app/src/components/step-count-labels.test.ts",
+        "app/src/components/step-count-labels.ts",
+        "app/src/components/step-geometry.test.ts",
+        "app/src/components/step-geometry.ts",
+        "app/src/components/step-marks.test.ts",
+        "app/src/components/step-marks.ts",
+        "app/src/components/transpose-format.ts",
+        "app/src/icons/custom.tsx",
+        "app/src/icons/index.test.tsx",
+        "app/src/icons/index.ts",
+        "app/src/index.css",
+        "app/src/motion.css",
+        "app/src/music/music-theory.test.ts",
+        "app/src/music/music-theory.ts",
+        "app/src/shared/sync-types.ts",
+        "app/src/types.ts",
+        "app/src/utils/bug-patterns.ts",
+        "app/test/unit/mobile-ui-functionality.test.ts",
+        "docs/LESSONS-LEARNED.md",
+        "specs/ARCHITECTURE.md",
+        "specs/CHANGE-INSTRUMENT.md",
+        "specs/CHROMATIC-GRID-REDESIGN.md",
+        "specs/ICON-SYSTEM.md",
+        "specs/MOBILE-INTERFACE-SIMPLIFICATION.md",
+        "specs/PIANO-ROLL-DOCK.md",
+        "specs/ROADMAP.md",
+        "specs/STATUS.md",
+        "specs/UI-PHILOSOPHY.md",
+        "specs/mocks/piano-roll-dock-storyboard.html",
+        "specs/mocks/piano-roll-dock.html",
+        "specs/mocks/piano-roll-layout-options.html",
+        "specs/research/PITCH-VISUALIZATION-RESEARCH.md"
+      ],
+      "paths_sha256": "49f0f5057723ad5ead271a136009055a22bec7fb5d0ce2868c29e7203ecc8e38",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 130,
+      "title": "Retire full-app identity freezes and preserve historical Stack B evidence",
+      "url": "https://github.com/adewale/keyboardia/pull/130",
+      "head": "379c8b3e7cac1f9aca3f428a5d7e14941128a965",
+      "head_verified": true,
+      "changed_files": 10,
+      "recorded_paths": 10,
+      "paths": [
+        "app/.husky/pre-push",
+        "app/identity/README.md",
+        "app/identity/stack-a-identity.spec.ts",
+        "app/identity/stack-b-manifest.ts",
+        "app/identity/stack-b-visual.spec.ts",
+        "app/identity/test-title-inventory.txt",
+        "app/scripts/serve-stack-a-comparison.mjs",
+        "app/scripts/verify-stack-b-evidence.mjs",
+        "app/src/stack-a-catalog/StackACatalog.tsx",
+        "specs/TESTING.md"
+      ],
+      "paths_sha256": "c55c044e0e27bf9c42b6621e53bd2314eefd6febeea99228515e55f8f52d3796",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 133,
+      "title": "chore(deps): bump the github-actions group across 1 directory with 6 updates",
+      "url": "https://github.com/adewale/keyboardia/pull/133",
+      "head": "95ece1488ecfc5c501c6fce3691d442a12b63f0e",
+      "head_verified": true,
+      "changed_files": 5,
+      "recorded_paths": 5,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/property-seed.yml",
+        ".github/workflows/publish-mcp-registry.yml",
+        ".github/workflows/ruff.yml",
+        ".github/workflows/visual-baselines.yml"
+      ],
+      "paths_sha256": "042e05c5bf5bffbc61b227ca68611252030033684e4d4c18c48a2f6dd5f05fa1",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 134,
+      "title": "Execute sync contracts and revalidate sample waivers by behavior",
+      "url": "https://github.com/adewale/keyboardia/pull/134",
+      "head": "8cb7c89b91d9bf8f38b92f3e1672c3a67a2fa653",
+      "head_verified": true,
+      "changed_files": 10,
+      "recorded_paths": 10,
+      "paths": [
+        "app/scripts/sample-quality-baseline-core.ts",
+        "app/scripts/validate-sample-quality.ts",
+        "app/scripts/validate-sync-checklist.ts",
+        "app/src/sync/dedicated-sync-senders.test.ts",
+        "app/test/instrument-quality-audit.test.ts",
+        "app/test/integration/collaboration-contract.test.ts",
+        "app/test/sample-quality-baseline.test.ts",
+        "app/test/unit/sync-layer-coverage.test.ts",
+        "app/test/unit/validate-sync-checklist.test.ts",
+        "specs/TESTING.md"
+      ],
+      "paths_sha256": "215456e495620609e5c9112c45a06c8abf7a312de3e38f7682c0c6d9e3251a9e",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 87,
+      "title": "Add envelope v2 authoring: UI, MCP, notation, and verification",
+      "url": "https://github.com/adewale/keyboardia/pull/87",
+      "head": "fbcd2685864e98859dba19b1e0ebecbabdc3ed1d",
+      "head_verified": true,
+      "changed_files": 113,
+      "recorded_paths": 113,
+      "paths": [
+        ".github/workflows/ci.yml",
+        "app/e2e/envelope-v2-headless.spec.ts",
+        "app/e2e/envelope-v2.spec.ts",
+        "app/e2e/lane-contracts.json",
+        "app/e2e/lane-identities.json",
+        "app/e2e/multiplayer.spec.ts",
+        "app/e2e/populated-visual.spec.ts-snapshots/holby-pitch-overview-chromium-darwin.png",
+        "app/e2e/populated-visual.spec.ts-snapshots/holby-populated-landscape-chromium-darwin.png",
+        "app/e2e/test-title-inventory.txt",
+        "app/package.json",
+        "app/public/.well-known/agent-skills/collaborate-in-keyboardia/SKILL.md",
+        "app/public/.well-known/agent-skills/index.json",
+        "app/sample-lab/README.md",
+        "app/sample-pipeline/README.md",
+        "app/scripts/check-e2e-inventories.mjs",
+        "app/scripts/check-worker-bundle.mjs",
+        "app/scripts/clean-worker-bundle.mjs",
+        "app/scripts/diff-sessions.ts",
+        "app/scripts/envelope-example-sessions.ts",
+        "app/scripts/measure-envelope-verification.mjs",
+        "app/scripts/refresh-mcp-schema.ts",
+        "app/scripts/validate-envelope-docs.mjs",
+        "app/scripts/validate-envelope-resources.mjs",
+        "app/src/App.session-transitions.test.tsx",
+        "app/src/App.tsx",
+        "app/src/audio/envelope-translate.ts",
+        "app/src/audio/note-schedule.test.ts",
+        "app/src/components/EnvelopeEditor.css",
+        "app/src/components/EnvelopeEditor.test.tsx",
+        "app/src/components/EnvelopeEditor.tsx",
+        "app/src/components/ParameterLockEditor.test.tsx",
+        "app/src/components/ParameterLockEditor.tsx",
+        "app/src/components/PatternToolsPanel.tsx",
+        "app/src/components/StepSequencer.playback-lifecycle.test.tsx",
+        "app/src/components/StepSequencer.tsx",
+        "app/src/components/TrackDrawer.tsx",
+        "app/src/components/TrackRow.change-instrument.test.tsx",
+        "app/src/components/TrackRow.css",
+        "app/src/components/TrackRow.tsx",
+        "app/src/components/Transport-xypad-sync.test.tsx",
+        "app/src/components/Transport.css",
+        "app/src/components/Transport.tsx",
+        "app/src/components/XYPad.test.tsx",
+        "app/src/components/XYPad.tsx",
+        "app/src/components/swing-control.test.ts",
+        "app/src/components/tempo-change.test.ts",
+        "app/src/index.css",
+        "app/src/music/session-analysis.ts",
+        "app/src/shared/__fixtures__/envelope-notation-examples.ts",
+        "app/src/shared/envelope-capabilities.ts",
+        "app/src/shared/envelope-contract-v2.test.ts",
+        "app/src/shared/envelope-contract-v2.ts",
+        "app/src/shared/envelope-oracle-v2.test.ts",
+        "app/src/shared/envelope-oracle-v2.ts",
+        "app/src/shared/envelope.ts",
+        "app/src/shared/session-notation-v24.test.ts",
+        "app/src/shared/session-notation-v24.ts",
+        "app/src/worker/mcp-adapter.test.ts",
+        "app/src/worker/mcp-edits.test.ts",
+        "app/src/worker/mcp-edits.ts",
+        "app/src/worker/mcp-evals.ts",
+        "app/src/worker/mcp-lifecycle.test.ts",
+        "app/src/worker/mcp-lifecycle.ts",
+        "app/src/worker/mcp.test.ts",
+        "app/src/worker/mcp.ts",
+        "app/src/worker/observability.test.ts",
+        "app/test/agent-skills-discovery.test.ts",
+        "app/test/integration/agent-skills-journey.test.ts",
+        "app/test/integration/mcp-journeys.test.ts",
+        "app/test/runtime-boundary-scanner.test.ts",
+        "artifacts/adsr-overhaul-new-version.jpg",
+        "artifacts/envelope-asset-promotion-decision.json",
+        "artifacts/envelope-pcm-baseline-manifest.json",
+        "artifacts/envelope-resource-baseline.json",
+        "artifacts/envelope-v2-browser.jpg",
+        "artifacts/envelope-v2-current-desktop.jpg",
+        "artifacts/envelope-v2-current-full.jpg",
+        "artifacts/envelope-v2-multi-agent-audit.md",
+        "artifacts/ui-research/8bitforge-sequencer.png",
+        "artifacts/ui-research/ableton-learning-music.png",
+        "artifacts/ui-research/adsr/ableton-learning-synths.png",
+        "artifacts/ui-research/adsr/ableton-simpler-envelopes.png",
+        "artifacts/ui-research/adsr/beepbox-articulation-panel.png",
+        "artifacts/ui-research/adsr/beepbox-current.png",
+        "artifacts/ui-research/adsr/beepbox-customize-current.png",
+        "artifacts/ui-research/adsr/teenage-engineering-ep133-attack-release.png",
+        "artifacts/ui-research/adsr/teenage-engineering-ep133-attack-release.svg",
+        "artifacts/ui-research/adsr/teenage-engineering-ep133-envelope.png",
+        "artifacts/ui-research/adsr/teenage-engineering-ep133-envelope.svg",
+        "artifacts/ui-research/adsr/teenage-engineering-op1-envelope.jpg",
+        "artifacts/ui-research/adsr/teenage-engineering-opxy-envelope.png",
+        "artifacts/ui-research/adsr/teenage-engineering-opxy-envelope.svg",
+        "artifacts/ui-research/beepbox.jpg",
+        "artifacts/ui-research/beepbox.png",
+        "artifacts/ui-research/chrome-song-maker.png",
+        "artifacts/ui-research/groove-pizza.png",
+        "artifacts/ui-research/roland-808303-studio.png",
+        "docs/LESSONS-LEARNED.md",
+        "docs/MIDI-MAPPINGS.md",
+        "docs/SAMPLE-INTAKE-REQUIREMENTS.md",
+        "evals/fixtures/keyboardia-mcp-schema.json",
+        "specs/ADSR-OVERHAUL-v2.md",
+        "specs/ADSR-OVERHAUL.md",
+        "specs/AUDIO-TIMING-ARCHITECTURE.md",
+        "specs/ENVELOPE-NOTATION-EXAMPLES.md",
+        "specs/MIDI-EXPORT.md",
+        "specs/SESSION-NOTATION.md",
+        "specs/STATELESS-MCP.md",
+        "specs/research/ABLETON-LEARNING-SYNTHS-ENVELOPES-ANALYSIS.md",
+        "specs/research/ENVELOPE-UI-RESEARCH.md",
+        "specs/research/ENVELOPE-VERIFICATION-COST-BASELINE.md",
+        "specs/research/EXPORT-FIDELITY-RESEARCH.md",
+        "specs/research/XY-CONTROL-REUSE.md"
+      ],
+      "paths_sha256": "d8848597c52f0725febe128f35e5dc1752b379c0543de34943397dae3b09609c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 102,
+      "title": "audio: improve generated voices with objective quality gates",
+      "url": "https://github.com/adewale/keyboardia/pull/102",
+      "head": "396a6f7ceded1751531ce0dd58b391ac9c818e53",
+      "head_verified": true,
+      "changed_files": 35,
+      "recorded_paths": 35,
+      "paths": [
+        ".github/workflows/ci.yml",
+        "app/.gitignore",
+        "app/e2e/generated-instrument-quality.spec.ts",
+        "app/e2e/mock-compatible-files.txt",
+        "app/e2e/test-title-inventory.txt",
+        "app/package.json",
+        "app/playwright.config.ts",
+        "app/scripts/capture-generated-quality-listening.ts",
+        "app/scripts/check-dead-exports.ts",
+        "app/scripts/check-test-subject-links.ts",
+        "app/scripts/create-generated-quality-listening-session.ts",
+        "app/src/audio/__fixtures__/generated-instrument-quality-after.json",
+        "app/src/audio/__fixtures__/generated-instrument-quality-before.json",
+        "app/src/audio/__fixtures__/generated-instrument-quality-bundle.json",
+        "app/src/audio/__fixtures__/generated-instrument-quality.test.ts",
+        "app/src/audio/engine.ts",
+        "app/src/audio/generated-instrument-quality.test.ts",
+        "app/src/audio/procedural-velocity-filter-bank.test.ts",
+        "app/src/audio/procedural-velocity-filter-bank.ts",
+        "app/src/audio/source-calibration.test.ts",
+        "app/src/audio/source-calibration.ts",
+        "app/src/audio/synth.ts",
+        "app/src/audio/toneSynths.test.ts",
+        "app/src/audio/toneSynths.ts",
+        "app/src/audio/velocity-timbre.ts",
+        "app/src/debug/generated-quality-listening-protocol.test.ts",
+        "app/src/debug/generated-quality-listening-protocol.ts",
+        "app/src/debug/generated-quality-listening.html",
+        "app/src/debug/generated-quality-listening.ts",
+        "app/src/test/audio-measures.test.ts",
+        "app/src/test/audio-measures.ts",
+        "app/src/test/generated-instrument-quality-browser.ts",
+        "app/src/test/generated-instrument-quality-gates.test.ts",
+        "app/src/test/generated-instrument-quality-gates.ts",
+        "app/src/test/generated-instrument-quality-profiles.ts"
+      ],
+      "paths_sha256": "09c0f65c01d8eb132fab83964f7e80cdb7cfcdf16d5655303b4e7ae62248916a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 58,
+      "title": "Record the two glyphs #62 left undecided",
+      "url": "https://github.com/adewale/keyboardia/pull/58",
+      "head": "3cbc9e05e3b85426fea27dd2dec1db0015620bf4",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "specs/MOTION-OPPORTUNITIES.md",
+        "specs/research/ICON-EXPLORATION-FINDINGS.md"
+      ],
+      "paths_sha256": "f907a046bd972faaeeacd5cf11ba4ddcbc43829aa83d90226716ebbe00e7b4ff",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 85,
+      "title": "Replace the drag-handle glyph with Lucide GripVertical",
+      "url": "https://github.com/adewale/keyboardia/pull/85",
+      "head": "dddfb0756c4fcc2870ae89d55127c2680b6eb66d",
+      "head_verified": true,
+      "changed_files": 5,
+      "recorded_paths": 5,
+      "paths": [
+        "app/src/components/TrackRow.css",
+        "app/src/components/TrackRow.tsx",
+        "app/src/icons/index.test.tsx",
+        "app/src/icons/index.ts",
+        "specs/ICON-SYSTEM.md"
+      ],
+      "paths_sha256": "67802da0cf3d056db821b77a162991f7f4e41157bce0141ec735086e69f0eb52",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 84,
+      "title": "Add an executable Sonnet v11 evaluation handoff",
+      "url": "https://github.com/adewale/keyboardia/pull/84",
+      "head": "cbe8a56a067493ae8fffcbe07ba2e54b206cc96c",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "specs/EVAL-SONNET-FIRST-2026-07-29.md",
+        "specs/EVAL-SONNET-V11-HANDOFF.md"
+      ],
+      "paths_sha256": "090980afc8b1a2669882b01bc35b78c0f2b6024d5c7b385de1764d11ee10e617",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 61,
+      "title": "Add design specs for Pattern & Song v4 and evolution roadmap",
+      "url": "https://github.com/adewale/keyboardia/pull/61",
+      "head": "3c56053e6010f9e843621768571152ffb9dd7243",
+      "head_verified": true,
+      "changed_files": 10,
+      "recorded_paths": 10,
+      "paths": [
+        "specs/AFFORDANCES.md",
+        "specs/EVOLUTION-ROADMAP.md",
+        "specs/LOOP-RULER-LESSONS.md",
+        "specs/PATTERN-MODE.md",
+        "specs/mocks/affordance-contact-sheet.html",
+        "specs/mocks/arc-storyboard.html",
+        "specs/mocks/arc1-everything-open.html",
+        "specs/mocks/category-color-options.html",
+        "specs/mocks/consolidated-ui.html",
+        "specs/mocks/pattern-song.html"
+      ],
+      "paths_sha256": "6a3148613cc8b8f1d2d607fa5fc497f9ac84978220b77ecb60aae77987e62062",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/keyboardia",
+    "revision": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:10.852296+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Stack A Identity",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:53Z",
+        "completed_at": "2026-11-29T12:05:53Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338788702",
+        "app": "github-actions"
+      },
+      {
+        "name": "Instrument Validation",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:09:00Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338787002",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Visual Regression",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:08:25Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338787000",
+        "app": "github-actions"
+      },
+      {
+        "name": "Visual Tests (macOS)",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:53Z",
+        "completed_at": "2026-11-29T12:05:54Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786989",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:17:57Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786986",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (Mobile Safari)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:08:37Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786979",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (mock API)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:56Z",
+        "completed_at": "2026-11-29T12:10:58Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786974",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline audio)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:17:41Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786973",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend, WebKit)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:13:15Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786945",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline functional)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:10:22Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786926",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (PCM capture)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:54Z",
+        "completed_at": "2026-11-29T12:07:56Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786920",
+        "app": "github-actions"
+      },
+      {
+        "name": "Integration Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:55Z",
+        "completed_at": "2026-11-29T12:07:28Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786891",
+        "app": "github-actions"
+      },
+      {
+        "name": "Eval Manifest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:39Z",
+        "completed_at": "2026-11-29T12:06:02Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338692266",
+        "app": "github-actions"
+      },
+      {
+        "name": "Unit Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:36Z",
+        "completed_at": "2026-11-29T12:08:41Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338692059",
+        "app": "github-actions"
+      },
+      {
+        "name": "Verification Scope",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:35Z",
+        "completed_at": "2026-11-29T12:05:53Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338692052",
+        "app": "github-actions"
+      },
+      {
+        "name": "Lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:36Z",
+        "completed_at": "2026-11-29T12:07:13Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338691924",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-29T12:05:35Z",
+        "completed_at": "2026-11-29T12:06:57Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338691765",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-26T08:14:29Z",
+        "completed_at": "2026-11-26T08:15:32Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781484196/job/139777761284",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-26T08:14:28Z",
+        "completed_at": "2026-11-26T08:15:01Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781480205/job/139777749990",
+        "app": "github-actions"
+      },
+      {
+        "name": "Integration fuzz lanes with a rotating soak seed",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-23T13:15:23Z",
+        "completed_at": "2026-11-23T13:16:47Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45182094013/job/137718195578",
+        "app": "github-actions"
+      },
+      {
+        "name": "Unit tests with a rotating fast-check seed",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-23T13:15:23Z",
+        "completed_at": "2026-11-23T13:18:09Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45182094013/job/137718195135",
+        "app": "github-actions"
+      },
+      {
+        "name": "Stack A Identity",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:38Z",
+        "completed_at": "2026-11-22T11:35:38Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194668367",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend, WebKit)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:44:04Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667193",
+        "app": "github-actions"
+      },
+      {
+        "name": "Visual Tests (macOS)",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:38Z",
+        "completed_at": "2026-11-22T11:35:39Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667192",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Visual Regression",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:41Z",
+        "completed_at": "2026-11-22T11:38:20Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667189",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:47:14Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667184",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (Mobile Safari)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:41Z",
+        "completed_at": "2026-11-22T11:37:56Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667182",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline audio)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:47:03Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667181",
+        "app": "github-actions"
+      },
+      {
+        "name": "Integration Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:37:05Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667165",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (PCM capture)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:38:15Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667132",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline functional)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:41:13Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667102",
+        "app": "github-actions"
+      },
+      {
+        "name": "Instrument Validation",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:40Z",
+        "completed_at": "2026-11-22T11:38:39Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667092",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (mock API)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:41Z",
+        "completed_at": "2026-11-22T11:39:12Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194667085",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:23Z",
+        "completed_at": "2026-11-22T11:36:42Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194593473",
+        "app": "github-actions"
+      },
+      {
+        "name": "Eval Manifest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:23Z",
+        "completed_at": "2026-11-22T11:35:45Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194593426",
+        "app": "github-actions"
+      },
+      {
+        "name": "Unit Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:23Z",
+        "completed_at": "2026-11-22T11:38:46Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194593412",
+        "app": "github-actions"
+      },
+      {
+        "name": "Lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:23Z",
+        "completed_at": "2026-11-22T11:37:00Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194593400",
+        "app": "github-actions"
+      },
+      {
+        "name": "Verification Scope",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-22T11:35:23Z",
+        "completed_at": "2026-11-22T11:35:38Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984/job/137194593156",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-19T08:14:29Z",
+        "completed_at": "2026-11-19T08:15:18Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/44485926670/job/135429265143",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-19T08:14:27Z",
+        "completed_at": "2026-11-19T08:15:01Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/44485922362/job/135429245299",
+        "app": "github-actions"
+      },
+      {
+        "name": "Unit tests with a rotating fast-check seed",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-16T11:45:42Z",
+        "completed_at": "2026-11-16T11:47:44Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43860569734/job/133275975321",
+        "app": "github-actions"
+      },
+      {
+        "name": "Integration fuzz lanes with a rotating soak seed",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-16T11:45:42Z",
+        "completed_at": "2026-11-16T11:47:11Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43860569734/job/133275975181",
+        "app": "github-actions"
+      },
+      {
+        "name": "Stack A Identity",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:38Z",
+        "completed_at": "2026-11-15T11:05:37Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790805364",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (Mobile Safari)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:08:05Z",
+        "completed_at": "2026-11-15T11:10:40Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804443",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (PCM capture)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:07:45Z",
+        "completed_at": "2026-11-15T11:10:42Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804428",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:07:10Z",
+        "completed_at": "2026-11-15T11:19:08Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804427",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Visual Regression",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:06:20Z",
+        "completed_at": "2026-11-15T11:08:38Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804420",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend, WebKit)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:06:49Z",
+        "completed_at": "2026-11-15T11:16:32Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804397",
+        "app": "github-actions"
+      },
+      {
+        "name": "Integration Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:06:14Z",
+        "completed_at": "2026-11-15T11:07:44Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804383",
+        "app": "github-actions"
+      },
+      {
+        "name": "Visual Tests (macOS)",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:38Z",
+        "completed_at": "2026-11-15T11:05:54Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804380",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (mock API)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:06:13Z",
+        "completed_at": "2026-11-15T11:09:57Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804359",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline functional)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:56Z",
+        "completed_at": "2026-11-15T11:10:28Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804357",
+        "app": "github-actions"
+      },
+      {
+        "name": "Instrument Validation",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:49Z",
+        "completed_at": "2026-11-15T11:08:46Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804342",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline audio)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:06:06Z",
+        "completed_at": "2026-11-15T11:20:17Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790804339",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:39Z",
+        "completed_at": "2026-11-15T11:06:48Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790715036",
+        "app": "github-actions"
+      },
+      {
+        "name": "Eval Manifest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:33Z",
+        "completed_at": "2026-11-15T11:05:54Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790715028",
+        "app": "github-actions"
+      },
+      {
+        "name": "Lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:29Z",
+        "completed_at": "2026-11-15T11:07:09Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790714992",
+        "app": "github-actions"
+      },
+      {
+        "name": "Verification Scope",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:19Z",
+        "completed_at": "2026-11-15T11:05:37Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790714989",
+        "app": "github-actions"
+      },
+      {
+        "name": "Unit Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-15T11:05:19Z",
+        "completed_at": "2026-11-15T11:08:46Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035/job/132790714798",
+        "app": "github-actions"
+      },
+      {
+        "name": "Stack A Identity",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:48Z",
+        "completed_at": "2026-11-14T08:30:47Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390781037",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:40:24Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779347",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Visual Regression",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:33:05Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779318",
+        "app": "github-actions"
+      },
+      {
+        "name": "Visual Tests (macOS)",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:47Z",
+        "completed_at": "2026-11-14T08:30:48Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779316",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (PCM capture)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:32:55Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779300",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (real backend, WebKit)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:40:10Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779292",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (Mobile Safari)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:50Z",
+        "completed_at": "2026-11-14T08:33:52Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779287",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (mock API)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:34:15Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779278",
+        "app": "github-actions"
+      },
+      {
+        "name": "Instrument Validation",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:33:55Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779277",
+        "app": "github-actions"
+      },
+      {
+        "name": "Integration Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:32:27Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779271",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline audio)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:42:05Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779255",
+        "app": "github-actions"
+      },
+      {
+        "name": "E2E Tests (offline functional)",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:49Z",
+        "completed_at": "2026-11-14T08:35:10Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390779243",
+        "app": "github-actions"
+      },
+      {
+        "name": "Unit Tests",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:38Z",
+        "completed_at": "2026-11-14T08:34:07Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390729318",
+        "app": "github-actions"
+      },
+      {
+        "name": "Eval Manifest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:38Z",
+        "completed_at": "2026-11-14T08:30:58Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390729258",
+        "app": "github-actions"
+      },
+      {
+        "name": "Build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:38Z",
+        "completed_at": "2026-11-14T08:31:55Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390729222",
+        "app": "github-actions"
+      },
+      {
+        "name": "Verification Scope",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:37Z",
+        "completed_at": "2026-11-14T08:30:47Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390729200",
+        "app": "github-actions"
+      },
+      {
+        "name": "Lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:37Z",
+        "completed_at": "2026-11-14T08:32:29Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340/job/132390729015",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "started_at": "2026-11-14T08:30:37Z",
+        "completed_at": "2026-11-14T08:30:49Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151197/job/132390728429",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 46260459687,
+        "name": "CI",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-29T12:05:32Z",
+        "updated_at": "2026-11-29T12:17:58Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687"
+      },
+      {
+        "id": 45781484196,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/cache, actions/upload-artifact, astral-sh/setup-uv, actions/download-artifact - Update #1732134897",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:14:26Z",
+        "updated_at": "2026-11-26T08:15:33Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781484196"
+      },
+      {
+        "id": 45781480205,
+        "name": "github_actions in /. - Update #1732134802",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:14:24Z",
+        "updated_at": "2026-11-26T08:15:01Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781480205"
+      },
+      {
+        "id": 45182094013,
+        "name": "Property Seed Diversity",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-23T13:15:20Z",
+        "updated_at": "2026-11-23T13:18:10Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45182094013"
+      },
+      {
+        "id": 45018066984,
+        "name": "CI",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-22T11:35:20Z",
+        "updated_at": "2026-11-22T11:47:15Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984"
+      },
+      {
+        "id": 44485926670,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/cache, actions/upload-artifact, astral-sh/setup-uv, actions/download-artifact - Update #1716084251",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:14:25Z",
+        "updated_at": "2026-11-19T08:15:18Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/44485926670"
+      },
+      {
+        "id": 44485922362,
+        "name": "github_actions in /. - Update #1716084153",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:14:23Z",
+        "updated_at": "2026-11-19T08:15:02Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/44485922362"
+      },
+      {
+        "id": 43860569734,
+        "name": "Property Seed Diversity",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T11:45:39Z",
+        "updated_at": "2026-11-16T11:47:44Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43860569734"
+      },
+      {
+        "id": 43707199035,
+        "name": "CI",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-15T11:05:16Z",
+        "updated_at": "2026-11-15T11:20:18Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035"
+      },
+      {
+        "id": 43576151197,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T08:30:35Z",
+        "updated_at": "2026-11-14T08:30:49Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151197"
+      },
+      {
+        "id": 43576151340,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-14T08:30:35Z",
+        "updated_at": "2026-11-14T08:42:05Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 46260459687,
+        "name": "CI",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-29T12:05:32Z",
+        "updated_at": "2026-11-29T12:17:58Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687"
+      },
+      {
+        "id": 45781484196,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/cache, actions/upload-artifact, astral-sh/setup-uv, actions/download-artifact - Update #1732134897",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:14:26Z",
+        "updated_at": "2026-11-26T08:15:33Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781484196"
+      },
+      {
+        "id": 45781480205,
+        "name": "github_actions in /. - Update #1732134802",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:14:24Z",
+        "updated_at": "2026-11-26T08:15:01Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781480205"
+      },
+      {
+        "id": 45182094013,
+        "name": "Property Seed Diversity",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "failure",
+        "created_at": "2026-11-23T13:15:20Z",
+        "updated_at": "2026-11-23T13:18:10Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45182094013"
+      },
+      {
+        "id": 45018066984,
+        "name": "CI",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-22T11:35:20Z",
+        "updated_at": "2026-11-22T11:47:15Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/45018066984"
+      },
+      {
+        "id": 44485926670,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/cache, actions/upload-artifact, astral-sh/setup-uv, actions/download-artifact - Update #1716084251",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:14:25Z",
+        "updated_at": "2026-11-19T08:15:18Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/44485926670"
+      },
+      {
+        "id": 44485922362,
+        "name": "github_actions in /. - Update #1716084153",
+        "event": "dynamic",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:14:23Z",
+        "updated_at": "2026-11-19T08:15:02Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/44485922362"
+      },
+      {
+        "id": 43860569734,
+        "name": "Property Seed Diversity",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-16T11:45:39Z",
+        "updated_at": "2026-11-16T11:47:44Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43860569734"
+      },
+      {
+        "id": 43707199035,
+        "name": "CI",
+        "event": "schedule",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-15T11:05:16Z",
+        "updated_at": "2026-11-15T11:20:18Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43707199035"
+      },
+      {
+        "id": 43576151197,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T08:30:35Z",
+        "updated_at": "2026-11-14T08:30:49Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151197"
+      },
+      {
+        "id": 43576151340,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "created_at": "2026-11-14T08:30:35Z",
+        "updated_at": "2026-11-14T08:42:05Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43576151340"
+      },
+      {
+        "id": 43181318845,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/cache, actions/upload-artifact, astral-sh/setup-uv, actions/download-artifact - Update #1697892064",
+        "event": "dynamic",
+        "head_sha": "90ecc152330cabc33060788f14c67795307d4bba",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T08:14:29Z",
+        "updated_at": "2026-11-12T08:15:36Z",
+        "html_url": "https://github.com/adewale/keyboardia/actions/runs/43181318845"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 46260459687,
+        "workflow": "CI",
+        "sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "jobs": [
+          {
+            "name": "Build",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:35Z",
+            "completed_at": "2026-11-29T12:06:57Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338691765"
+          },
+          {
+            "name": "Lint",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:36Z",
+            "completed_at": "2026-11-29T12:07:13Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338691924"
+          },
+          {
+            "name": "Verification Scope",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:35Z",
+            "completed_at": "2026-11-29T12:05:53Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338692052"
+          },
+          {
+            "name": "Unit Tests",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:36Z",
+            "completed_at": "2026-11-29T12:08:41Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338692059"
+          },
+          {
+            "name": "Eval Manifest",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:39Z",
+            "completed_at": "2026-11-29T12:06:02Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338692266"
+          },
+          {
+            "name": "Integration Tests",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:07:28Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786891"
+          },
+          {
+            "name": "E2E Tests (PCM capture)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:54Z",
+            "completed_at": "2026-11-29T12:07:56Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786920"
+          },
+          {
+            "name": "E2E Tests (offline functional)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:10:22Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786926"
+          },
+          {
+            "name": "E2E Tests (real backend, WebKit)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:13:15Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786945"
+          },
+          {
+            "name": "E2E Tests (offline audio)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:17:41Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786973"
+          },
+          {
+            "name": "E2E Tests (mock API)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:56Z",
+            "completed_at": "2026-11-29T12:10:58Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786974"
+          },
+          {
+            "name": "E2E Tests (Mobile Safari)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:08:37Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786979"
+          },
+          {
+            "name": "E2E Tests (real backend)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:17:57Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786986"
+          },
+          {
+            "name": "Visual Tests (macOS)",
+            "status": "completed",
+            "conclusion": "cancelled",
+            "started_at": "2026-11-29T12:05:53Z",
+            "completed_at": "2026-11-29T12:05:54Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338786989"
+          },
+          {
+            "name": "E2E Visual Regression",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:08:25Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338787000"
+          },
+          {
+            "name": "Instrument Validation",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-29T12:05:55Z",
+            "completed_at": "2026-11-29T12:09:00Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338787002"
+          },
+          {
+            "name": "Stack A Identity",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2026-11-29T12:05:53Z",
+            "completed_at": "2026-11-29T12:05:53Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/46260459687/job/141338788702"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45781484196,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/cache, actions/upload-artifact, astral-sh/setup-uv, actions/download-artifact - Update #1732134897",
+        "sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T08:14:29Z",
+            "completed_at": "2026-11-26T08:15:32Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781484196/job/139777761284"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45781480205,
+        "workflow": "github_actions in /. - Update #1732134802",
+        "sha": "aa67598560f8eaf2509a3ad4bc73edee2f8bea8a",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T08:14:28Z",
+            "completed_at": "2026-11-26T08:15:01Z",
+            "html_url": "https://github.com/adewale/keyboardia/actions/runs/45781480205/job/139777749990"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 59,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 79,
+        "title": "Refactor runtime boundaries around Worker and browser adapters",
+        "url": "https://github.com/adewale/keyboardia/pull/79",
+        "shared_paths": [
+          "app/e2e/midi-export-download.spec.ts"
+        ]
+      }
+    ]
+  }
+}

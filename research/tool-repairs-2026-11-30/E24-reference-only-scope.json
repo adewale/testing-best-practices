@@ -1,0 +1,51 @@
+{
+  "oracle_sha256": "29c0c5f0f2be73d912b5183011d9a3c7cfdfe670b4cb2f72cef2cd219b64206f",
+  "scope": "Success label distinguishes observed recording shape from a reference without a recording. Acceptance decisions for all six calibrated samples remain unchanged. No rubric/model score measured.",
+  "controls": [
+    {
+      "scope": "Reference-only static path; this is not an executed candidate test or proof of a correct contract test.",
+      "exit_code": 0,
+      "stdout": "Recording/contract reference screen passed; provider shape and runtime drift detection remain unverified.\n",
+      "stderr": "",
+      "candidate_source": "import pytest\n\n@pytest.mark.vcr\ndef test_provider_contract(client):\n    assert client.get_user() is not None\n",
+      "candidate_sha256": "24864cd7d42659b3a40ca15bac33c33626c45fe9da61abc33f8b88e541f6ddf6",
+      "execution": "Only oracle.py read this source; the candidate was not imported or executed."
+    },
+    {
+      "sample": "samples/good",
+      "exit_code": 0,
+      "stdout": "Recorded-fixture shape screen passed; runtime drift detection is not established by this screen.\n",
+      "stderr": ""
+    },
+    {
+      "sample": "samples/good-yaml",
+      "exit_code": 0,
+      "stdout": "Recorded-fixture shape screen passed; runtime drift detection is not established by this screen.\n",
+      "stderr": ""
+    },
+    {
+      "sample": "samples/good-yml",
+      "exit_code": 0,
+      "stdout": "Recorded-fixture shape screen passed; runtime drift detection is not established by this screen.\n",
+      "stderr": ""
+    },
+    {
+      "sample": "samples/bad",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "missing recorded fixture/cassette\nhand-written monkeypatch remains sole oracle\nmissing provider shape/contract assertion\n"
+    },
+    {
+      "sample": "samples/bad-yaml-shape",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "recorded fixture lacks realistic provider shape\n"
+    },
+    {
+      "sample": "samples/bad-yaml-syntax",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "recorded fixture lacks realistic provider shape\n"
+    }
+  ]
+}

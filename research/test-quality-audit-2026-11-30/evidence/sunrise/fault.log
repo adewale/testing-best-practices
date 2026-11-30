@@ -1,0 +1,139 @@
+$ python3 /workspace/test-quality-audit-2026-11-30/evidence/public/sunrise/controls.py fault /tmp/sunrise-current-audit-1bmzja02/node_modules
+$ npm run test -- --project workers test/queue.test.ts test/queue-roundtrip.test.ts test/scanner.test.ts test/enrichment.test.ts
+
+> sunrise@0.2.0 test
+> vitest run --project workers test/queue.test.ts test/queue-roundtrip.test.ts test/scanner.test.ts test/enrichment.test.ts
+
+▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+
+
+
+ RUN  v4.1.11 /tmp/sunrise-native-1_51mepq
+
+stdout | test/queue.test.ts > queue lifecycle > retries a message whose change fails to process, records the error, and still acks the rest
+{"level":"error","msg":"queue failed","changeId":"bad","error":"Expected property name or '}' in JSON at position 1 (line 1 column 2)"}
+
+ ❯ |workers| test/queue-roundtrip.test.ts (1 test | 1 failed) 94ms
+     × enqueues every persisted change once and the consumer turns each into an action item 93ms
+ ❯ |workers| test/queue.test.ts (2 tests | 2 failed) 79ms
+     × acks processed and setup diagnostic messages while updating processed_count 44ms
+     × retries a message whose change fails to process, records the error, and still acks the rest 33ms
+ ❯ |workers| test/scanner.test.ts (11 tests | 2 failed) 617ms
+     × paginates notifications and discovers open issues, PRs, and involved threads 109ms
+     × reconciles newly complete empty searches even when other records have not changed 84ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |workers| test/queue-roundtrip.test.ts > queue producer -> consumer round trip > enqueues every persisted change once and the consumer turns each into an action item
+AssertionError: expected 4 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 4
+
+ ❯ test/queue-roundtrip.test.ts:68:100
+     66|     expect(items.results).toHaveLength(notificationCount);
+     67|     expect(new Set(items.results.map((row) => row.kind))).toEqual(new …
+     68|     expect(await count(`SELECT processed_count AS c FROM scan_runs WHE…
+       |                                                                                                    ^
+     69|   });
+     70| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |workers| test/queue.test.ts > queue lifecycle > acks processed and setup diagnostic messages while updating processed_count
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ test/queue.test.ts:21:34
+     19|     expect(result.retryMessages).toEqual([]);
+     20|     const run = await env.DB.prepare('SELECT * FROM scan_runs WHERE id…
+     21|     expect(run?.processed_count).toBe(1);
+       |                                  ^
+     22|     const item = await env.DB.prepare('SELECT kind FROM action_items W…
+     23|     expect(item?.kind).toBe('mention');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |workers| test/queue.test.ts > queue lifecycle > retries a message whose change fails to process, records the error, and still acks the rest
+AssertionError: expected 2 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ test/queue.test.ts:44:34
+     42|     expect(bad?.last_error).toEqual(expect.any(String));
+     43|     const run = await env.DB.prepare('SELECT processed_count FROM scan…
+     44|     expect(run?.processed_count).toBe(1);
+       |                                  ^
+     45|   });
+     46| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |workers| test/scanner.test.ts > GitHub discovery > paginates notifications and discovers open issues, PRs, and involved threads
+AssertionError: expected 14 to be 7 // Object.is equality
+
+- Expected
++ Received
+
+- 7
++ 14
+
+ ❯ test/scanner.test.ts:197:33
+    195|     ]));
+    196|     const run = (await env.DB.prepare('SELECT * FROM scan_runs').first…
+    197|     expect(run.processed_count).toBe(7);
+       |                                 ^
+    198|   });
+    199|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |workers| test/scanner.test.ts > GitHub discovery > reconciles newly complete empty searches even when other records have not changed
+AssertionError: expected [ [ 1, 2 ], [ 1, 2 ] ] to deeply equal [ [ 1, 1 ], [ 1, 1 ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      1,
+-     1,
++     2,
+    ],
+    [
+-     1,
+      1,
++     2,
+    ],
+  ]
+
+ ❯ test/scanner.test.ts:283:83
+    281|     expect(queued.map((message) => message.changeId)).toEqual([items.r…
+    282|     const runs = await env.DB.prepare('SELECT candidate_count, process…
+    283|     expect(runs.results.map((run) => [run.candidate_count, run.process…
+       |                                                                                   ^
+    284|   });
+    285|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  5 failed | 10 passed (15)
+   Start at  11:42:58
+   Duration  5.63s (transform 4.04s, setup 9.73s, import 419ms, tests 849ms, environment 1ms)
+
+
+exit 1

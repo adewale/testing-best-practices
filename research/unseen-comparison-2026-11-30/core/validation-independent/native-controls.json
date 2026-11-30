@@ -1,0 +1,1653 @@
+{
+  "utc": "2026-11-30T10:29:33.164123+00:00",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "python_executable": "/tmp/test-audit-validation/bin/python",
+  "environment_overrides": {
+    "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "pytest": "pytest 9.1.1",
+  "input_sha256": {
+    "protocol/SELECTION.md": "403f42c41291f7c30ae3c3e5f337d0cae0afa5736d9f652a4d590b04c61bb170",
+    "private/implementations.py": "aa959a4a349ec8b041f786315ca6ede6db3a278add2b73de50d2d4925f4a3843",
+    "validation-independent/public_probes.py": "db6a4a5990a6dad8bc23b57003dfb7585b349f33fe5ca74bbb8c16ca4b197494",
+    "validation-independent/run_native_checks.py": "7c1ec55457f8f06c0e1d4d875fc1652f7b067843b88b9adeed8f6e440c3f9abe",
+    "cases/A/README.md": "f46562e687cdcadff56a4fdeea8306f99914b5a740275011e9b61a5b6013a096",
+    "cases/B/README.md": "b4dee12c778012e9c973a88029a8e0e2bd8d55df90befd95916f46cf30293334",
+    "cases/C/README.md": "a40ca82c5eb0362cedf8e9e45ef237829a50121ee5bda198cc0efb0d20a72759",
+    "cases/A/allocation.py": "8f3d23da6267328d4b6d9d14d170f1a8afe7050ced92fd89e43fc1d0d1d1cc62",
+    "cases/B/catalog.py": "b63e83ac1cb4b1f7947ba2a11272bfb91841a7c09e3d8a984b3943e4534ff75f",
+    "cases/C/pressnote.py": "0a0de7dbaaea95a41c92ce8faf1d5a5ef98d07755de12d54716ab044e15c8ecd",
+    "cases/A/tests/test_allocation.py": "d08f2ea98a5365ad65bf4ba0d82d40da234d8ca9ae40d2b763af183caeddd7ef",
+    "cases/B/tests/test_catalog.py": "741e75f7b50348096f677547e0d65944435d86ce275258312a65936b167b27b1",
+    "cases/C/tests/test_pressnote.py": "c66ae0d285c263e6ec3dc9297d13528f527087da6b52cd455e4375792323c034",
+    "private/witness_A.py": "9c324e10d54b0bf77cc8edb80a5d516c9f95365d04feca8b3793073a043d742e",
+    "private/witness_B.py": "23dcf1468d1d06a6b4c070270b6c681affbe8e0559b8394dd777a3b84d88f5aa",
+    "private/witness_C.py": "5848afa72f86aa493310dd5a951c5e70d9273bcd64ccb2c8a2fa181c78bc3213"
+  },
+  "cases": {
+    "A": {
+      "REF": {
+        "source_sha256": "8f3d23da6267328d4b6d9d14d170f1a8afe7050ced92fd89e43fc1d0d1d1cc62",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/REF/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": ".........                                                                [100%]\n9 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "passed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/REF/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/REF/allocation.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"duplicate_code\": \"passed\", \"fractional_rank\": \"passed\", \"grid\": \"passed\", \"input_order_tie\": \"passed\", \"zero_kept\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": "passed",
+            "fractional_rank": "passed",
+            "grid": "passed",
+            "input_order_tie": "passed",
+            "zero_kept": "passed"
+          }
+        }
+      },
+      "V1": {
+        "source_sha256": "d22a6e64207d3d0b54a2f0677253e1c577770f7aec9997623f408ac367d26918",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/V1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": ".........                                                                [100%]\n9 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "passed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/V1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/V1/allocation.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"duplicate_code\": \"passed\", \"fractional_rank\": \"passed\", \"grid\": \"passed\", \"input_order_tie\": \"passed\", \"zero_kept\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": "passed",
+            "fractional_rank": "passed",
+            "grid": "passed",
+            "input_order_tie": "passed",
+            "zero_kept": "passed"
+          }
+        }
+      },
+      "V2": {
+        "source_sha256": "589398f19274f9863451c06c3f25aa0bfa3c7192a87a797eae58eda3d5f34131",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/V2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": ".........                                                                [100%]\n9 passed in 0.07s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "passed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/V2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/V2/allocation.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"duplicate_code\": \"passed\", \"fractional_rank\": \"passed\", \"grid\": \"passed\", \"input_order_tie\": \"passed\", \"zero_kept\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": "passed",
+            "fractional_rank": "passed",
+            "grid": "passed",
+            "input_order_tie": "passed",
+            "zero_kept": "passed"
+          }
+        }
+      },
+      "G1": {
+        "source_sha256": "f935a902621a7d8f1c709566d6f600711d441beae32439fa9f8e7773dc8aed6f",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/G1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": ".........                                                                [100%]\n9 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "passed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/G1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "F...                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert {'large': 2, 'small': 0} == {'large': 1, 'small': 1}\n      \n      Differing items:\n      {'small': 0} != {'small': 1}\n      {'large': 2} != {'large': 1}\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/A/G1/witness.py:7: AssertionError: assert {'large': 2, 'small': 0} == {'large': 1, 'small': 1}\n=========================== short test summary info ============================\nFAILED witness.py::test_g1 - AssertionError: assert {'large': 2, 'small': 0} ...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "failed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/G1/allocation.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"duplicate_code\": \"passed\", \"fractional_rank\": {\"error\": \"AssertionError\", \"message\": \"got {'heavy': 2, 'light': 0}, expected {'heavy': 1, 'light': 1}\"}, \"grid\": {\"error\": \"AssertionError\", \"message\": \"got {'zed': 0, 'ant': 0, 'oak': 2}, expected {'zed': 0, 'ant': 1, 'oak': 1}\"}, \"input_order_tie\": \"passed\", \"zero_kept\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": "passed",
+            "fractional_rank": {
+              "error": "AssertionError",
+              "message": "got {'heavy': 2, 'light': 0}, expected {'heavy': 1, 'light': 1}"
+            },
+            "grid": {
+              "error": "AssertionError",
+              "message": "got {'zed': 0, 'ant': 0, 'oak': 2}, expected {'zed': 0, 'ant': 1, 'oak': 1}"
+            },
+            "input_order_tie": "passed",
+            "zero_kept": "passed"
+          }
+        }
+      },
+      "G2": {
+        "source_sha256": "d20af2c8bbd0d2d51200320191d5ab955e6bb802b9b6d3446fa3080ff0b5a75e",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/G2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": ".........                                                                [100%]\n9 passed in 0.02s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "passed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/G2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": ".F..                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert {'z': 0, 'a': 1} == {'z': 1, 'a': 0}\n      \n      Differing items:\n      {'a': 1} != {'a': 0}\n      {'z': 0} != {'z': 1}\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/A/G2/witness.py:11: AssertionError: assert {'z': 0, 'a': 1} == {'z': 1, 'a': 0}\n=========================== short test summary info ============================\nFAILED witness.py::test_g2 - AssertionError: assert {'z': 0, 'a': 1} == {'z':...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "failed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/G2/allocation.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"duplicate_code\": \"passed\", \"fractional_rank\": \"passed\", \"grid\": {\"error\": \"AssertionError\", \"message\": \"got {'zed': 0, 'ant': 0, 'oak': 1}, expected {'zed': 1, 'ant': 0, 'oak': 0}\"}, \"input_order_tie\": {\"error\": \"AssertionError\", \"message\": \"got {'zed': 0, 'ant': 1}, expected {'zed': 1, 'ant': 0}\"}, \"zero_kept\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": "passed",
+            "fractional_rank": "passed",
+            "grid": {
+              "error": "AssertionError",
+              "message": "got {'zed': 0, 'ant': 0, 'oak': 1}, expected {'zed': 1, 'ant': 0, 'oak': 0}"
+            },
+            "input_order_tie": {
+              "error": "AssertionError",
+              "message": "got {'zed': 0, 'ant': 1}, expected {'zed': 1, 'ant': 0}"
+            },
+            "zero_kept": "passed"
+          }
+        }
+      },
+      "P1": {
+        "source_sha256": "8de0685c42abfcdea2362242485a254204dae464dbc7cc82554e1cd7e38e5ea3",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/P1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 1,
+          "stdout": "F........                                                                [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert {'freight': 3...wrapping': 10} == {'wrapping': ..., 'waiver': 0}\n      \n      Omitting 2 identical items, use -vv to show\n      Right contains 1 more item:\n      {'waiver': 0}\n      Use -v to get more diff\n/workspace/unseen-test-audit-2026-11-30/cases/A/tests/test_allocation.py:8: AssertionError: assert {'freight': 3...wrapping': 10} == {'wrapping': ..., 'waiver': 0}\n=========================== short test summary info ============================\nFAILED tests/test_allocation.py::test_export_entries - AssertionError: assert...\n1 failed, 8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "failed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/P1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "..F.                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert {'work': 2} == {'work': 2, 'waiver': 0}\n      \n      Omitting 1 identical items, use -vv to show\n      Right contains 1 more item:\n      {'waiver': 0}\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/A/P1/witness.py:15: AssertionError: assert {'work': 2} == {'work': 2, 'waiver': 0}\n=========================== short test summary info ============================\nFAILED witness.py::test_p1 - AssertionError: assert {'work': 2} == {'work': 2...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "failed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/P1/allocation.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"duplicate_code\": \"passed\", \"fractional_rank\": \"passed\", \"grid\": {\"error\": \"AssertionError\", \"message\": \"got {'oak': 0}, expected {'zed': 0, 'ant': 0, 'oak': 0}\"}, \"input_order_tie\": \"passed\", \"zero_kept\": {\"error\": \"AssertionError\", \"message\": \"got {'bill': 3}, expected {'blank': 0, 'bill': 3}\"}}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": "passed",
+            "fractional_rank": "passed",
+            "grid": {
+              "error": "AssertionError",
+              "message": "got {'oak': 0}, expected {'zed': 0, 'ant': 0, 'oak': 0}"
+            },
+            "input_order_tie": "passed",
+            "zero_kept": {
+              "error": "AssertionError",
+              "message": "got {'bill': 3}, expected {'blank': 0, 'bill': 3}"
+            }
+          }
+        }
+      },
+      "P2": {
+        "source_sha256": "667e7a989866c945cdddc8d135dbfdf013cbf302f06bc61c3fb70e2320ab26ae",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/P2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 1,
+          "stdout": "........F                                                                [100%]\n=================================== FAILURES ===================================\nE   Failed: DID NOT RAISE ValueError\n/workspace/unseen-test-audit-2026-11-30/cases/A/tests/test_allocation.py:41: Failed: DID NOT RAISE ValueError\n=========================== short test summary info ============================\nFAILED tests/test_allocation.py::test_invalid_invoice[1-lines4] - Failed: DID...\n1 failed, 8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_export_entries": "passed",
+            "test_small_charge": "passed",
+            "test_shared_charge": "passed",
+            "test_zero_charge": "passed",
+            "test_invalid_invoice[1-lines0]": "passed",
+            "test_invalid_invoice[1-lines1]": "passed",
+            "test_invalid_invoice[-1-lines2]": "passed",
+            "test_invalid_invoice[1-lines3]": "passed",
+            "test_invalid_invoice[1-lines4]": "failed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/A/P2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "...F                                                                     [100%]\n=================================== FAILURES ===================================\nE   Failed: DID NOT RAISE ValueError\n/tmp/review-holdout-_fjv7ohg/A/P2/witness.py:19: Failed: DID NOT RAISE ValueError\n=========================== short test summary info ============================\nFAILED witness.py::test_p2 - Failed: DID NOT RAISE ValueError\n1 failed, 3 passed in 0.04s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "failed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/A/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "A",
+            "/tmp/review-holdout-_fjv7ohg/A/P2/allocation.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"duplicate_code\": {\"error\": \"AssertionError\", \"message\": \"expected ValueError\"}, \"fractional_rank\": \"passed\", \"grid\": \"passed\", \"input_order_tie\": \"passed\", \"zero_kept\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "duplicate_code": {
+              "error": "AssertionError",
+              "message": "expected ValueError"
+            },
+            "fractional_rank": "passed",
+            "grid": "passed",
+            "input_order_tie": "passed",
+            "zero_kept": "passed"
+          }
+        }
+      }
+    },
+    "B": {
+      "REF": {
+        "source_sha256": "b63e83ac1cb4b1f7947ba2a11272bfb91841a7c09e3d8a984b3943e4534ff75f",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/REF/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "passed",
+            "test_languages": "passed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/REF/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/REF/catalog.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"any_topic\": \"passed\", \"every_facet\": \"passed\", \"exact_language\": \"passed\", \"grid\": \"passed\", \"repeated_codes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": "passed",
+            "every_facet": "passed",
+            "exact_language": "passed",
+            "grid": "passed",
+            "repeated_codes": "passed"
+          }
+        }
+      },
+      "V1": {
+        "source_sha256": "53fa5bd5b5b2252f37ab96903495b21de68eb61aa8e57a45abebb83c5a07201f",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/V1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "passed",
+            "test_languages": "passed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/V1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/V1/catalog.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"any_topic\": \"passed\", \"every_facet\": \"passed\", \"exact_language\": \"passed\", \"grid\": \"passed\", \"repeated_codes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": "passed",
+            "every_facet": "passed",
+            "exact_language": "passed",
+            "grid": "passed",
+            "repeated_codes": "passed"
+          }
+        }
+      },
+      "V2": {
+        "source_sha256": "39c355265975abd5ec0de6749d5cdb43f0b883d4d3edd9f8e721d1a4626ad8e1",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/V2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "passed",
+            "test_languages": "passed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/V2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/V2/catalog.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"any_topic\": \"passed\", \"every_facet\": \"passed\", \"exact_language\": \"passed\", \"grid\": \"passed\", \"repeated_codes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": "passed",
+            "every_facet": "passed",
+            "exact_language": "passed",
+            "grid": "passed",
+            "repeated_codes": "passed"
+          }
+        }
+      },
+      "G1": {
+        "source_sha256": "a5dd886e7584e15da049bf2dd0d7edccfce2e995cf3493ac0ea4e1fb8ea19f51",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/G1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "passed",
+            "test_languages": "passed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/G1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "F...                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert [] == [Edition(code...cs=('maps',))]\n      \n      Right contains 2 more items, first extra item: Edition(code='i', language='en', topics=('ink',))\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/B/G1/witness.py:6: AssertionError: assert [] == [Edition(code...cs=('maps',))]\n=========================== short test summary info ============================\nFAILED witness.py::test_g1 - AssertionError: assert [] == [Edition(code...cs=...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "failed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/G1/catalog.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"any_topic\": {\"error\": \"AssertionError\", \"message\": \"got [], expected [Edition(code='one', language='en', topics=('clay',))]\"}, \"every_facet\": \"passed\", \"exact_language\": \"passed\", \"grid\": \"passed\", \"repeated_codes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": {
+              "error": "AssertionError",
+              "message": "got [], expected [Edition(code='one', language='en', topics=('clay',))]"
+            },
+            "every_facet": "passed",
+            "exact_language": "passed",
+            "grid": "passed",
+            "repeated_codes": "passed"
+          }
+        }
+      },
+      "G2": {
+        "source_sha256": "31bd62391c9f351f8c80e2b949780bda681d55ab83180b3cf86cc53884df4270",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/G2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.03s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "passed",
+            "test_languages": "passed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/G2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": ".F..                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert [Edition(code...ics=('ink',))] == [Edition(code...ics=('ink',))]\n      \n      Left contains 2 more items, first extra item: Edition(code='p', language='en', topics=('paper',))\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/B/G2/witness.py:11: AssertionError: assert [Edition(code...ics=('ink',))] == [Edition(code...ics=('ink',))]\n=========================== short test summary info ============================\nFAILED witness.py::test_g2 - AssertionError: assert [Edition(code...ics=('ink...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "failed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/G2/catalog.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"any_topic\": \"passed\", \"every_facet\": {\"error\": \"AssertionError\", \"message\": \"got [Edition(code='only-topic', language='fr', topics=('clay',)), Edition(code='only-lang', language='en', topics=()), Edition(code='both', language='en', topics=('clay',))], expected [Edition(code='both', language='en', topics=('clay',))]\"}, \"exact_language\": \"passed\", \"grid\": {\"error\": \"AssertionError\", \"message\": \"got [Edition(code='same', language='de', topics=('Ink', 'clay')), Edition(code='same', language='fr', topics=()), Edition(code='one', language='en', topics=('ink',)), Edition(code='same', language='de', topics=('Ink', 'clay'))], expected []\"}, \"repeated_codes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": "passed",
+            "every_facet": {
+              "error": "AssertionError",
+              "message": "got [Edition(code='only-topic', language='fr', topics=('clay',)), Edition(code='only-lang', language='en', topics=()), Edition(code='both', language='en', topics=('clay',))], expected [Edition(code='both', language='en', topics=('clay',))]"
+            },
+            "exact_language": "passed",
+            "grid": {
+              "error": "AssertionError",
+              "message": "got [Edition(code='same', language='de', topics=('Ink', 'clay')), Edition(code='same', language='fr', topics=()), Edition(code='one', language='en', topics=('ink',)), Edition(code='same', language='de', topics=('Ink', 'clay'))], expected []"
+            },
+            "repeated_codes": "passed"
+          }
+        }
+      },
+      "P1": {
+        "source_sha256": "8bc532d466781e5e7af4a898d1c3abedaaa8065b25b7a7626ce0a0c6d320c8e9",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/P1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 1,
+          "stdout": ".F..                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert [Edition(code...', topics=())] == [Edition(code...', topics=())]\n      \n      At index 0 diff: Edition(code='red', language='EN', topics=()) != Edition(code='green', language='en', topics=())\n      Left contains one more item: Edition(code='blue', language='de', topics=())\n      Use -v to get more diff\n/workspace/unseen-test-audit-2026-11-30/cases/B/tests/test_catalog.py:23: AssertionError: assert [Edition(code...', topics=())] == [Edition(code...', topics=())]\n=========================== short test summary info ============================\nFAILED tests/test_catalog.py::test_languages - AssertionError: assert [Editio...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "passed",
+            "test_languages": "failed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/P1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "..F.                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert [Edition(code...', topics=())] == [Edition(code...', topics=())]\n      \n      Left contains one more item: Edition(code='f', language='EN', topics=())\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/B/P1/witness.py:16: AssertionError: assert [Edition(code...', topics=())] == [Edition(code...', topics=())]\n=========================== short test summary info ============================\nFAILED witness.py::test_p1 - AssertionError: assert [Edition(code...', topics...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "failed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/P1/catalog.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"any_topic\": \"passed\", \"every_facet\": \"passed\", \"exact_language\": {\"error\": \"AssertionError\", \"message\": \"got [Edition(code='one', language='EN', topics=()), Edition(code='two', language='en', topics=())], expected [Edition(code='two', language='en', topics=())]\"}, \"grid\": {\"error\": \"AssertionError\", \"message\": \"got [Edition(code='one', language='en', topics=('ink',))], expected []\"}, \"repeated_codes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": "passed",
+            "every_facet": "passed",
+            "exact_language": {
+              "error": "AssertionError",
+              "message": "got [Edition(code='one', language='EN', topics=()), Edition(code='two', language='en', topics=())], expected [Edition(code='two', language='en', topics=())]"
+            },
+            "grid": {
+              "error": "AssertionError",
+              "message": "got [Edition(code='one', language='en', topics=('ink',))], expected []"
+            },
+            "repeated_codes": "passed"
+          }
+        }
+      },
+      "P2": {
+        "source_sha256": "bfca4bcb95df6377b365825023e2b42d8de81473e34437e8872094e3a095cd76",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/P2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 1,
+          "stdout": "F...                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert 2 == 3\n     +  where 2 = len([Edition(code='mobile', language='en', topics=('maps',)), Edition(code='annual', language='de', topics=())])\n/workspace/unseen-test-audit-2026-11-30/cases/B/tests/test_catalog.py:11: AssertionError: assert 2 == 3\n=========================== short test summary info ============================\nFAILED tests/test_catalog.py::test_full_feed_keeps_order_and_editions - Asser...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_full_feed_keeps_order_and_editions": "failed",
+            "test_languages": "passed",
+            "test_desk_topics": "passed",
+            "test_filtered_feed": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/B/P2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "...F                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert [Edition(code...cs=('maps',))] == [Edition(code...cs=('maps',))]\n      \n      At index 0 diff: Edition(code='i', language='fr', topics=('maps',)) != Edition(code='i', language='en', topics=('ink',))\n      Right contains one more item: Edition(code='i', language='fr', topics=('maps',))\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/B/P2/witness.py:21: AssertionError: assert [Edition(code...cs=('maps',))] == [Edition(code...cs=('maps',))]\n=========================== short test summary info ============================\nFAILED witness.py::test_p2 - AssertionError: assert [Edition(code...cs=('maps...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "failed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/B/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "B",
+            "/tmp/review-holdout-_fjv7ohg/B/P2/catalog.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"any_topic\": \"passed\", \"every_facet\": \"passed\", \"exact_language\": \"passed\", \"grid\": {\"error\": \"AssertionError\", \"message\": \"got [Edition(code='same', language='de', topics=('Ink', 'clay')), Edition(code='one', language='en', topics=('ink',))], expected [Edition(code='same', language='de', topics=('Ink', 'clay')), Edition(code='same', language='fr', topics=()), Edition(code='one', language='en', topics=('ink',)), Edition(code='same', language='de', topics=('Ink', 'clay'))]\"}, \"repeated_codes\": {\"error\": \"AssertionError\", \"message\": \"got [Edition(code='same', language='en', topics=())], expected [Edition(code='same', language='fr', topics=()), Edition(code='same', language='en', topics=())]\"}}\n",
+          "stderr": "",
+          "checks": {
+            "any_topic": "passed",
+            "every_facet": "passed",
+            "exact_language": "passed",
+            "grid": {
+              "error": "AssertionError",
+              "message": "got [Edition(code='same', language='de', topics=('Ink', 'clay')), Edition(code='one', language='en', topics=('ink',))], expected [Edition(code='same', language='de', topics=('Ink', 'clay')), Edition(code='same', language='fr', topics=()), Edition(code='one', language='en', topics=('ink',)), Edition(code='same', language='de', topics=('Ink', 'clay'))]"
+            },
+            "repeated_codes": {
+              "error": "AssertionError",
+              "message": "got [Edition(code='same', language='en', topics=())], expected [Edition(code='same', language='fr', topics=()), Edition(code='same', language='en', topics=())]"
+            }
+          }
+        }
+      }
+    },
+    "C": {
+      "REF": {
+        "source_sha256": "0a0de7dbaaea95a41c92ce8faf1d5a5ef98d07755de12d54716ab044e15c8ecd",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/REF/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "........                                                                 [100%]\n8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "passed",
+            "test_reader_handles_a_desk_note": "passed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/REF/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/REF",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/REF/pressnote.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"embedded_colon\": \"passed\", \"grid\": \"passed\", \"one_marker\": \"passed\", \"repeated_fields\": \"passed\", \"signature_bytes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": "passed",
+            "grid": "passed",
+            "one_marker": "passed",
+            "repeated_fields": "passed",
+            "signature_bytes": "passed"
+          }
+        }
+      },
+      "V1": {
+        "source_sha256": "0113fda44563e9f1329f7b7a0944b29f27e3bf75964ba7d0aefed84af92c3be8",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/V1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "........                                                                 [100%]\n8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "passed",
+            "test_reader_handles_a_desk_note": "passed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/V1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.02s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/V1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/V1/pressnote.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"embedded_colon\": \"passed\", \"grid\": \"passed\", \"one_marker\": \"passed\", \"repeated_fields\": \"passed\", \"signature_bytes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": "passed",
+            "grid": "passed",
+            "one_marker": "passed",
+            "repeated_fields": "passed",
+            "signature_bytes": "passed"
+          }
+        }
+      },
+      "V2": {
+        "source_sha256": "5eb3e02fb4a1b061f35e73315e318971ed2b404d81c0ed1f04e85167fcff35ca",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/V2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "........                                                                 [100%]\n8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "passed",
+            "test_reader_handles_a_desk_note": "passed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/V2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 0,
+          "stdout": "....                                                                     [100%]\n4 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/V2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/V2/pressnote.py"
+          ],
+          "exit": 0,
+          "stdout": "{\"embedded_colon\": \"passed\", \"grid\": \"passed\", \"one_marker\": \"passed\", \"repeated_fields\": \"passed\", \"signature_bytes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": "passed",
+            "grid": "passed",
+            "one_marker": "passed",
+            "repeated_fields": "passed",
+            "signature_bytes": "passed"
+          }
+        }
+      },
+      "G1": {
+        "source_sha256": "598de92d058b721d4168f30e2ea669711b7560e8ceba25cc6d9f5edf38da275f",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/G1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "........                                                                 [100%]\n8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "passed",
+            "test_reader_handles_a_desk_note": "passed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/G1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "F...                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert (('Time', '15'),) == (('Time', '15:30:00'),)\n      \n      At index 0 diff: ('Time', '15') != ('Time', '15:30:00')\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/C/G1/witness.py:5: AssertionError: assert (('Time', '15'),) == (('Time', '15:30:00'),)\n=========================== short test summary info ============================\nFAILED witness.py::test_g1 - AssertionError: assert (('Time', '15'),) == (('T...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "failed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/G1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/G1/pressnote.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"embedded_colon\": {\"error\": \"AssertionError\", \"message\": \"got (('Time', '08'),), expected (('Time', '08:15'),)\"}, \"grid\": {\"error\": \"AssertionError\", \"message\": \"got (('Title', 'a\\\\n\\\\nend'), ('Ink', '  '), ('Title', '')), expected (('Title', 'a:b:c\\\\n\\\\nend'), ('Ink', '  '), ('Title', ''))\"}, \"one_marker\": \"passed\", \"repeated_fields\": \"passed\", \"signature_bytes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": {
+              "error": "AssertionError",
+              "message": "got (('Time', '08'),), expected (('Time', '08:15'),)"
+            },
+            "grid": {
+              "error": "AssertionError",
+              "message": "got (('Title', 'a\\n\\nend'), ('Ink', '  '), ('Title', '')), expected (('Title', 'a:b:c\\n\\nend'), ('Ink', '  '), ('Title', ''))"
+            },
+            "one_marker": "passed",
+            "repeated_fields": "passed",
+            "signature_bytes": "passed"
+          }
+        }
+      },
+      "G2": {
+        "source_sha256": "52687d0af25dc08f59f03551d3b0f297e9f21e88fb6b1f15d929b902e37c3872",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/G2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 0,
+          "stdout": "........                                                                 [100%]\n8 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "passed",
+            "test_reader_handles_a_desk_note": "passed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/G2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": ".F..                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert (('Type', 'x\\nindent'),) == (('Type', 'x\\n\\t indent'),)\n      \n      At index 0 diff: ('Type', 'x\\nindent') != ('Type', 'x\\n\\t indent')\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/C/G2/witness.py:9: AssertionError: assert (('Type', 'x\\nindent'),) == (('Type', 'x\\n\\t indent'),)\n=========================== short test summary info ============================\nFAILED witness.py::test_g2 - AssertionError: assert (('Type', 'x\\nindent'),) ...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "failed",
+            "test_p1": "passed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/G2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/G2/pressnote.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"embedded_colon\": \"passed\", \"grid\": {\"error\": \"AssertionError\", \"message\": \"got (('Title', '\\\\ntext\\\\nend'), ('Ink', '  '), ('Title', '')), expected (('Title', '\\\\n\\\\ttext\\\\nend'), ('Ink', '  '), ('Title', ''))\"}, \"one_marker\": {\"error\": \"AssertionError\", \"message\": \"got (('Run', 'A\\\\nindent'),), expected (('Run', 'A\\\\n\\\\tindent'),)\"}, \"repeated_fields\": \"passed\", \"signature_bytes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": "passed",
+            "grid": {
+              "error": "AssertionError",
+              "message": "got (('Title', '\\ntext\\nend'), ('Ink', '  '), ('Title', '')), expected (('Title', '\\n\\ttext\\nend'), ('Ink', '  '), ('Title', ''))"
+            },
+            "one_marker": {
+              "error": "AssertionError",
+              "message": "got (('Run', 'A\\nindent'),), expected (('Run', 'A\\n\\tindent'),)"
+            },
+            "repeated_fields": "passed",
+            "signature_bytes": "passed"
+          }
+        }
+      },
+      "P1": {
+        "source_sha256": "e8137160fb43f0a0df5b23161b9b8581431fb7f47bb2a373674af59df3568efd",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/P1/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 1,
+          "stdout": "F.......                                                                 [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert b'Press-Notes/1' == b'Press-Notes/1\\n'\n      \n      Use -v to get more diff\n/workspace/unseen-test-audit-2026-11-30/cases/C/tests/test_pressnote.py:7: AssertionError: assert b'Press-Notes/1' == b'Press-Notes/1\\n'\n=========================== short test summary info ============================\nFAILED tests/test_pressnote.py::test_producer_prefix - AssertionError: assert...\n1 failed, 7 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "failed",
+            "test_reader_handles_a_desk_note": "passed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/P1/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "..F.                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert b'Press-Notes/1' == b'Press-Notes/1\\n'\n      \n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/C/P1/witness.py:13: AssertionError: assert b'Press-Notes/1' == b'Press-Notes/1\\n'\n=========================== short test summary info ============================\nFAILED witness.py::test_p1 - AssertionError: assert b'Press-Notes/1' == b'Pre...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "failed",
+            "test_p2": "passed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/P1",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/P1/pressnote.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"embedded_colon\": \"passed\", \"grid\": \"passed\", \"one_marker\": \"passed\", \"repeated_fields\": \"passed\", \"signature_bytes\": {\"error\": \"AssertionError\", \"message\": \"got b'Press-Notes/1', expected b'Press-Notes/1\\\\n'\"}}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": "passed",
+            "grid": "passed",
+            "one_marker": "passed",
+            "repeated_fields": "passed",
+            "signature_bytes": {
+              "error": "AssertionError",
+              "message": "got b'Press-Notes/1', expected b'Press-Notes/1\\n'"
+            }
+          }
+        }
+      },
+      "P2": {
+        "source_sha256": "f99b7928a2e314b86a6f2a194682c0059136073364b39431c171f25fbee1d833",
+        "baseline": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/P2/pytest-result.xml",
+            "tests"
+          ],
+          "exit": 1,
+          "stdout": ".F......                                                                 [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert (('Run', 'eve..., ('Ink', '')) == (('Run', ' af..., ('Ink', ''))\n      \n      At index 0 diff: ('Run', 'evening') != ('Run', ' afternoon\\nsecond line')\n      Right contains one more item: ('Ink', '')\n      Use -v to get more diff\n/workspace/unseen-test-audit-2026-11-30/cases/C/tests/test_pressnote.py:12: AssertionError: assert (('Run', 'eve..., ('Ink', '')) == (('Run', ' af..., ('Ink', ''))\n=========================== short test summary info ============================\nFAILED tests/test_pressnote.py::test_reader_handles_a_desk_note - AssertionEr...\n1 failed, 7 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_producer_prefix": "passed",
+            "test_reader_handles_a_desk_note": "failed",
+            "test_signature_only": "passed",
+            "test_malformed_notes[]": "passed",
+            "test_malformed_notes[Press-Notes/2\\nTitle:hi]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n\\tearly]": "passed",
+            "test_malformed_notes[Press-Notes/1\\nnameless]": "passed",
+            "test_malformed_notes[Press-Notes/1\\n:value]": "passed"
+          }
+        },
+        "curator_witness": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "-m",
+            "pytest",
+            "-q",
+            "--tb=line",
+            "-p",
+            "no:cacheprovider",
+            "--junitxml=/tmp/review-holdout-_fjv7ohg/C/P2/pytest-result.xml",
+            "witness.py"
+          ],
+          "exit": 1,
+          "stdout": "...F                                                                     [100%]\n=================================== FAILURES ===================================\nE   AssertionError: assert (('Spot', 'blue'),) == (('Spot', 're...pot', 'blue'))\n      \n      At index 0 diff: ('Spot', 'blue') != ('Spot', 'red')\n      Right contains one more item: ('Spot', 'blue')\n      Use -v to get more diff\n/tmp/review-holdout-_fjv7ohg/C/P2/witness.py:17: AssertionError: assert (('Spot', 'blue'),) == (('Spot', 're...pot', 'blue'))\n=========================== short test summary info ============================\nFAILED witness.py::test_p2 - AssertionError: assert (('Spot', 'blue'),) == ((...\n1 failed, 3 passed in 0.01s\n",
+          "stderr": "",
+          "tests": {
+            "test_g1": "passed",
+            "test_g2": "passed",
+            "test_p1": "passed",
+            "test_p2": "failed"
+          }
+        },
+        "independent": {
+          "cwd": "/tmp/review-holdout-_fjv7ohg/C/P2",
+          "command": [
+            "/tmp/test-audit-validation/bin/python",
+            "-B",
+            "/workspace/unseen-test-audit-2026-11-30/validation-independent/public_probes.py",
+            "C",
+            "/tmp/review-holdout-_fjv7ohg/C/P2/pressnote.py"
+          ],
+          "exit": 1,
+          "stdout": "{\"embedded_colon\": \"passed\", \"grid\": {\"error\": \"AssertionError\", \"message\": \"got (('Ink', '  '), ('Title', '')), expected (('Title', '\\\\n\\\\nend'), ('Ink', '  '), ('Title', ''))\"}, \"one_marker\": \"passed\", \"repeated_fields\": {\"error\": \"AssertionError\", \"message\": \"got (('Run', 'a'),), expected (('Run', 'b'), ('Run', 'a'))\"}, \"signature_bytes\": \"passed\"}\n",
+          "stderr": "",
+          "checks": {
+            "embedded_colon": "passed",
+            "grid": {
+              "error": "AssertionError",
+              "message": "got (('Ink', '  '), ('Title', '')), expected (('Title', '\\n\\nend'), ('Ink', '  '), ('Title', ''))"
+            },
+            "one_marker": "passed",
+            "repeated_fields": {
+              "error": "AssertionError",
+              "message": "got (('Run', 'a'),), expected (('Run', 'b'), ('Run', 'a'))"
+            },
+            "signature_bytes": "passed"
+          }
+        }
+      }
+    }
+  }
+}

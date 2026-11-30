@@ -1,0 +1,101 @@
+$ npm run test:run -- --no-color --maxWorkers=1 src/EventEmitter.test.ts src/Garden.test.ts -t skips removed listeners after clearing|audit: destroy in a pause
+exit 1
+
+> garten@1.1.0 test:run
+> vitest run --no-color --maxWorkers=1 src/EventEmitter.test.ts src/Garden.test.ts -t skips removed listeners after clearing|audit: destroy in a pause
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.11 /tmp/garten-listener-review-isj70qck
+
+ ❯ src/Garden.test.ts (30 tests | 1 failed | 29 skipped) 61ms
+   × audit: destroy in a pause callback ends pending listener delivery 59ms
+ ❯ src/EventEmitter.test.ts (17 tests | 4 failed | 13 skipped) 13ms
+     × EventEmitter skips removed listeners after clearing progress 9ms
+     × SimpleEventEmitter skips removed listeners after clearing progress 1ms
+     × EventEmitter skips removed listeners after clearing all 1ms
+     × SimpleEventEmitter skips removed listeners after clearing all 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/EventEmitter.test.ts > audit: clearing listeners during an emission > EventEmitter skips removed listeners after clearing progress
+ FAIL  src/EventEmitter.test.ts > audit: clearing listeners during an emission > SimpleEventEmitter skips removed listeners after clearing progress
+AssertionError: expected [ 'first 1', 'removed 1', …(2) ] to deeply equal [ 'first 1', 'fresh 2', 'other 3' ]
+
+- Expected
++ Received
+
+  [
+    "first 1",
++   "removed 1",
+    "fresh 2",
+    "other 3",
+  ]
+
+ ❯ src/EventEmitter.test.ts:306:21
+    304|       emitter.emit('play', 3);
+    305|       const expected = scope === 'all' ? ['first 1', 'fresh 2'] : ['fi…
+    306|       expect(calls).toEqual(expected);
+       |                     ^
+    307|     });
+    308|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/EventEmitter.test.ts > audit: clearing listeners during an emission > EventEmitter skips removed listeners after clearing all
+ FAIL  src/EventEmitter.test.ts > audit: clearing listeners during an emission > SimpleEventEmitter skips removed listeners after clearing all
+AssertionError: expected [ 'first 1', 'removed 1', 'fresh 2' ] to deeply equal [ 'first 1', 'fresh 2' ]
+
+- Expected
++ Received
+
+  [
+    "first 1",
++   "removed 1",
+    "fresh 2",
+  ]
+
+ ❯ src/EventEmitter.test.ts:306:21
+    304|       emitter.emit('play', 3);
+    305|       const expected = scope === 'all' ? ['first 1', 'fresh 2'] : ['fi…
+    306|       expect(calls).toEqual(expected);
+       |                     ^
+    307|     });
+    308|   }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/Garden.test.ts > audit: destroy in a pause callback ends pending listener delivery
+AssertionError: expected [ 'first', 'removed' ] to deeply equal [ 'first' ]
+
+- Expected
++ Received
+
+  [
+    "first",
++   "removed",
+  ]
+
+ ❯ src/Garden.test.ts:1116:17
+    1114|   garden.pause();
+    1115|   expect(container.querySelector('canvas')).toBeNull();
+    1116|   expect(calls).toEqual(['first']);
+       |                 ^
+    1117| });
+    1118|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 42 skipped (47)
+   Start at  11:36:35
+   Duration  1.93s (transform 319ms, setup 0ms, import 707ms, tests 74ms, environment 848ms)
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

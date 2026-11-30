@@ -1,0 +1,292 @@
+miniflare 4.20260518.0
+workerd 1.20260518.1
+Node v24.22.3
+
+stock-suite | clean | npm run test:worker
+
+> lempicka@1.0.0 test:worker
+> node --test test/worker.test.js
+
+▶ POST /transform
+  ✔ sends the image to Replicate, polls to completion, and returns the output (1078.39616ms)
+  ✔ encodes a multipart upload as a data URI, byte for byte (1034.215042ms)
+  ✔ records the result at the front of the gallery feed, keeping the newest 10 (1048.848303ms)
+  ✔ rejects a JSON body without an image with 400 and does not call Replicate (18.541449ms)
+  ✔ rejects a multipart body without an image with 400 and does not call Replicate (21.700614ms)
+  ✔ rejects an unsupported content type with 400 and does not call Replicate (26.340986ms)
+  ✔ returns 502 with Replicate's error text when the prediction cannot be created (22.818868ms)
+  ✔ returns 500 and leaves the feed alone when generation fails (10.594365ms)
+✔ POST /transform (6615.042611ms)
+▶ GET /feed
+  ✔ drops entries older than 55 minutes, before Replicate's 1-hour URLs expire (11.415357ms)
+  ✔ is empty when nothing has been generated (6.738711ms)
+✔ GET /feed (18.593737ms)
+▶ GET /health
+  ✔ reports 200 when Replicate's account endpoint returns 200 (8.22439ms)
+  ✔ reports 503 when Replicate's account endpoint returns 401 (12.13027ms)
+✔ GET /health (20.659997ms)
+▶ routing
+  ✔ GET / serves the frontend page (8.513874ms)
+  ✔ OPTIONS answers the CORS preflight for POST (4.927653ms)
+  ✔ unknown paths return a JSON 404 (6.572491ms)
+✔ routing (20.37457ms)
+ℹ tests 15
+ℹ suites 4
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7182.404533
+Observed exit 0 (expected 0)
+
+png-only-suite | png-only | npm run test:worker
+
+> lempicka@1.0.0 test:worker
+> node --test test/worker.test.js
+
+▶ POST /transform
+  ✔ sends the image to Replicate, polls to completion, and returns the output (1072.846001ms)
+  ✔ encodes a multipart upload as a data URI, byte for byte (1023.507328ms)
+  ✔ records the result at the front of the gallery feed, keeping the newest 10 (1036.60502ms)
+  ✔ rejects a JSON body without an image with 400 and does not call Replicate (11.668635ms)
+  ✔ rejects a multipart body without an image with 400 and does not call Replicate (9.161663ms)
+  ✔ rejects an unsupported content type with 400 and does not call Replicate (7.959399ms)
+  ✔ returns 502 with Replicate's error text when the prediction cannot be created (41.761513ms)
+  ✔ returns 500 and leaves the feed alone when generation fails (8.959351ms)
+✔ POST /transform (6505.560042ms)
+▶ GET /feed
+  ✔ drops entries older than 55 minutes, before Replicate's 1-hour URLs expire (9.87236ms)
+  ✔ is empty when nothing has been generated (9.674142ms)
+✔ GET /feed (19.954003ms)
+▶ GET /health
+  ✔ reports 200 when Replicate's account endpoint returns 200 (6.722275ms)
+  ✔ reports 503 when Replicate's account endpoint returns 401 (7.973712ms)
+✔ GET /health (14.987032ms)
+▶ routing
+  ✔ GET / serves the frontend page (6.066581ms)
+  ✔ OPTIONS answers the CORS preflight for POST (5.798138ms)
+  ✔ unknown paths return a JSON 404 (6.785168ms)
+✔ routing (19.059211ms)
+ℹ tests 15
+ℹ suites 4
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7013.57406
+Observed exit 0 (expected 0)
+
+jpeg-clean | clean | node --test --test-name-pattern 'forwards the declared multipart JPEG type and original bytes' test/worker.test.js
+Multipart observation {"uploadedName":"photo.jpg","mediaType":"image/jpeg","byteLength":59155,"sameBytes":true}
+✔ forwards the declared multipart JPEG type and original bytes (3279.549158ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5318.065137
+Observed exit 0 (expected 0)
+
+jpeg-png-only | png-only | node --test --test-name-pattern 'forwards the declared multipart JPEG type and original bytes' test/worker.test.js
+Multipart observation {"uploadedName":"photo.jpg","mediaType":"image/png","byteLength":59155,"sameBytes":true}
+✖ forwards the declared multipart JPEG type and original bytes (3276.840372ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5388.114929
+
+✖ failing tests:
+
+test at test/worker.test.js:228:1
+✖ forwards the declared multipart JPEG type and original bytes (3276.840372ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'image/png'
+  - 'image/jpeg'
+           ^
+  
+      at TestContext.<anonymous> (file:///tmp/lempicka-nov30-thsomv_5/test/worker.test.js:251:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'image/png',
+    expected: 'image/jpeg',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+Observed exit 1 (expected 1)
+
+jpeg-allowed-name | clean | node --test --test-name-pattern 'forwards the declared multipart JPEG type and original bytes' test/worker.test.js
+Multipart observation {"uploadedName":"Portrait (edited).JPEG","mediaType":"image/jpeg","byteLength":59155,"sameBytes":true}
+✔ forwards the declared multipart JPEG type and original bytes (3582.142789ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5333.630269
+Observed exit 0 (expected 0)
+
+png-byte-loss | lose-high-bit | node --test --test-name-pattern 'encodes a multipart upload' test/worker.test.js
+▶ POST /transform
+  ✖ encodes a multipart upload as a data URI, byte for byte (1266.257865ms)
+✖ POST /transform (4561.178518ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5599.496131
+
+✖ failing tests:
+
+test at test/worker.test.js:100:3
+✖ encodes a multipart upload as a data URI, byte for byte (1266.257865ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'data:image/png;base64,CVBORwB/AEN/'
+  -   'data:image/png;base64,iVBORwB/gMP/'
+    ]
+  
+      at TestContext.<anonymous> (file:///tmp/lempicka-nov30-thsomv_5/test/worker.test.js:113:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 1)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'data:image/png;base64,CVBORwB/AEN/' ],
+    expected: [ 'data:image/png;base64,iVBORwB/gMP/' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+Observed exit 1 (expected 1)
+
+smoke-clean | clean | node smoke-worker.mjs
+
+> lempicka@1.0.0 test
+> node test/test.js
+
+Testing Lempicka worker at: http://127.0.0.1:46209/
+Image size: 59155 bytes
+Base64 length: 78899 chars
+
+Sending request...
+Response received in 0.1s
+Status: 200
+
+Success! Output URL:
+https://images.invalid/portrait.jpg
+Smoke exit 0 outbound creates 1
+Observed exit 0 (expected 0)
+
+smoke-renamed-output | renamed-output | node smoke-worker.mjs
+
+> lempicka@1.0.0 test
+> node test/test.js
+
+Testing Lempicka worker at: http://127.0.0.1:35345/
+Image size: 59155 bytes
+Base64 length: 78899 chars
+
+Sending request...
+Response received in 0.1s
+Status: 200
+
+Success! Output URL:
+undefined
+Smoke exit 0 outbound creates 1
+Observed exit 0 (expected 0)
+
+smoke-allowed-url | clean | node smoke-worker.mjs
+
+> lempicka@1.0.0 test
+> node test/test.js
+
+Testing Lempicka worker at: http://127.0.0.1:36021/
+Image size: 59155 bytes
+Base64 length: 78899 chars
+
+Sending request...
+Response received in 0.1s
+Status: 200
+
+Success! Output URL:
+https://images.invalid/archive/final.jpeg?rev=2
+Smoke exit 0 outbound creates 1
+Observed exit 0 (expected 0)
+
+worker-renamed-output | renamed-output | node --test --test-name-pattern 'sends the image to Replicate' test/worker.test.js
+▶ POST /transform
+  ✖ sends the image to Replicate, polls to completion, and returns the output (1122.928658ms)
+✖ POST /transform (4355.679236ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5296.642544
+
+✖ failing tests:
+
+test at test/worker.test.js:83:3
+✖ sends the image to Replicate, polls to completion, and returns the output (1122.928658ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   image: 'https://replicate.delivery/out.jpg'
+  -   output: 'https://replicate.delivery/out.jpg'
+    }
+  
+      at TestContext.<anonymous> (file:///tmp/lempicka-nov30-thsomv_5/test/worker.test.js:91:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { image: 'https://replicate.delivery/out.jpg' },
+    expected: { output: 'https://replicate.delivery/out.jpg' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+Observed exit 1 (expected 1)
+
+smoke-upstream-error | clean | node smoke-worker.mjs
+
+> lempicka@1.0.0 test
+> node test/test.js
+
+Testing Lempicka worker at: http://127.0.0.1:45793/
+Image size: 59155 bytes
+Base64 length: 78899 chars
+
+Sending request...
+Response received in 0.1s
+Status: 502
+Error: Replicate API error
+Details: fixture unavailable
+Smoke exit 1 outbound creates 1
+Observed exit 1 (expected 1)

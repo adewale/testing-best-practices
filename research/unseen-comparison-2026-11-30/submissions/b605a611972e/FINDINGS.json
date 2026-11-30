@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "location": "tests/test_catalog.py::test_topics_match_any_requested_label (originally test_desk_topics)",
+      "claim": "The original topic test accepted an implementation that required every requested topic.",
+      "evidence": "Both expected editions contained both requested labels, ink and type. Changing selection to require all requested topics passed the original four tests and failed the revised topic test.",
+      "change": "The feed now includes editions matching only ink, only type, both, and neither. The assertion names all three qualifying occurrences in feed order.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_catalog.py::test_filtered_feed_requires_both_facets (originally test_filtered_feed)",
+      "claim": "The original two-facet query could accept an edition matching just one active facet without failing the test.",
+      "evidence": "The original feed contained only a match for both facets and a match for neither. A selector that accepted either facet when both were active passed all four original tests and failed the revised combined-filter test.",
+      "change": "Added language-only and topic-only editions around a qualifying edition. A second query requests a language and topic that each occur in the feed but never on the same edition, so its result must be empty.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_catalog.py::test_topic_labels_are_exact_and_case_sensitive and test_languages_match_any_requested_exact_label",
+      "claim": "Topic case sensitivity and whole-label equality on both facets had no discriminating examples.",
+      "evidence": "The original language test distinguished EN from en. The topic data had no case variants, and neither facet had a partial label match. Three separate variants that folded topic case, accepted topic substrings, or accepted language substrings each passed the original suite and failed the revised suite.",
+      "change": "Added longer and shorter partial matches on both facets, plus a topic differing only by case. Each test retains a positive exact match.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_catalog.py::test_filtered_feed_keeps_every_matching_occurrence_in_order",
+      "claim": "The original suite could discard repeated equal editions, or collapse shared codes during filtering.",
+      "evidence": "The unfiltered example preserved distinct editions with one code. No original feed repeated an equal edition, and no active-filter result contained two editions with the same code. Both value deduplication and active-filter code deduplication passed the original suite and failed the new occurrence test.",
+      "change": "The filtered feed repeats an edition after a distinct edition with the same code and interleaves another qualifying code and an excluded edition. Assertions check the complete value sequence, its length, and an indexed value.",
+      "status": "implemented"
+    }
+  ],
+  "validation": "Ran python -m pytest -q from the project root. All four original tests and all six final tests passed on the supplied implementation. Seven deliberately incorrect in-memory variants each passed the original suite and each failed the targeted final test. A conforming variant that returned a tuple of newly constructed equal Edition values passed all six final tests.",
+  "limits": "Validation used Python 3.12 and pytest 9.1.1 on the supplied project. The probes sampled specific finite feeds and seven behavioral changes. They establish those distinctions only."
+}

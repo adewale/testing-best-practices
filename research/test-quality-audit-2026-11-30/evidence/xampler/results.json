@@ -1,0 +1,47 @@
+{
+  "pinned/pytest": {
+    "exit": 0,
+    "stdout": "..                                                                       [100%]\n2 passed in 0.08s",
+    "stderr": ""
+  },
+  "pinned/whole": {
+    "exit": 0,
+    "stdout": "{\"chunk_lengths\": [35], \"bytes_preserved\": true, \"text\": \"{\\\"title\\\":\\\"caf\\u00e9\\\"}\\n{\\\"title\\\":\\\"Tokyo\\\"}\", \"lines\": [\"{\\\"title\\\":\\\"caf\\u00e9\\\"}\", \"{\\\"title\\\":\\\"Tokyo\\\"}\"], \"records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}], \"expected_records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}]}",
+    "stderr": ""
+  },
+  "pinned/split": {
+    "exit": 1,
+    "stdout": "{\"chunk_lengths\": [14, 21], \"bytes_preserved\": true, \"text\": \"{\\\"title\\\":\\\"caf\\ufffd\\ufffd\\\"}\\n{\\\"title\\\":\\\"Tokyo\\\"}\", \"lines\": [\"{\\\"title\\\":\\\"caf\\ufffd\\ufffd\\\"}\", \"{\\\"title\\\":\\\"Tokyo\\\"}\"], \"records\": [{\"title\": \"caf\\ufffd\\ufffd\"}, {\"title\": \"Tokyo\"}], \"expected_records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}]}",
+    "stderr": "Traceback (most recent call last):\n  File \"/workspace/test-quality-audit-2026-11-30/evidence/public/xampler/replay.py\", line 131, in <module>\n    asyncio.run(probe(sys.argv[2]))\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.13/asyncio/runners.py\", line 195, in run\n    return runner.run(main)\n           ~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/asyncio/runners.py\", line 118, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/usr/lib/python3.13/asyncio/base_events.py\", line 725, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"/workspace/test-quality-audit-2026-11-30/evidence/public/xampler/replay.py\", line 60, in probe\n    assert records == expected_records, (records, expected_records)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ([{'title': 'caf\ufffd\ufffd'}, {'title': 'Tokyo'}], [{'title': 'caf\u00e9'}, {'title': 'Tokyo'}])"
+  },
+  "pinned/incomplete-eof": {
+    "exit": 0,
+    "stdout": "{\"text\": \"A\\ufffd\", \"expected\": \"A\\ufffd\"}",
+    "stderr": ""
+  },
+  "truncated-bytes/pytest": {
+    "exit": 1,
+    "stdout": "F.                                                                       [100%]\n=================================== FAILURES ===================================\n__________________________ test_r2_byte_stream_helper __________________________\ntests/test_r2_streaming.py:39: in test_r2_byte_stream_helper\n    assert [chunk async for chunk in stream.iter_bytes()] == [b\"a\", b\"bc\"]\nE   AssertionError: assert [b'', b'b'] == [b'a', b'bc']\nE     \nE     At index 0 diff: b'' != b'a'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED tests/test_r2_streaming.py::test_r2_byte_stream_helper - AssertionErro...\n1 failed, 1 passed in 0.07s",
+    "stderr": ""
+  },
+  "incremental-decoder/pytest": {
+    "exit": 0,
+    "stdout": "..                                                                       [100%]\n2 passed in 0.07s",
+    "stderr": ""
+  },
+  "incremental-decoder/whole": {
+    "exit": 0,
+    "stdout": "{\"chunk_lengths\": [35], \"bytes_preserved\": true, \"text\": \"{\\\"title\\\":\\\"caf\\u00e9\\\"}\\n{\\\"title\\\":\\\"Tokyo\\\"}\", \"lines\": [\"{\\\"title\\\":\\\"caf\\u00e9\\\"}\", \"{\\\"title\\\":\\\"Tokyo\\\"}\"], \"records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}], \"expected_records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}]}",
+    "stderr": ""
+  },
+  "incremental-decoder/split": {
+    "exit": 0,
+    "stdout": "{\"chunk_lengths\": [14, 21], \"bytes_preserved\": true, \"text\": \"{\\\"title\\\":\\\"caf\\u00e9\\\"}\\n{\\\"title\\\":\\\"Tokyo\\\"}\", \"lines\": [\"{\\\"title\\\":\\\"caf\\u00e9\\\"}\", \"{\\\"title\\\":\\\"Tokyo\\\"}\"], \"records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}], \"expected_records\": [{\"title\": \"caf\\u00e9\"}, {\"title\": \"Tokyo\"}]}",
+    "stderr": ""
+  },
+  "incremental-decoder/incomplete-eof": {
+    "exit": 0,
+    "stdout": "{\"text\": \"A\\ufffd\", \"expected\": \"A\\ufffd\"}",
+    "stderr": ""
+  }
+}

@@ -1,0 +1,872 @@
+{
+  "repository": "adewale/claude-history-explorer",
+  "revision": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "A zero tail limit prints every session or message. All 20 selected CLI tests passed on that revision. Nine session-list tests also passed when a scratch fault returned the newest session for --tail. Two sibling message-display tests caught the equivalent wrong-end selection.",
+  "scope": "The frozen tree has 64 blobs, including ten Python test modules, five TypeScript .test.ts files and wrapped-website/test_decoder.mjs. The sample follows two documented CLI commands from project discovery and JSONL parsing to rendered session IDs or raw message content. It covers the sessions and show pytest classes and two positional display tests. The existing read-only filesystem test was inspected for its separate contract. Search, export, statistics, Wrapped, website and release behavior were outside the sample.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "pyproject.toml",
+    "claude_history_explorer/cli.py",
+    "claude_history_explorer/history.py",
+    "claude_history_explorer/models.py",
+    "claude_history_explorer/parser.py",
+    "claude_history_explorer/projects.py",
+    "tests/conftest.py",
+    "tests/test_cli_integration.py",
+    "tests/test_history.py"
+  ],
+  "tiers": [
+    {
+      "name": "Python CLI tests",
+      "entry": ".github/workflows/ci.yml:58 runs uv run --locked pytest -q on main pushes, pull requests to main and manual runs. The matrix uses Python 3.10 and 3.13 on Ubuntu, macOS and Windows.",
+      "receipt": "All six exact-revision Python checks succeeded in main push CI run 42037338474 on November 5. This was also the latest main CI run in the frozen branch history. Later November 26 Dependabot runs on the same SHA did dependency maintenance. Local Python 3.12.14 and pytest 9.0.1 passed the selected 9 sessions and 11 show tests."
+    },
+    {
+      "name": "Synthetic CLI comparison",
+      "entry": "The audit invokes the Click main entry registered in pyproject.toml:15. It substitutes only the projects-directory lookup and writes three temporary JSONL files with explicit dates and modification times.",
+      "receipt": "Local only. Both commands passed the positive-limit and alternate-input checks. The zero-limit probe failed for both tail selections on the clean pinned source and passed after the isolated correction."
+    },
+    {
+      "name": "Wrapped website",
+      "entry": ".github/workflows/ci.yml:79 selects npm test from wrapped-website. The same job runs typecheck and lint.",
+      "receipt": "The Wrapped website check succeeded on the exact revision in CI run 42037338474. The local audit did not execute this tier."
+    }
+  ],
+  "findings": [
+    {
+      "id": "claude-history-explorer-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "A zero tail limit prints the entire session list or conversation",
+      "contract": "The accepted --limit value caps the number of sessions or messages displayed. With a maximum of zero the output contains zero records, whichever end is selected.",
+      "provenance": "README.md:80 and README.md:98 call --limit a maximum. The neighboring rows document --head and --tail. The Click options at claude_history_explorer/cli.py:311 and claude_history_explorer/cli.py:372 accept zero. The clean head controls for the same inputs produced empty selections.",
+      "evidence": "claude_history_explorer/cli.py:345 and claude_history_explorer/cli.py:401 use [-limit:] for the tail. At zero Python takes [0:]. With three real temporary files, sessions orchard -n 0 --tail listed idnew, idmid and idold below a header for three sessions, then reported 'Showing oldest 0 of 3 sessions'. show idnew --raw -n 0 --tail emitted the three message bodies alpha, bravo and charlie. Both CLI invocations exited 0, the independent comparison exited 1, and both head controls emitted zero records. A scratch guard applied at the two selections made the same comparison pass.",
+      "decision": "Give zero an empty selection before parsing the selected files or rendering messages. Assert empty session rows and an empty raw message stream, and retain positive-limit checks for both directions.",
+      "history": "unmatched in reviewed history. The November 23 catalogue covers read-only and URL checks in #14/#15 and earlier CLI JSON assertions in #3. November 26 findings claude-history-explorer-01 through -04 address source-file output, Wrapped project naming, exported bytes and terminal width. The November 29 timeline and fingerprint sections cover Wrapped aggregation. None of those reviewed findings concerns a zero tail limit."
+    },
+    {
+      "id": "claude-history-explorer-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "The session-list tests accept the newest session for --tail",
+      "contract": "For a nonempty project and --limit 1, the default selects its newest session and --tail selects its oldest session. The selected ID must agree with the direction shown to the user.",
+      "provenance": "README.md:81 and README.md:82 document the two ends. Project.from_dir orders session files by decreasing modification time at claude_history_explorer/models.py:275. Three synthetic files have distinct modification times and session dates agreeing on newest, middle and oldest.",
+      "evidence": "tests/test_cli_integration.py:285 and tests/test_cli_integration.py:295 use distinct paths but map every parse to the same mock session, then assert exit code 0. The positional tests at tests/test_cli_integration.py:1139 and tests/test_cli_integration.py:1149 also assert only that the command exits successfully. In a scratch copy, always taking [:limit] left all nine selected sessions tests green. For --tail -n 1 the CLI printed idnew and the unchanged footer said 'Showing oldest 1 of 3 sessions'. The row comparison expected idold and failed. The clean CLI produced idold.",
+      "decision": "Exercise --head/default and --tail/-t with distinguishable session IDs. Assert the exact selected IDs and count through the CLI, allowing rendering changes outside those fields. Keep existing flag-parsing and read-only filesystem checks.",
+      "history": "related mechanism. November 26 claude-history-explorer-03 showed that a successful export and an existing file could mask missing output. November 23 #3 strengthened assertions on CLI JSON. Both precedents concern checking output contents, but their repaired assertions operate on exports and statistics. The reviewed history contains no matching session-ID selection repair."
+    },
+    {
+      "id": "claude-history-explorer-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The show tests distinguish the last messages from the first",
+      "contract": "A positive tail limit displays trailing message content in both formatted and raw output.",
+      "provenance": "README.md:98 and README.md:100 specify the message cap and last-message behavior. The four synthetic fixture messages at tests/test_cli_integration.py:71 distinguish the first pair from the final pair.",
+      "evidence": "With the same always-head fault at claude_history_explorer/cli.py:401, test_show_with_tail_flag failed its named-content check at tests/test_cli_integration.py:372, and test_show_tail_with_raw failed at tests/test_cli_integration.py:390. These were the two failures in the 11-test show class. Both passed on the pinned source and on the isolated zero-limit repair.",
+      "decision": "Retain both assertions for their distinct formatted and raw display paths. Their present evidence covers this wrong-end fault for a positive count. The zero-limit case needs its own empty-output assertion.",
+      "history": "no finding. The November 23 #14/#15 read-only coverage exercises the CLI against a real temporary history and preserves filesystem integrity. It serves a separate purpose from these message-content checks."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/claude-history-explorer run python3 -B replay.py. The pinned child runs python3 -B -m pytest -p no:cacheprovider -q --tb=short on TestSessionsCommand and the two TestCriticalErrorPaths position tests, then separately on TestShowCommand in tests/test_cli_integration.py.",
+      "result": "Sessions 9 passed, exit 0. Show 11 passed, exit 0. The pinned positive-limit CLI comparison returned idnew/idold and alpha/charlie for head/tail, exit 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 -B replay.py, pinned trial, --probe zero. Run sessions orchard -n 0 and show idnew --raw -n 0 with --head and --tail against the same generated project.",
+      "result": "All four CLI calls exited 0. Both heads returned zero records. Both tails returned all three records. The behavioral probe exited 1.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B replay.py, always-head trial. In the isolated CLI copy select [:limit] for sessions and messages, rerun the same pytest selections, then --probe positive.",
+      "result": "The session-list selection passed all 9 tests, exit 0. The show selection reported 2 failed and 9 passed, exit 1. The independent positive-count probe observed idnew for idold and alpha for charlie, exit 1. The fault happened to satisfy the zero-count probe, exit 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 -B replay.py, pinned trial, --probe allowed. Use --head and -t, reverse file creation order while preserving mtimes, and encode the same messages as supported text blocks with reordered JSON object keys.",
+      "result": "The same four expected selections appeared. All four Click commands and the independent comparison exited 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B replay.py, zero-repair trial. Enter the tail slice only for a nonzero count in both commands and rerun both selected classes and the positive and zero comparisons.",
+      "result": "All 20 native checks passed. The positive and zero probes each exited 0. The replay driver, which verifies the expected exit of each child independently, exited 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "Project.from_dir supplies the files in newest-first order (claude_history_explorer/models.py:275), and parse_session preserves message order as it appends parsed records (claude_history_explorer/parser.py:76). The two CLI commands own the bounded selection before rendering. Defining zero as an empty selection there prevents excess rows for both output formats. Keep independent ID/content checks at the CLI and the real filesystem preservation assertion at tests/test_history.py:617.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Honor a zero tail limit and assert which CLI rows are displayed",
+      "rationale": "Group the two CLI selectors and their tests in one change. With three distinguishable records, require zero rows for a zero cap and exact newest/oldest or first/last output for a positive cap. The session test should fail if --tail takes the head. Preserve the two show tests that already detect that mistake.",
+      "overlap": "The only open PR, #18, updates four GitHub Actions references. Its verified head e97fd2baae30c5ce7108de1e80eb82852e6e718b changes only .github/workflows/ci.yml. The recorded file list is complete."
+    }
+  ],
+  "limitations": [
+    "Local execution used Python 3.12.14 and previously available packages copied into isolated trials. The six hosted Python matrix jobs ran on 3.10 and 3.13. The full Python suite and the website suite were not rerun locally.",
+    "The comparison used synthetic local histories, positive counts and zero. It does not establish a policy for negative counts, both direction flags together or equal file modification times."
+  ],
+  "tool_feedback": "Keep the CLI exit code and the content comparison exit code as separate fields in receipts. Here both commands returned success while displaying three records beyond the cap. Applying the same wrong-end fault to the sibling commands also identified precisely which selected assertions caught it.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 32,
+    "task": "r32_claude_history_explorer",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "fdf5aed2347a2c919f6a320c1a0217698cd060b8",
+      "lines": 97,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/.github/workflows/ci.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "7d4f4b16a8fb990fbb96af83863b03be1056e3b7",
+      "lines": 285,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/README.md"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "a7b1c56eb69bf2c5ce46bf9a85cba4966c9205b1",
+      "lines": 43,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/pyproject.toml"
+    },
+    {
+      "path": "claude_history_explorer/cli.py",
+      "blob_sha": "1d9e48bf17ac72546bd7291b9ea636f03400fcc9",
+      "lines": 1714,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/cli.py"
+    },
+    {
+      "path": "claude_history_explorer/history.py",
+      "blob_sha": "dfab980fe170914cdf42f8e00874b38eb068bd53",
+      "lines": 214,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/history.py"
+    },
+    {
+      "path": "claude_history_explorer/models.py",
+      "blob_sha": "57cb9396f5494a01a07cf30810ffd1d8126ac712",
+      "lines": 784,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/models.py"
+    },
+    {
+      "path": "claude_history_explorer/parser.py",
+      "blob_sha": "cb0a6d4e0582c282755d46291ada239c358262d9",
+      "lines": 193,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/parser.py"
+    },
+    {
+      "path": "claude_history_explorer/projects.py",
+      "blob_sha": "777e51b1740b581b810c65cef8c4035c9889a463",
+      "lines": 90,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/projects.py"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "6edf993e0d6053f791d854a1d9b9723248a183c7",
+      "lines": 48,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/conftest.py"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "blob_sha": "c1700972d9b6131f1cb4eb93baaae27c7d346bdf",
+      "lines": 1215,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py"
+    },
+    {
+      "path": "tests/test_history.py",
+      "blob_sha": "eefddc24a332fcd0408b4097ca68d618a752fea5",
+      "lines": 2665,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_history.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "claude_history_explorer/models.py",
+      "line": 275,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/models.py#L275"
+    },
+    {
+      "path": "claude_history_explorer/parser.py",
+      "line": 76,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/parser.py#L76"
+    },
+    {
+      "path": "claude_history_explorer/cli.py",
+      "line": 311,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/cli.py#L311"
+    },
+    {
+      "path": "claude_history_explorer/cli.py",
+      "line": 372,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/cli.py#L372"
+    },
+    {
+      "path": "claude_history_explorer/cli.py",
+      "line": 345,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/cli.py#L345"
+    },
+    {
+      "path": "claude_history_explorer/cli.py",
+      "line": 401,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/claude_history_explorer/cli.py#L401"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 285,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L285"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 295,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L295"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 1139,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L1139"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 1149,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L1149"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 71,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L71"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 372,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L372"
+    },
+    {
+      "path": "tests/test_cli_integration.py",
+      "line": 390,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_cli_integration.py#L390"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 58,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/.github/workflows/ci.yml#L58"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 79,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/.github/workflows/ci.yml#L79"
+    },
+    {
+      "path": "tests/test_history.py",
+      "line": 617,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/tests/test_history.py#L617"
+    },
+    {
+      "path": "pyproject.toml",
+      "line": 15,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/pyproject.toml#L15"
+    },
+    {
+      "path": "README.md",
+      "line": 80,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/README.md#L80"
+    },
+    {
+      "path": "README.md",
+      "line": 98,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/README.md#L98"
+    },
+    {
+      "path": "README.md",
+      "line": 81,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/README.md#L81"
+    },
+    {
+      "path": "README.md",
+      "line": 82,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/README.md#L82"
+    },
+    {
+      "path": "README.md",
+      "line": 100,
+      "url": "https://github.com/adewale/claude-history-explorer/blob/f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5/README.md#L100"
+    }
+  ],
+  "evidence_files": {
+    "replay.log": {
+      "bytes": 13783,
+      "sha256": "6dbc9c0a0abc528b098ebb724534d55cb96bcafe3d8ea299f19f64a6964ae0f2"
+    },
+    "replay.py": {
+      "bytes": 7459,
+      "sha256": "36a7d7a5d67366da3dcb6e53615d9937a47e5858ef883e503db8ded96a17e580"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 18,
+      "title": "Bump the github-actions group with 4 updates",
+      "url": "https://github.com/adewale/claude-history-explorer/pull/18",
+      "head": "e97fd2baae30c5ce7108de1e80eb82852e6e718b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/claude-history-explorer",
+    "revision": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:02.531119+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-26T08:08:36Z",
+        "completed_at": "2026-11-26T08:09:19Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780670908/job/139775061034",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-26T08:08:35Z",
+        "completed_at": "2026-11-26T08:08:58Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780667827/job/139775051045",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-19T08:08:36Z",
+        "completed_at": "2026-11-19T08:09:17Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485114592/job/135426517373",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-19T08:08:34Z",
+        "completed_at": "2026-11-19T08:08:49Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485110986/job/135426506798",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-12T08:08:38Z",
+        "completed_at": "2026-11-12T08:09:18Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/43180537714/job/131055127139",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-12T08:08:36Z",
+        "completed_at": "2026-11-12T08:09:08Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/43180531672/job/131055107306",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:44:13Z",
+        "completed_at": "2026-11-05T13:44:41Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037354130/job/127278838300",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:43:14Z",
+        "completed_at": "2026-11-05T13:44:04Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037350298/job/127278826929",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:37:01Z",
+        "completed_at": "2026-11-05T13:37:02Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/runs/127278798927",
+        "app": "dependabot"
+      },
+      {
+        "name": "Python 3.10 / windows-latest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:38:14Z",
+        "completed_at": "2026-11-05T13:40:07Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278789754",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.10 / ubuntu-latest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:41:56Z",
+        "completed_at": "2026-11-05T13:42:26Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278789676",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.10 / macos-latest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:37:11Z",
+        "completed_at": "2026-11-05T13:38:03Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278789598",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.13 / macos-latest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:37:10Z",
+        "completed_at": "2026-11-05T13:37:43Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278789480",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.13 / ubuntu-latest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:42:28Z",
+        "completed_at": "2026-11-05T13:42:51Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278789452",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.13 / windows-latest",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:37:50Z",
+        "completed_at": "2026-11-05T13:38:47Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278789366",
+        "app": "github-actions"
+      },
+      {
+        "name": "Wrapped website",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:40:11Z",
+        "completed_at": "2026-11-05T13:40:33Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474/job/127278788990",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "started_at": "2026-11-05T13:37:23Z",
+        "completed_at": "2026-11-05T13:37:31Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338680/job/127278787614",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45780670908,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1732120641",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:08:32Z",
+        "updated_at": "2026-11-26T08:09:19Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780670908"
+      },
+      {
+        "id": 45780667827,
+        "name": "github_actions in /. - Update #1732120509",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:08:31Z",
+        "updated_at": "2026-11-26T08:08:58Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780667827"
+      },
+      {
+        "id": 44485114592,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1716072836",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:08:32Z",
+        "updated_at": "2026-11-19T08:09:18Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485114592"
+      },
+      {
+        "id": 44485110986,
+        "name": "github_actions in /. - Update #1716072728",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:08:31Z",
+        "updated_at": "2026-11-19T08:08:50Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485110986"
+      },
+      {
+        "id": 43180537714,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1697880181",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T08:08:35Z",
+        "updated_at": "2026-11-12T08:09:19Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/43180537714"
+      },
+      {
+        "id": 43180531672,
+        "name": "github_actions in /. - Update #1697880000",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T08:08:32Z",
+        "updated_at": "2026-11-12T08:09:09Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/43180531672"
+      },
+      {
+        "id": 42037354130,
+        "name": "github_actions in /. - Update #1683219350",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:04Z",
+        "updated_at": "2026-11-05T13:44:42Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037354130"
+      },
+      {
+        "id": 42037350298,
+        "name": "github_actions in /. - Update #1683219329",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:03Z",
+        "updated_at": "2026-11-05T13:44:05Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037350298"
+      },
+      {
+        "id": 42037338474,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:59Z",
+        "updated_at": "2026-11-05T13:42:52Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474"
+      },
+      {
+        "id": 42037338680,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:59Z",
+        "updated_at": "2026-11-05T13:37:32Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338680"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45780670908,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1732120641",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:08:32Z",
+        "updated_at": "2026-11-26T08:09:19Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780670908"
+      },
+      {
+        "id": 45780667827,
+        "name": "github_actions in /. - Update #1732120509",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T08:08:31Z",
+        "updated_at": "2026-11-26T08:08:58Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780667827"
+      },
+      {
+        "id": 44485114592,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1716072836",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:08:32Z",
+        "updated_at": "2026-11-19T08:09:18Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485114592"
+      },
+      {
+        "id": 44485110986,
+        "name": "github_actions in /. - Update #1716072728",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T08:08:31Z",
+        "updated_at": "2026-11-19T08:08:50Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485110986"
+      },
+      {
+        "id": 43180537714,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1697880181",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T08:08:35Z",
+        "updated_at": "2026-11-12T08:09:19Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/43180537714"
+      },
+      {
+        "id": 43180531672,
+        "name": "github_actions in /. - Update #1697880000",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T08:08:32Z",
+        "updated_at": "2026-11-12T08:09:09Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/43180531672"
+      },
+      {
+        "id": 42037354130,
+        "name": "github_actions in /. - Update #1683219350",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:04Z",
+        "updated_at": "2026-11-05T13:44:42Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037354130"
+      },
+      {
+        "id": 42037350298,
+        "name": "github_actions in /. - Update #1683219329",
+        "event": "dynamic",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:03Z",
+        "updated_at": "2026-11-05T13:44:05Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037350298"
+      },
+      {
+        "id": 42037338474,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:59Z",
+        "updated_at": "2026-11-05T13:42:52Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338474"
+      },
+      {
+        "id": 42037338680,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:59Z",
+        "updated_at": "2026-11-05T13:37:32Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/42037338680"
+      },
+      {
+        "id": 38185388083,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0737fbda42a610cc000d1b36132bf447564400a4",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-11T23:44:04Z",
+        "updated_at": "2026-10-11T23:45:10Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/38185388083"
+      },
+      {
+        "id": 37915763468,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "bc0f0def7753da12929b5828274bd996850a0cfd",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T10:08:37Z",
+        "updated_at": "2026-10-09T10:09:30Z",
+        "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/37915763468"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45780670908,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1732120641",
+        "sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T08:08:36Z",
+            "completed_at": "2026-11-26T08:09:19Z",
+            "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780670908/job/139775061034"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45780667827,
+        "workflow": "github_actions in /. - Update #1732120509",
+        "sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T08:08:35Z",
+            "completed_at": "2026-11-26T08:08:58Z",
+            "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/45780667827/job/139775051045"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44485114592,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv, actions/setup-node - Update #1716072836",
+        "sha": "f663f6aabcc649b4b57d9d2fcc808d5508e7e4f5",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T08:08:36Z",
+            "completed_at": "2026-11-19T08:09:17Z",
+            "html_url": "https://github.com/adewale/claude-history-explorer/actions/runs/44485114592/job/135426517373"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 7,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 10,
+        "title": "Add GitHub Actions CI",
+        "url": "https://github.com/adewale/claude-history-explorer/pull/10",
+        "shared_paths": [
+          "tests/test_cli_integration.py"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Add test and branch coverage reporting",
+        "url": "https://github.com/adewale/claude-history-explorer/pull/3",
+        "shared_paths": [
+          "tests/test_cli_integration.py"
+        ]
+      }
+    ]
+  }
+}

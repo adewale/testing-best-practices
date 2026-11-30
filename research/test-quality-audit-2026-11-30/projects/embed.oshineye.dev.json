@@ -1,0 +1,404 @@
+{
+  "repository": "adewale/embed.oshineye.dev",
+  "revision": "46afa2315151797b97d5c349cb2a5da17beea820",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The team architecture builder removed an untouched project from the saved catalog and generated registry after a successful one-repository refresh. All 10 Python tests passed. Those tests also accepted a scratch change that stopped manifest discovery after the first readable package and lost a valid workspace project. The pinned builder handled both tested workspace layouts correctly.",
+  "scope": "The frozen tree contains 64 files, including one Python test module, four Vitest modules, five Playwright specs and seven screenshot baselines. Reviewed the Python discovery tests, recursive-tree manifest selection, targeted refresh, cache writer, registry consumer and local test selection. Execution covered the complete Python suite and the generator through its main entry with a local GitHub CLI response fixture. The Worker and browser tiers were outside the executed sample.",
+  "read": [
+    "CLAUDE.md",
+    "README.md",
+    "docs/LESSONS_LEARNED.md",
+    "package.json",
+    "playwright.config.ts",
+    "scripts/build_team_architectures.py",
+    "scripts/build_user_architectures.py",
+    "specs/embeds.md",
+    "src/index.ts",
+    "tests/test_build_team_architectures.py",
+    "vitest.config.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Python team architecture discovery",
+      "entry": "npm run test:py runs python3 -m unittest discover -s tests -p 'test_*.py'. npm run check includes that command after typecheck and Vitest (package.json:10).",
+      "receipt": "All 10 tests passed on Python 3.12.14, on the pinned source and on the first-manifest scratch fault. The frozen GitHub input returned zero exact-revision check runs and workflow runs, and zero recent main workflow runs. The tree contains no GitHub workflow."
+    },
+    {
+      "name": "TypeScript and Vitest",
+      "entry": "npm run typecheck and npm test are the first two steps of the opt-in npm run check (package.json:9). Vitest excludes tests/e2e (vitest.config.ts:19).",
+      "receipt": "No exact-revision or recent main workflow receipt returned. Neither command was rerun for this generator sample."
+    },
+    {
+      "name": "Chromium embed and gallery checks",
+      "entry": "npm run test:e2e uses a local Wrangler server unless BASE_URL is set. The additional behaviour spec is selected explicitly by npm run test:e2e:behaviour (package.json:13, playwright.config.ts:7, playwright.config.ts:27).",
+      "receipt": "README.md:118 documents macOS screenshot baselines and opt-in browser selection. No exact-revision or recent main workflow receipt returned. Browser and screenshot checks were not run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "embed.oshineye.dev-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "Refreshing one repository removes its untouched sibling from the published catalog",
+      "contract": "The --repos option refreshes the selected repositories and keeps the others on cache. An unchanged qualifying sibling must remain available after the refresh and subsequent cached build.",
+      "provenance": "scripts/build_team_architectures.py:505 describes this scope. The project-detail route looks up each requested ID in the emitted user list at src/index.ts:438.",
+      "evidence": "tests/test_build_team_architectures.py:197 checks filter grouping, and tests/test_build_team_architectures.py:206 checks reuse for one repo. scripts/build_team_architectures.py:1277 copies the untouched snapshot and skips its project. scripts/build_team_architectures.py:1529 persists the selected results as the whole user inventory. With two unchanged, qualifying repos, an unfiltered build wrote both. A successful --refresh --repos fixture/timer-board retained both included snapshots but published only timer-board. The disk and generated totals both fell from 2 to 1 and stayed at 1 on the next cached build. A scratch merge of the untouched saved project preserved both IDs and totals on the same trace.",
+      "decision": "Merge selected replacements with the prior complete inventory before deduplication, counting, saving and registry generation. Add the full build, scoped refresh and cached reload to the existing Python tier.",
+      "history": "known replay. November 26 embed.oshineye.dev-02 and November 29 section “A one-repository refresh removes its untouched sibling” recorded the same publication failure. The November 23 catalogue describes the browser and runner work adopted in merged PR #2 from closed PR #3."
+    },
+    {
+      "id": "embed.oshineye.dev-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "Package-only discovery tests miss a workspace manifest beyond a plain root package",
+      "contract": "A repo without Wrangler configuration qualifies when a package in its tree declares a recognized Cloudflare product. Moving that package between ordinary workspace directories preserves its eligibility.",
+      "provenance": "docs/LESSONS_LEARNED.md:53 specifies recursive repository-tree discovery and docs/LESSONS_LEARNED.md:61 names @cloudflare/agents as sufficient for admission. The fixture declares that exact package in the nested manifest and independently expects an agents node in catalog-tool.",
+      "evidence": "The fixtures at tests/test_build_team_architectures.py:114 and tests/test_build_team_architectures.py:162 omit defaultBranch and patch the legacy lookup. The real listing supplies defaultBranch at scripts/build_team_architectures.py:529 and takes the recursive-tree branch at scripts/build_team_architectures.py:1282. In a scratch copy, stopping scripts/build_team_architectures.py:759 after the first readable manifest kept all 10 native tests green. The real main entry then omitted catalog-tool from both persisted and generated results, while timer-board remained present. The pinned build admitted both projects with the qualifying manifest at apps/server/package.json or packages/worker/package.json.",
+      "decision": "Give the Python discovery tests a GitHub-shaped repo row, a plain root manifest and a qualifying nested manifest. Check the discovered repo ID and product. Preserve the existing dependency-section examples and the cache-reuse assertion at tests/test_build_team_architectures.py:263.",
+      "history": "unmatched in reviewed history. November 26 embed.oshineye.dev-01 and -02 covered listing failure and scoped publication. The November 29 unavailable-manifest section exercised an exhausted fetch and cached exclusion. Here every provider response succeeded and the seeded change stopped manifest selection early. November 23 PRs #2 and #3 repaired browser assertions and local selection."
+    },
+    {
+      "id": "embed.oshineye.dev-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Retain the cached-manifest reanalysis assertion",
+      "contract": "A forced analysis can recognize a project using manifest bytes already cached for the same blob SHA.",
+      "provenance": "README.md:77 describes local blob reuse. docs/LESSONS_LEARNED.md:61 gives the meaning of the cached @cloudflare/agents dependency.",
+      "evidence": "tests/test_build_team_architectures.py:232 supplies an older analysis version and a cached agents manifest with a matching tree entry. The assertions at tests/test_build_team_architectures.py:263 check the actual agents node, inclusion and zero fresh blob fetches. This test passed in the native suite. The separate full-builder trace also recorded zero blob reads on the second, unchanged scoped build.",
+      "decision": "Keep the result assertion and the no-refetch check alongside the workspace selection case. They protect local reuse of matching bytes during reanalysis.",
+      "history": "no finding. The November 26 retained_good_tests entry for tests/test_build_team_architectures.py:232 identifies the same independent behavior."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev native pinned",
+      "result": "Exit 0. The unmodified npm run test:py ran all 10 tests in an isolated copy.",
+      "evidence": "native-pinned.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev full pinned",
+      "result": "Exit 0. The full build emitted catalog-tool with agents and timer-board with voice. Both the JSON and the generated TypeScript reported 2.",
+      "evidence": "full-pinned.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev filtered pinned",
+      "result": "Contract exit 1. All three builder calls returned normally. After filtering to timer-board and again after reloading, both snapshots remained included, but both published lists contained only timer-board and both totals were 1.",
+      "evidence": "filtered-pinned.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev filtered restore-siblings",
+      "result": "Exit 0. Seeding the scoped result with untouched cached projects in a scratch copy kept both projects, product nodes and totals of 2 through refresh and reload.",
+      "evidence": "filtered-restore-siblings.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev native first-manifest",
+      "result": "Exit 0. All 10 native tests still passed when the production tree search stopped after the first readable manifest.",
+      "evidence": "native-first-manifest.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev full first-manifest",
+      "result": "Contract exit 1 on the same fault. Only timer-board was admitted. The expected catalog-tool agents node and project disappeared from the saved cache and the imported TypeScript registry.",
+      "evidence": "full-first-manifest.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 -B evidence/public/embed.oshineye.dev/audit.py sources/embed.oshineye.dev alternate pinned",
+      "result": "Exit 0. Moving the qualifying manifest from apps/server/package.json to packages/worker/package.json preserved both projects, their expected products and both totals.",
+      "evidence": "alternate-pinned.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "discover_user_with_snapshots owns the refresh result. Apply selected results to the complete prior inventory there, including projects available only in an older cache’s project list. Derive the published list and totals from that merged inventory before main writes the cache and registry. Keep GitHub response parsing, blob-SHA matching and registry membership checks as independent boundaries.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve untouched team projects on targeted refresh and cover workspace package discovery",
+      "rationale": "The team architecture builder and its existing local Python suite own both changes. A two-project fixture should survive scoped refresh and cached reload. A distinct case should find a recognized product beyond a plain root package and pass if that package moves between workspace directories.",
+      "overlap": "No open PRs in the frozen inventory. Historical PRs #2 and #3 concerned browser assertions and exposed the local Python command."
+    }
+  ],
+  "limitations": [
+    "The generator replay replaced the GitHub CLI process with deterministic response fixtures and supplied one synthetic team member. It read the saved cache and imported the emitted TypeScript with Node 24.22.3. It did not contact GitHub or render a gallery page.",
+    "The scratch merge demonstrates the scoped-refresh repair for two unchanged included projects. Changed, excluded, deduplicated and older-cache records were outside that repair control."
+  ],
+  "tool_feedback": "Trace the fields in a property test’s provider fixture into the production dispatcher. Fifty generated package cases exercised the legacy fetchers because each stubbed repo row omitted the default branch supplied by the real listing. One two-manifest tree distinguished the production search from a first-candidate shortcut.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 34,
+    "task": "r34_embed_oshineye_dev",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "5713191a97a48d873be01f4d986d20b075122142",
+      "lines": 106,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/CLAUDE.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "b673177d096c0ea91400d9e0386f416c264297db",
+      "lines": 152,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/README.md"
+    },
+    {
+      "path": "docs/LESSONS_LEARNED.md",
+      "blob_sha": "61b846ecdfe0b4e8ecf718ab09ac342b1cc6febe",
+      "lines": 94,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/docs/LESSONS_LEARNED.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "d20c9140c9eba7968bf8e958861f7d6e49e257b3",
+      "lines": 34,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/package.json"
+    },
+    {
+      "path": "playwright.config.ts",
+      "blob_sha": "7183fd05661e2f754e9ed520ae32a6467282252f",
+      "lines": 35,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/playwright.config.ts"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "blob_sha": "c4015cb241771b58cda5d96da732363365acd0d8",
+      "lines": 1567,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py"
+    },
+    {
+      "path": "scripts/build_user_architectures.py",
+      "blob_sha": "7d401c856060135a43cf22c2b9d958d5323e56a2",
+      "lines": 72,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_user_architectures.py"
+    },
+    {
+      "path": "specs/embeds.md",
+      "blob_sha": "08e68b11656a9d6f53c561fe7242b4396898867a",
+      "lines": 270,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/specs/embeds.md"
+    },
+    {
+      "path": "src/index.ts",
+      "blob_sha": "d4c28e3e9ed46ce03cea36a0c169dee887626060",
+      "lines": 466,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/src/index.ts"
+    },
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "blob_sha": "9b97af117b0f3ead6264ce0519e07930f3a42d20",
+      "lines": 292,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "7a5fe29b3b0f2a0c75bc6a7cb27f8f9833d39b57",
+      "lines": 21,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/vitest.config.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "line": 197,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py#L197"
+    },
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "line": 206,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py#L206"
+    },
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "line": 114,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py#L114"
+    },
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "line": 162,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py#L162"
+    },
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "line": 263,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py#L263"
+    },
+    {
+      "path": "tests/test_build_team_architectures.py",
+      "line": 232,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/tests/test_build_team_architectures.py#L232"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "line": 505,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py#L505"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "line": 1277,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py#L1277"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "line": 1529,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py#L1529"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "line": 529,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py#L529"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "line": 1282,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py#L1282"
+    },
+    {
+      "path": "scripts/build_team_architectures.py",
+      "line": 759,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/scripts/build_team_architectures.py#L759"
+    },
+    {
+      "path": "docs/LESSONS_LEARNED.md",
+      "line": 53,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/docs/LESSONS_LEARNED.md#L53"
+    },
+    {
+      "path": "docs/LESSONS_LEARNED.md",
+      "line": 61,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/docs/LESSONS_LEARNED.md#L61"
+    },
+    {
+      "path": "playwright.config.ts",
+      "line": 7,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/playwright.config.ts#L7"
+    },
+    {
+      "path": "playwright.config.ts",
+      "line": 27,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/playwright.config.ts#L27"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 19,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/vitest.config.ts#L19"
+    },
+    {
+      "path": "package.json",
+      "line": 10,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/package.json#L10"
+    },
+    {
+      "path": "package.json",
+      "line": 9,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/package.json#L9"
+    },
+    {
+      "path": "package.json",
+      "line": 13,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/package.json#L13"
+    },
+    {
+      "path": "src/index.ts",
+      "line": 438,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/src/index.ts#L438"
+    },
+    {
+      "path": "README.md",
+      "line": 118,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/README.md#L118"
+    },
+    {
+      "path": "README.md",
+      "line": 77,
+      "url": "https://github.com/adewale/embed.oshineye.dev/blob/46afa2315151797b97d5c349cb2a5da17beea820/README.md#L77"
+    }
+  ],
+  "evidence_files": {
+    "alternate-pinned.txt": {
+      "bytes": 778,
+      "sha256": "fb29a118db4ee4207f41a7b72f761b381790a73029eb84174a6f059f0dab42e5"
+    },
+    "audit.py": {
+      "bytes": 7377,
+      "sha256": "1c5c4eb8800ff22917868b5cb68c12c7aa1a4dff5178c6a622eb6f41f419481f"
+    },
+    "filtered-pinned.txt": {
+      "bytes": 2555,
+      "sha256": "24faaf8b12357b180a70dc8aa6c601f0152f415b5277c1aa7278b92b1c6878d9"
+    },
+    "filtered-restore-siblings.txt": {
+      "bytes": 2066,
+      "sha256": "c73399b1cee2c783961d6eae7ef804ece0571371d251db180261dc2275bfa138"
+    },
+    "full-first-manifest.txt": {
+      "bytes": 1328,
+      "sha256": "0eee02821ae74a1b13edda98a11a9dbcc9877b55d2d1ba237f5487f410743b79"
+    },
+    "full-pinned.txt": {
+      "bytes": 778,
+      "sha256": "fb29a118db4ee4207f41a7b72f761b381790a73029eb84174a6f059f0dab42e5"
+    },
+    "native-first-manifest.txt": {
+      "bytes": 2307,
+      "sha256": "ae4757df0039624a92e938db1ed87d8611876dd43da372d53e9437ba032c624a"
+    },
+    "native-pinned.txt": {
+      "bytes": 2307,
+      "sha256": "c2c0526dfec8f3b11099f33e61d3d3d0c65ca3be5582985328a9a7ca72c84934"
+    },
+    "receipts.json": {
+      "bytes": 2231,
+      "sha256": "42ce0d7202dadaf876f9c7f9aabfb3bd4d650e974091edf2dbfb3f096d84f36a"
+    },
+    "verified-blobs.jsonl": {
+      "bytes": 1097,
+      "sha256": "3dbeb1ec5aec93e58a69c5a4e83f87552e139cf0f332cc674689d4cef2ddbe7a"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/embed.oshineye.dev",
+    "revision": "46afa2315151797b97d5c349cb2a5da17beea820",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:01.744867+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

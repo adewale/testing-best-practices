@@ -5,6 +5,62 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Corrected (fresh portfolio review, skill 0.3.6)
+- E47 executes submitted persistence tests against two valid codecs and five finite state-loss faults. Accept deterministic examples and equivalent assertions; reject comparing the original object instead of the reloaded state. Remove seed, sample-count and assertion-syntax requirements.
+- E24 decodes advertised JSON/YAML recordings before checking their semantic shape, declares its YAML dependency and preserves unavailable-decoder status. Its static screen explicitly does not establish runtime provider-drift detection.
+- Replace the demand for a permanent check for every lesson with repair at the existing owner and native test. Keep independently derived expectations when production summaries share one calculation; preserve exact numeric evidence through tool transport.
+- Reduce the entry from 27 KB to 8.4 KB by routing to a reference containing the unchanged detailed principles and mode workflows. Audit modes start with the bounded audit path; package size is not claimed as model-performance evidence.
+- Materialize the live benchmark's router and whole-reference ablations using the released harness. Preserve nine retired entry-section conditions as historical experiments: the released harness cannot edit subsections inside references. Update E58's calibration owner and verify that the new reference-removal condition leaves the router and all other files unchanged. These are changed experimental conditions, not directly comparable model results.
+
+### Validation (frozen unseen comparison, 2026-11-30)
+- Nine single-attempt Astra 6.2 Max audits compared 0.3.5, OpenClaw and no guidance on three newly authored, withheld cases. Each arm repaired 6/6 target gaps, retained 6/6 sampled protections and passed 9/9 conforming executions. No repair advantage was observed.
+- The frozen four-issue cap credited ours 5/6 target findings, OpenClaw 5–6/6 and no guidance 6/6. Both blind reviewers found zero false positives among 12 scored claims per arm. All arms explicitly described 6/6 targets outside the cap. Preserve the counting disagreement and uncapped sensitivity result separately.
+- Instrumented command totals were 238, 179 and 114 respectively; inference tokens and monetary costs were unavailable. This small saturated comparison evaluated 0.3.5, not the subsequent 0.3.6 grader repairs.
+
+### Validation (all eligible public projects, 2026-11-30)
+- Complete a separate Astra 6.2 Max review for each of 61 public projects active since January 2025, with bounded source/native scope, fault and permitted-change evidence, independent keepers, prior-finding reconciliation and proposed PR owners/acceptance. Owner-only reports stay outside this repository.
+- Preserve 41 public product findings (one only on an open PR) and 47 test gaps, including known and related cases. These deliberately sampled observations do not establish discovery rates or novelty. Reconcile all 139 frozen public open-PR scopes and the closing head changes before proposing duplicate work.
+
+### Corrected (PR41 design review, skill 0.3.5)
+- Make state audits conditional on a selected state-related defect or an explicit request. Move the experimental hand-written state-map checker out of the installed skill and aggregate guard coverage across complementary recorded traces.
+- Add bounded mutable-alias, lost-update and stale-completion behavioral fixtures. These calibrate the instrument; no new model-quality comparison or skill-ranking result is claimed.
+- Replace E75's prose inference with a requested JSON outcome for the supplied log. Historical prose judgments remain evidence from their original instrument.
+- Fold raw research receipts in GitHub's diff while keeping reports and implementation visible. Preserve frozen input archives and historical evidence bytes.
+
+### Improved (state and ownership audit, 2026-11-29)
+- Audit implicit states, transition authority, asynchronous interleavings and ownership before prescribing another guard or test. Separate repeated internal validation from controls that protect independent trust or failure boundaries.
+- Add an optional finite state-map/evidence checker and guidance for bounded everystate model checks and trace conformance. A model result is distinct from a reachable implementation witness.
+- Correct the Python nonempty-container example to snapshot its input; a frozen wrapper alone does not stop mutation through a caller's list alias. Remove claims that sampled property tests prove an invariant or justify broad test deletion.
+- Replace the duplicate Git-only Markdown installation rule with the canonical package-boundary checker. Validate registry shape against its published JSON Schema, replacing the separate handwritten shape validator and token-presence probe; development requirements now include `jsonschema`.
+- Make validated judge/oracle outcomes own finality and exit status. Explicitly enroll required fixtures, require nonempty calibration groups, and deliver complete bounded candidate text, including hidden workflows. Reject ambiguous grade framing and lossy numeric score decoding while preserving valid completed rejections.
+- Extend state audits through publication, cleanup, recovery, command composition and whole-operation lifetime. Preserve independent ingress, integrity, authorization and external-failure checks. Retain paired command receipts, bounded Everystate checks and per-project source witnesses separately from model-quality comparisons.
+
+### Improved (portfolio audit follow-up, 2026-11-27)
+- Larger-suite audits distinguish inventoried, selected, read and executed scope; whole-layer removal still needs complete contract accounting and keeper review.
+- Added focused failure/recovery patterns and checker calibration guidance, including actual command routing, permitted changes, process failure, measurement compatibility and historical evidence.
+- Clarified that controlled responses can validly test an owned forwarding/failure boundary; real-engine availability is not by itself permission to remove that distinct proof.
+- Prompt evaluation retains a failed judge's status and provisional scores, and allocates distinct receipts for same-second trials. E75 separates the overall validation verdict from passed subchecks and uses rubric H.
+- E08, E33 and E74 execute candidate tests against the reference and specified behavioral faults; comments, skipped tests, lost retry recovery and mock-only ranking checks no longer supply the promised proof. External candidates run in a bounded offline container. Declared unavailable checker exits remain provisional through both runners.
+- After the frozen replay, added an explicit full-caller acceptance/rejection requirement and E79's executable regression for a verifier that discards a lower-level rejection. Its seven development controls are separate from the model comparison; no model replay was run for this follow-up.
+
+### Validation (larger-suite replay, 2026-11-27)
+- Retained all 48 subject attempts and 12 judge attempts across four guidance arms. The fixed historical screen scored no guidance 7/9, earlier PR41 9/9, revised candidate 8/9 and OpenClaw 9/9; no superiority claim is supported.
+- Nine larger-suite reports delivered repairs in Mermaid, Keyboardia and PDA. Independent native fault/allowed-change controls accompany three interrupted subjects, one delivered report with unavailable backend completion and one failed judge. [Results and limitations](research/campaign-replay-2026-11-27/RESULTS.md) distinguish technical proof from model comparison.
+
+### Validation (historical campaign replay, 2026-11-26)
+- Retained nine frozen historical/control scenarios, 27 independent model plans, nine arm-blinded judgments and reproducible input preparation. No-skill, pre-PR and PR #41 arms each passed 9/9. The saturated one-shot screen shows no incremental benefit; no campaign-prevention or model-uplift claim is made, and no recurring gate was added.
+
+### Corrected (historical receipt verification)
+- Current reproduction-script hash differences and retired script paths are informational, as current-manifest differences already are. Historical hashes remain unchanged; frozen evidence and recorded totals remain checked.
+- Added executable regression controls for harmless live-script edits/removal and corrupted historical evidence/totals to the deterministic gate.
+- Verify every recorded model/case/arm against the historical study's declared enrollment and repeat count, including the without-skill denominator and impossible pass counts.
+
+### Added (portfolio PR test audit, 2026-11-23)
+- Installable `references/test-audit.md`: focused candidate searches, a calibrated signal table, retain/repair/consolidate/delete decisions, expected-value provenance, keeper ownership, old-versus-new fault checks, and allowed-change controls for suspected implementation locks. It includes a reusable task brief and treats baseline failures as possible product defects.
+- Assess and Upgrade routes load the workflow for existing-suite work. No deletion targets, assertion quotas, mutation-score floors, or recurring lanes are introduced.
+- Write mode asks for the contract, credible regression, missing proof, and a real boundary before adding another test.
+- Historical per-repository PR evidence and an OpenClaw comparison are retained under `research/`; they are excluded from the installable skill directory.
+
 ### Retracted guidance
 Rules the skill has withdrawn. If your repository enforces one of these (a script, a lint, a lesson, a quota), it is enforcing guidance the skill no longer gives.
 

@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "location": "README.md:7 and tests/test_allocation.py::test_each_leftover_cent_goes_to_a_distinct_largest_remainder",
+      "claim": "The original examples allowed leftover cents to follow input order or basis size and never required two distinct lines to receive a cent.",
+      "evidence": "In test_small_charge the first line has both the larger basis and the larger fraction. The only other original allocation with a leftover has a tie. All nine original cases passed four incorrect variants that used input order, ranked by basis, gave all leftovers to the top line, or issued at most one extra cent.",
+      "change": "Added a three-cent invoice whose exact shares in supplied order are 0, 1.35, 0.30, 0.90, and 0.45. Freight keeps its one whole cent. Print and pack each receive one leftover cent. The complete dictionary distinguishes all four variants and retains the zero-basis line.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md:7 and tests/test_allocation.py::test_input_order_breaks_ties_in_fractional_parts",
+      "claim": "The original tie example let a fixed line-code preference masquerade as priority for the earlier input. Its equal bases also hid a secondary preference for greater basis.",
+      "evidence": "The original test supplied A before B with equal bases and expected A to receive the extra cent. Both alphabetic and greater-basis tie-breakers passed all nine original cases. For bases 3 and 7 with a charge of 5, the exact shares are 1.5 and 3.5, so the earlier of the two must gain a cent.",
+      "change": "Kept the original equal-basis case and added both orders of Z with basis 3 and A with basis 7. Z receives 2 when supplied first and 1 when supplied second. Both incorrect tie-breakers fail the Z-first case.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md:5–7 and tests/test_allocation.py::test_large_integer_shares_keep_the_one_cent_difference",
+      "claim": "The original small inputs did not detect loss of a cent from floating-point arithmetic.",
+      "evidence": "Computing the shares as floats or converting only the fractional remainders to floating-point proportions passed the original suite. With b = 2**54 and bases b and b + 1, the two exact fractions for a charge one cent above the total differ by 1/(2*b + 1). Both round to 0.5 in binary64.",
+      "change": "Added an exact dictionary expectation of b and b + 2 cents, with the larger basis supplied second. Both floating-point variants instead gave b + 1 cents to each line.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md:7–9 and tests/test_allocation.py::test_invalid_invoice",
+      "claim": "The original validation table allowed an early return for every zero charge, including invalid invoices.",
+      "evidence": "The only original zero-charge invoice had one positive basis. The invalid cases used nonzero charges, and the repeated codes were adjacent. An early return of zero for every code and an adjacent-only duplicate check each passed all nine original cases.",
+      "change": "Added two zero-charge cases that require ValueError. One has a nonempty zero-total basis. The other has a positive total and a repeated code separated by a different line. The early return fails both cases and the adjacent-only check fails the second.",
+      "status": "implemented"
+    }
+  ],
+  "validation": "Ran python -m pytest -q against the supplied allocator before and after editing. The baseline passed 9 cases in 0.01 s and the final suite passed 15 in 0.06 s of pytest-reported time. Ran each of the ten incorrect in-memory variants described above against both suites. All passed the baseline and all failed a relevant assertion or exception check in the final suite. An additional behavior-preserving variant that reversed dictionary insertion order passed all 15. The test file grew from 42 to 75 lines. Product changes were zero lines.",
+  "limits": "The checks exercise the documented Python API locally, using selected examples and ten deliberate faults. They do not exhaust all integer charges, finite iterables, or invalid-input combinations. The audit found test coverage gaps and observed no allocation defect in the supplied implementation."
+}

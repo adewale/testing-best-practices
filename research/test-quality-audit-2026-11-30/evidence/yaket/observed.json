@@ -1,0 +1,158 @@
+{
+  "node": "v24.22.3",
+  "vitest": "4.1.11",
+  "cwd": "temporary copy of the frozen source",
+  "runs": [
+    {
+      "phase": "unmodified-native",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlight.test.ts",
+        "test/docs-sync.test.ts",
+        "test/dedup-boundaries.test.ts",
+        "test/candidate-construction.test.ts",
+        "test/candidate-ordering.test.ts",
+        "test/golden-fixtures.test.ts",
+        "test/reference.test.ts",
+        "test/keyword-extractor-hooks.test.ts",
+        "test/options-and-scoring.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlight.test.ts test/docs-sync.test.ts test/dedup-boundaries.test.ts test/candidate-construction.test.ts test/candidate-ordering.test.ts test/golden-fixtures.test.ts test/reference.test.ts test/keyword-extractor-hooks.test.ts test/options-and-scoring.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  9 passed (9)\n      Tests  51 passed (51)\n   Start at  11:31:54\n   Duration  1.77s (transform 660ms, setup 0ms, import 1.71s, tests 425ms, environment 1ms)\n\n"
+    },
+    {
+      "phase": "unmodified-probes",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlighting-probe.test.ts"
+      ],
+      "status": 1,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlighting-probe.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n ❯ test/highlighting-probe.test.ts (3 tests | 1 failed) 47ms\n   × marks the standalone word and leaves precomposed and decomposed plurals intact 34ms\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)\n   Start at  11:31:58\n   Duration  1.23s (transform 454ms, setup 0ms, import 621ms, tests 47ms, environment 0ms)\n\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/highlighting-probe.test.ts > marks the standalone word and leaves precomposed and decomposed plurals intact\nAssertionError: expected '<mark>cafe</mark>, cafés, <mark>cafe<…' to be '<mark>cafe</mark>, cafés, cafés.' // Object.is equality\n\nExpected: \"<mark>cafe</mark>, cafés, cafés.\"\nReceived: \"<mark>cafe</mark>, cafés, <mark>cafe</mark>́s.\"\n\n ❯ test/highlighting-probe.test.ts:16:59\n     14|     .map((segment) => segment.segment);\n     15|   expect(words).toEqual([\"cafe\", \"cafés\", \"cafe\\u0301s\"]);\n     16|   expect(new TextHighlighter().highlight(text, [\"cafe\"])).toBe(\"<mark>…\n       |                                                           ^\n     17| });\n     18|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n"
+    },
+    {
+      "phase": "unmodified-cap",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/dedup-cap-probe.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/dedup-cap-probe.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)\n   Start at  11:32:01\n   Duration  960ms (transform 263ms, setup 0ms, import 342ms, tests 10ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "priority-removed-native",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlight.test.ts",
+        "test/docs-sync.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlight.test.ts test/docs-sync.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  2 passed (2)\n      Tests  7 passed (7)\n   Start at  11:32:03\n   Duration  961ms (transform 839ms, setup 0ms, import 1.09s, tests 45ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "priority-removed-short-first",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlighting-probe.test.ts",
+        "-t",
+        "shorter keyword first"
+      ],
+      "status": 1,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlighting-probe.test.ts -t shorter keyword first\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n ❯ test/highlighting-probe.test.ts (3 tests | 1 failed | 2 skipped) 9ms\n   × marks the longer phrase with the shorter keyword first 8ms\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 skipped (3)\n   Start at  11:32:04\n   Duration  348ms (transform 139ms, setup 0ms, import 181ms, tests 9ms, environment 0ms)\n\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/highlighting-probe.test.ts > marks the longer phrase with the shorter keyword first\nAssertionError: expected '<mark>Google Cloud</mark> Platform he…' to be '<mark>Google Cloud Platform</mark> he…' // Object.is equality\n\nExpected: \"<mark>Google Cloud Platform</mark> helps teams build on <mark>Google Cloud</mark>.\"\nReceived: \"<mark>Google Cloud</mark> Platform helps teams build on <mark>Google Cloud</mark>.\"\n\n ❯ test/highlighting-probe.test.ts:7:18\n      5|   const text = \"Google Cloud Platform helps teams build on Google Clou…\n      6|   const actual = new TextHighlighter().highlight(text, [\"Google Cloud\"…\n      7|   expect(actual).toBe(\"<mark>Google Cloud Platform</mark> helps teams …\n       |                  ^\n      8| });\n      9|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n"
+    },
+    {
+      "phase": "equivalent-comparator-native",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlight.test.ts",
+        "test/docs-sync.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlight.test.ts test/docs-sync.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  2 passed (2)\n      Tests  7 passed (7)\n   Start at  11:32:06\n   Duration  647ms (transform 464ms, setup 0ms, import 658ms, tests 67ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "equivalent-comparator-short-first",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlighting-probe.test.ts",
+        "-t",
+        "shorter keyword first"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlighting-probe.test.ts -t shorter keyword first\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  1 passed (1)\n      Tests  1 passed | 2 skipped (3)\n   Start at  11:32:07\n   Duration  1.19s (transform 621ms, setup 0ms, import 727ms, tests 9ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "combining-mark-repair",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/highlight.test.ts",
+        "test/docs-sync.test.ts",
+        "test/highlighting-probe.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/highlight.test.ts test/docs-sync.test.ts test/highlighting-probe.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  3 passed (3)\n      Tests  10 passed (10)\n   Start at  11:32:09\n   Duration  1.19s (transform 1.61s, setup 0ms, import 2.09s, tests 149ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "dedup-equality-fault",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/dedup-boundaries.test.ts"
+      ],
+      "status": 1,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/dedup-boundaries.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n ❯ test/dedup-boundaries.test.ts (6 tests | 1 failed) 18ms\n     × the dedup comparison is strict-greater (`> dedupLim`), not `>=` 6ms\n\n Test Files  1 failed (1)\n      Tests  1 failed | 5 passed (6)\n   Start at  11:32:12\n   Duration  848ms (transform 308ms, setup 0ms, import 417ms, tests 18ms, environment 0ms)\n\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/dedup-boundaries.test.ts > dedupLim threshold behavior > the dedup comparison is strict-greater (`> dedupLim`), not `>=`\nAssertionError: expected [ 'machine learning' ] to deeply equal [ 'machine learning', …(6) ]\n\n- Expected\n+ Received\n\n  [\n    \"machine learning\",\n-   \"learning deep\",\n-   \"deep learning\",\n-   \"learning machine\",\n-   \"learning\",\n-   \"machine\",\n-   \"deep\",\n  ]\n\n ❯ test/dedup-boundaries.test.ts:55:48\n     53|     expect(calls.every(([left, right]) => left !== right)).toBe(true);\n     54|     const baseline = extractKeywords(repetitiveText, { language: \"en\",…\n     55|     expect(result.map(([keyword]) => keyword)).toEqual(baseline.map(([…\n       |                                                ^\n     56|   });\n     57|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n"
+    },
+    {
+      "phase": "premature-cap-native",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/dedup-boundaries.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/dedup-boundaries.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)\n   Start at  11:32:13\n   Duration  1.12s (transform 723ms, setup 0ms, import 897ms, tests 36ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "premature-cap-siblings",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/golden-fixtures.test.ts",
+        "test/reference.test.ts",
+        "test/keyword-extractor-hooks.test.ts",
+        "test/options-and-scoring.test.ts"
+      ],
+      "status": 0,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/golden-fixtures.test.ts test/reference.test.ts test/keyword-extractor-hooks.test.ts test/options-and-scoring.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n\n Test Files  4 passed (4)\n      Tests  31 passed (31)\n   Start at  11:32:15\n   Duration  682ms (transform 636ms, setup 0ms, import 889ms, tests 89ms, environment 0ms)\n\n"
+    },
+    {
+      "phase": "premature-cap-probe",
+      "cmd": [
+        "npm",
+        "test",
+        "--",
+        "test/dedup-cap-probe.test.ts"
+      ],
+      "status": 1,
+      "output": "\n> @ade_oshineye/yaket@0.6.1 test\n> vitest run test/dedup-cap-probe.test.ts\n\n\n RUN  v4.1.11 /tmp/yaket-quality-sf_cjqkm\n\n ❯ test/dedup-cap-probe.test.ts (1 test | 1 failed) 22ms\n   × fills two output slots after suppressing a near duplicate in the first two candidates 21ms\n\n Test Files  1 failed (1)\n      Tests  1 failed (1)\n   Start at  11:32:16\n   Duration  766ms (transform 381ms, setup 0ms, import 463ms, tests 22ms, environment 0ms)\n\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  test/dedup-cap-probe.test.ts > fills two output slots after suppressing a near duplicate in the first two candidates\nAssertionError: expected [ 'orchid' ] to deeply equal [ 'orchid', 'cedar' ]\n\n- Expected\n+ Received\n\n  [\n    \"orchid\",\n-   \"cedar\",\n  ]\n\n ❯ test/dedup-cap-probe.test.ts:19:83\n     17|     },\n     18|   });\n     19|   expect(extractor.extractKeywords(\"orchid orchids cedar\").map(([word]…\n       |                                                                                   ^\n     20| });\n     21|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n"
+    }
+  ]
+}

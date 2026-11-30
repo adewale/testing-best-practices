@@ -1,0 +1,977 @@
+{
+  "repository": "adewale/pythonbyexample",
+  "revision": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The host verifier caught an incorrect output in the Hello World lesson, but its diagnostic sent the contributor to the editable program on line 21. The failing walkthrough cell starts on line 25. The same offset error affected all 341 cell locations in the pinned catalog. Preserving line breaks while extracting the program corrected all 341 in a scratch copy.",
+  "scope": "The frozen tree has 386 blobs, 17 Python test modules and 110 authored Markdown lessons. The review covered the canonical loader, the host verifier, the frontmatter property, and the documented source-location contract. It independently counted cell openings in all 110 lessons and ran the native host verifier on one lesson with controlled edits. The corpus-wide count measures source positions. It does not constitute local execution of all 110 Worker programs.",
+  "read": [
+    ".github/workflows/verify.yml",
+    "CONTRIBUTING.md",
+    "Makefile",
+    "README.md",
+    "docs/example-source-format-spec.md",
+    "pyproject.toml",
+    "scripts/_common.py",
+    "scripts/check_program_covers_cells.py",
+    "scripts/check_runtime_examples.py",
+    "scripts/embed_example_sources.py",
+    "scripts/verify_examples.py",
+    "src/example_loader.py",
+    "src/example_sources/files-and-pathlib.md",
+    "src/example_sources/hello-world.md",
+    "src/example_sources/manifest.toml",
+    "src/example_sources/packages.md",
+    "src/example_sources_data.py",
+    "src/examples.py",
+    "src/templates/example.html",
+    "tests/test_app.py",
+    "tests/test_example_content.py",
+    "tests/test_markdown_migration_prereqs.py",
+    "tests/test_parser_properties.py",
+    "tests/test_quality_checks.py"
+  ],
+  "tiers": [
+    {
+      "name": "Host lesson verification",
+      "entry": "Makefile:72 runs scripts/verify_examples.py after the build. Makefile:135 includes it in make verify on main pushes and pull requests. The focused native command was /usr/bin/python3.13 scripts/verify_examples.py hello-world.",
+      "receipt": "Exact-SHA Verify run 43629623138, job 132553140599, succeeded on November 14. Its retained log records 110 verified examples on Python 3.13. This was also the latest main Verify run in the frozen branch sample. Locally the unmodified selected lesson passed."
+    },
+    {
+      "name": "Python unittest and Hypothesis",
+      "entry": "Makefile:20 runs Python unittest discovery. The local selection was tests/test_parser_properties.py, which exercises frontmatter separation and the first Markdown body line.",
+      "receipt": "The same exact-SHA hosted job recorded 251 passing tests and named the frontmatter property. Local unittest discovery selected and passed that property on Python 3.13.5."
+    },
+    {
+      "name": "Learner-facing Worker and browser",
+      "entry": ".github/workflows/verify.yml:35 starts the local Worker. Makefile:51 and Makefile:56 select the browser layout and runtime example checks. The Worker check compares the rendered result of each submitted program as described in README.md:128.",
+      "receipt": "The exact-SHA Verify job succeeded and its log reports 110 Worker examples. November 26 Dependabot checks on the same SHA were dependency updates. This audit did not start Pywrangler or Chromium."
+    }
+  ],
+  "findings": [
+    {
+      "id": "pythonbyexample-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "The verifier points to the editable program when a walkthrough cell fails",
+      "contract": "A contributor who follows an output-mismatch diagnostic should land on the opening line of the failing cell in the authored Markdown.",
+      "provenance": "the explicit file-and-start-line requirement in docs/example-source-format-spec.md:521 and the physical :::cell opener in src/example_sources/hello-world.md:25. The counted marker is independent of the loader's offsets.",
+      "evidence": "src/example_loader.py:91 removes the complete program, including its embedded newlines. src/example_loader.py:117 then counts through that shortened body and src/example_loader.py:199 uses the resulting line in the error that scripts/verify_examples.py:77 publishes. On the clean corpus, 341 of 341 parsed cell positions differed from their literal openers. For example, the first packages cell starts at src/example_sources/packages.md:57 and received line 22. With only Hello World's output fence changed to 'hello planet', the native verifier correctly exited 1 and printed expected 'hello planet', got 'hello world', but reported line 21. Adding a comment and a blank line before the cell moved the opener to 27 and left the report at 21. Preserving the extracted program's newline count in scratch produced 25 and 27 on those same failures and matched all 341 clean source positions. The property at tests/test_parser_properties.py:55 checks the earlier frontmatter boundary, and tests/test_app.py:523 checks a successful lesson.",
+      "decision": "Repair the source position at the parser boundary and cover the emitted filename and cell-start line through the host verifier. Use the original Markdown opener as the expectation, including a fixture whose program length changes.",
+      "history": "related mechanism — November 23 PR #13 and the November 26 'Retained good tests' frontmatter property asserted the first body line after TOML. This defect occurs downstream when program extraction changes the body used for cell positions. The November 26 findings reviewed the Worker preview, focused slug selection and the disjoint-cell gate. The November 29 Reset finding concerned browser state."
+    },
+    {
+      "id": "pythonbyexample-02",
+      "class": "retain",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Keep the authored per-cell output check",
+      "contract": "A walkthrough cell's stdout must match its own output fence. Equivalent Python spelling and comments may change without changing the answer.",
+      "provenance": "docs/example-source-format-spec.md:325 and the checked-in 'hello world' output in src/example_sources/hello-world.md:33.",
+      "evidence": "src/example_loader.py:194 runs each supported cell in the shared namespace and src/example_loader.py:198 compares its stdout with the authored fence. The shipped Hello World passed. An incorrect fence failed with the actual and expected words. A comment, blank line and single-quoted literal passed with unchanged output, and the incorrect fence still failed after the scratch location repair.",
+      "decision": "Keep this executable check and its independent authored expectation. The frontmatter property remains useful for its separate metadata and body-start contract.",
+      "history": "no finding — November 23 PR #6 distinguished authored cell comparisons from generated whole-program output. November 26 explicitly retained verify_example_output and the frontmatter round-trip. These controls confirm the cell-output decision on the pinned revision."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root: /usr/bin/python3.13 evidence/public/pythonbyexample/verify_cell_lines.py. In its isolated copy it runs /usr/bin/python3.13 scripts/verify_examples.py hello-world and /usr/bin/python3.13 -m unittest discover -s tests -p test_parser_properties.py -v.",
+      "result": "Both commands exited 0. The verifier selected one lesson and the unittest selection ran one property. The replay restored all 111 catalog files from embedded data and checked each against its frozen Git blob.",
+      "evidence": "verify_cell_lines.py",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "In verify_cell_lines.py, run the clean catalog location census with /usr/bin/python3.13 -c inspect_offsets. It calls the target load_examples() and pairs each parsed cell with the corresponding literal opener in its file.",
+      "result": "Exit 0. All 341 cells across 110 lessons had mismatching source lines. First-cell examples included Hello World (25 reported as 21), Packages (57 as 22), and Files and Pathlib (63 as 23). The census did not inject an error into those lessons.",
+      "evidence": "verify_cell_lines.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "In the same replay, replace only the hello-world.md authored output fence 'hello world' with 'hello planet', run /usr/bin/python3.13 scripts/embed_example_sources.py, then /usr/bin/python3.13 scripts/verify_examples.py hello-world.",
+      "result": "Embed exited 0. The checker exited 1 with the intended expected/actual mismatch. It reported line 21 (a print call), four lines before the failing cell.",
+      "evidence": "verify_cell_lines.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "In the replay's longer-program fixture, insert a program comment and blank line, use single quotes for the same string, regenerate with scripts/embed_example_sources.py and rerun /usr/bin/python3.13 scripts/verify_examples.py hello-world.",
+      "result": "Correct output exited 0. Changing the fence to 'hello planet' after that allowed edit exited 1, still at line 21 (now the comment). The source opener had moved to 27.",
+      "evidence": "verify_cell_lines.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "Run the scratch repair cases in evidence/public/pythonbyexample/verify_cell_lines.py. Preserve original newline count during program extraction, then run the same verifier, frontmatter property and clean catalog census.",
+      "result": "The same malformed fixtures exited 1 and reported their actual lines 27 and 25. The restored original lesson and the property exited 0. The repeated location census found 0 mismatches across the same 341 cells. The complete replay exited 0.",
+      "evidence": "verify_cell_lines.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The canonical Markdown loader creates Cell.line at src/example_loader.py:117 and passes it to catalog consumers at src/example_loader.py:164. Preserving the original source offsets there lets every consumer report the same location. The verifier still needs an independent physical-marker expectation for its published diagnostic and the separate authored stdout fence for its behavior check.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve Markdown source lines in walkthrough cell diagnostics",
+      "rationale": "Repair offset preservation in the example loader. A normal verifier invocation should reject incorrect output at the physical :::cell line, track a changed program length, and continue accepting equivalent edits and accurate output.",
+      "overlap": "All eight frozen heads and changed-path lists were verified and complete. PR #23 covers request limits and Turnstile in tests/test_app.py, tests/test_main_observability.py and tests/test_worker_asgi_bridge_scope.py. PR #51 changes only the Hypothesis lock. PR #50 updates setup-uv in the workflow. PRs #45–49 change npm manifests and locks. None owns Markdown source positions."
+    }
+  ],
+  "limitations": [
+    "The 341-cell census inspected production-loader metadata against the checked-in Markdown. Native error diagnostics were exercised on one lesson in two layouts.",
+    "The local run selected one Python test module and one host-verifier lesson. The full unittest, hosted Worker and browser results come from exact-SHA CI. Other source-field diagnostics and instructional prose quality were outside the sample."
+  ],
+  "tool_feedback": "Here the same public command returned the correct exit code, expected text and actual text while citing the wrong source location. An independent check of the physical marker exposed the error without evaluating lesson prose.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 29,
+    "task": "r29_pythonbyexample",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/verify.yml",
+      "blob_sha": "d506dd11271c80d9154cdfcb19d55727ce67a9f9",
+      "lines": 60,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/.github/workflows/verify.yml"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "1eceaf7443bc43cd5f3144321c787dd787c6fa94",
+      "lines": 113,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/CONTRIBUTING.md"
+    },
+    {
+      "path": "Makefile",
+      "blob_sha": "6409ebeba7ed308562ebffa1caa381523befa9df",
+      "lines": 163,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/Makefile"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "87937d4971c282b5b9ffaef4524c49ce243d33f2",
+      "lines": 260,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/README.md"
+    },
+    {
+      "path": "docs/example-source-format-spec.md",
+      "blob_sha": "712b00f54f5bb52703ebbc751ba07e35231a917d",
+      "lines": 700,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/docs/example-source-format-spec.md"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "e7db556498e9edc887ab19d736809820c86cf7e4",
+      "lines": 30,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/pyproject.toml"
+    },
+    {
+      "path": "scripts/_common.py",
+      "blob_sha": "ee99da385c4690cbe0974e4bd3ea56c20ca531f5",
+      "lines": 49,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/scripts/_common.py"
+    },
+    {
+      "path": "scripts/check_program_covers_cells.py",
+      "blob_sha": "07711c2cb49afdb0226275419bcca06b7d69f006",
+      "lines": 58,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/scripts/check_program_covers_cells.py"
+    },
+    {
+      "path": "scripts/check_runtime_examples.py",
+      "blob_sha": "fd26e3be1add5e910128f913f040744582a5a46a",
+      "lines": 95,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/scripts/check_runtime_examples.py"
+    },
+    {
+      "path": "scripts/embed_example_sources.py",
+      "blob_sha": "51672dfbb544058a765ce9cd4ad358d4f100f93b",
+      "lines": 23,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/scripts/embed_example_sources.py"
+    },
+    {
+      "path": "scripts/verify_examples.py",
+      "blob_sha": "73a65b89ffca217156c82e78e919525fdbe34bc6",
+      "lines": 94,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/scripts/verify_examples.py"
+    },
+    {
+      "path": "src/example_loader.py",
+      "blob_sha": "15c2d06f362f0a18bbfc1c8776eb6acbceb8d636",
+      "lines": 208,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py"
+    },
+    {
+      "path": "src/example_sources/files-and-pathlib.md",
+      "blob_sha": "a862e00fe33d7eb99a3385e9b240597646b34891",
+      "lines": 165,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/files-and-pathlib.md"
+    },
+    {
+      "path": "src/example_sources/hello-world.md",
+      "blob_sha": "f832a40fb803c844693908732216499f0d626437",
+      "lines": 40,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/hello-world.md"
+    },
+    {
+      "path": "src/example_sources/manifest.toml",
+      "blob_sha": "c33abc61120634023cd01ebf1a4f10bfb284e30d",
+      "lines": 115,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/manifest.toml"
+    },
+    {
+      "path": "src/example_sources/packages.md",
+      "blob_sha": "eac739b654b22270d12e2e96725ce2249f553b08",
+      "lines": 139,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/packages.md"
+    },
+    {
+      "path": "src/example_sources_data.py",
+      "blob_sha": "48e55c2f218906e6ab92eabfc1044113f6b7bf95",
+      "lines": 2,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources_data.py"
+    },
+    {
+      "path": "src/examples.py",
+      "blob_sha": "1c3dee8bf5467ac4d8b7bdc032239f83c78418b0",
+      "lines": 13,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/examples.py"
+    },
+    {
+      "path": "src/templates/example.html",
+      "blob_sha": "3c224e9eb47b499bee3a8de264795966fa0d434a",
+      "lines": 30,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/templates/example.html"
+    },
+    {
+      "path": "tests/test_app.py",
+      "blob_sha": "e7f7fe226ce13b42e00c873699b50a23a6660143",
+      "lines": 921,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_app.py"
+    },
+    {
+      "path": "tests/test_example_content.py",
+      "blob_sha": "c2bb040a47708f976d6c53f3787821f6d4a5e0a0",
+      "lines": 115,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_example_content.py"
+    },
+    {
+      "path": "tests/test_markdown_migration_prereqs.py",
+      "blob_sha": "f76180436ad031fbf80d50ad8be7adbe24a871e2",
+      "lines": 28,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_markdown_migration_prereqs.py"
+    },
+    {
+      "path": "tests/test_parser_properties.py",
+      "blob_sha": "b6ca5ee8967494b56031b68715161afaca6da406",
+      "lines": 59,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_parser_properties.py"
+    },
+    {
+      "path": "tests/test_quality_checks.py",
+      "blob_sha": "c8cb12d508dd57ba108ff96175514c94303c1052",
+      "lines": 365,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_quality_checks.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "docs/example-source-format-spec.md",
+      "line": 521,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/docs/example-source-format-spec.md#L521"
+    },
+    {
+      "path": "docs/example-source-format-spec.md",
+      "line": 325,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/docs/example-source-format-spec.md#L325"
+    },
+    {
+      "path": "src/example_sources/hello-world.md",
+      "line": 25,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/hello-world.md#L25"
+    },
+    {
+      "path": "src/example_sources/hello-world.md",
+      "line": 33,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/hello-world.md#L33"
+    },
+    {
+      "path": "src/example_sources/packages.md",
+      "line": 57,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_sources/packages.md#L57"
+    },
+    {
+      "path": "tests/test_parser_properties.py",
+      "line": 55,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_parser_properties.py#L55"
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "line": 35,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/.github/workflows/verify.yml#L35"
+    },
+    {
+      "path": "scripts/verify_examples.py",
+      "line": 77,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/scripts/verify_examples.py#L77"
+    },
+    {
+      "path": "src/example_loader.py",
+      "line": 91,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py#L91"
+    },
+    {
+      "path": "src/example_loader.py",
+      "line": 117,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py#L117"
+    },
+    {
+      "path": "src/example_loader.py",
+      "line": 199,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py#L199"
+    },
+    {
+      "path": "src/example_loader.py",
+      "line": 194,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py#L194"
+    },
+    {
+      "path": "src/example_loader.py",
+      "line": 198,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py#L198"
+    },
+    {
+      "path": "src/example_loader.py",
+      "line": 164,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/src/example_loader.py#L164"
+    },
+    {
+      "path": "tests/test_app.py",
+      "line": 523,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/tests/test_app.py#L523"
+    },
+    {
+      "path": "README.md",
+      "line": 128,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/README.md#L128"
+    },
+    {
+      "path": "Makefile",
+      "line": 72,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/Makefile#L72"
+    },
+    {
+      "path": "Makefile",
+      "line": 135,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/Makefile#L135"
+    },
+    {
+      "path": "Makefile",
+      "line": 20,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/Makefile#L20"
+    },
+    {
+      "path": "Makefile",
+      "line": 51,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/Makefile#L51"
+    },
+    {
+      "path": "Makefile",
+      "line": 56,
+      "url": "https://github.com/adewale/pythonbyexample/blob/c4dd36369273a76a93bf09e8afe2034ae8df3f3d/Makefile#L56"
+    }
+  ],
+  "evidence_files": {
+    "verify_cell_lines.log": {
+      "bytes": 4328,
+      "sha256": "728c957a4932c461af19bbdbb1bb0826b7491aab8f9543982340ffda4609a743"
+    },
+    "verify_cell_lines.py": {
+      "bytes": 6969,
+      "sha256": "1561bc690999aca07364eedcf68080bb5330f44bda5f5894a5957ac011b5a84c"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 51,
+      "title": "Bump hypothesis from 6.170.15 to 6.170.17",
+      "url": "https://github.com/adewale/pythonbyexample/pull/51",
+      "head": "b954daf32388f2f27c4114ccc7756ab92a3f0689",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        "uv.lock"
+      ],
+      "paths_sha256": "f49c88d5919b8b34a46c1e73ca176178328bf9ce481b613a3fa47208a49b9213",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 50,
+      "title": "Bump astral-sh/setup-uv from 10.3.3 to 10.4.0 in the github-actions group",
+      "url": "https://github.com/adewale/pythonbyexample/pull/50",
+      "head": "d4612efea6143a679f375d5580d96511777a39b0",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/verify.yml"
+      ],
+      "paths_sha256": "157629186364eb14d576c03b7ea3d95770c283a63c309c32cc37d12f40224621",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 49,
+      "title": "Bump shiki from 4.4.3 to 4.6.0",
+      "url": "https://github.com/adewale/pythonbyexample/pull/49",
+      "head": "de757d6ef4cd9520b6c5456a26d0f3f62dfa933c",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "paths_sha256": "3a91d218beeaf6db0adeada91763ad528830a37c39fe81733e2f0b201ed47cb2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 48,
+      "title": "Bump @codemirror/language from 6.12.4 to 6.13.1",
+      "url": "https://github.com/adewale/pythonbyexample/pull/48",
+      "head": "1b85471e60fc3ccc3b15fe5c9b70bb8320645636",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "paths_sha256": "3a91d218beeaf6db0adeada91763ad528830a37c39fe81733e2f0b201ed47cb2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 47,
+      "title": "Bump wrangler from 4.158.0 to 4.162.0",
+      "url": "https://github.com/adewale/pythonbyexample/pull/47",
+      "head": "6f64b79040d5ddf8ed9a715e8811d99de769a543",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "paths_sha256": "3a91d218beeaf6db0adeada91763ad528830a37c39fe81733e2f0b201ed47cb2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 46,
+      "title": "Bump esbuild from 0.25.12 to 0.28.2",
+      "url": "https://github.com/adewale/pythonbyexample/pull/46",
+      "head": "747b401fee01b3f071a30f979a7de438ee298a64",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "paths_sha256": "3a91d218beeaf6db0adeada91763ad528830a37c39fe81733e2f0b201ed47cb2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 45,
+      "title": "Bump @codemirror/view from 6.43.13 to 6.43.15",
+      "url": "https://github.com/adewale/pythonbyexample/pull/45",
+      "head": "3a623510b318db0f562761eb620cb745111a0cd1",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "paths_sha256": "3a91d218beeaf6db0adeada91763ad528830a37c39fe81733e2f0b201ed47cb2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 23,
+      "title": "Verify request limits and Turnstile behavior through runtime boundaries",
+      "url": "https://github.com/adewale/pythonbyexample/pull/23",
+      "head": "3fece41e4ac9c203b13283dd18ffdd38e1863e3c",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        "tests/test_app.py",
+        "tests/test_main_observability.py",
+        "tests/test_worker_asgi_bridge_scope.py"
+      ],
+      "paths_sha256": "e040867ec01edfa170611391c855482b391972b52d976bbd06fdda3de8f0d0ec",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/pythonbyexample",
+    "revision": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:17.040290+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-26T00:23:53Z",
+        "completed_at": "2026-11-26T00:24:33Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430222/job/139604097661",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-26T00:23:53Z",
+        "completed_at": "2026-11-26T00:25:04Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430316/job/139604097560",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-19T00:23:52Z",
+        "completed_at": "2026-11-19T00:25:08Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650736/job/135240005394",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-19T00:23:51Z",
+        "completed_at": "2026-11-19T00:24:31Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650735/job/135240004935",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-19T00:23:51Z",
+        "completed_at": "2026-11-19T00:24:25Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650792/job/135240004299",
+        "app": "github-actions"
+      },
+      {
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-14T18:59:42Z",
+        "completed_at": "2026-11-14T19:03:28Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43629623138/job/132553140599",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "started_at": "2026-11-14T18:59:42Z",
+        "completed_at": "2026-11-14T18:59:54Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43629623085/job/132553140432",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45728430222,
+        "name": "github_actions in /. - Update #1731422286",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:23:50Z",
+        "updated_at": "2026-11-26T00:24:34Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430222"
+      },
+      {
+        "id": 45728430316,
+        "name": "uv in /. - Update #1731422277",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:23:50Z",
+        "updated_at": "2026-11-26T00:25:05Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430316"
+      },
+      {
+        "id": 44428650735,
+        "name": "uv in /. - Update #1715431594",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:23:47Z",
+        "updated_at": "2026-11-19T00:24:32Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650735"
+      },
+      {
+        "id": 44428650792,
+        "name": "github_actions in /. - Update #1715431597",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:23:47Z",
+        "updated_at": "2026-11-19T00:24:26Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650792"
+      },
+      {
+        "id": 44428650736,
+        "name": "npm_and_yarn in /. - Update #1715431590",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:23:47Z",
+        "updated_at": "2026-11-19T00:25:09Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650736"
+      },
+      {
+        "id": 43629623085,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T18:59:39Z",
+        "updated_at": "2026-11-14T18:59:55Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43629623085"
+      },
+      {
+        "id": 43629623138,
+        "name": "Verify",
+        "event": "push",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T18:59:39Z",
+        "updated_at": "2026-11-14T19:03:28Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43629623138"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45728430222,
+        "name": "github_actions in /. - Update #1731422286",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:23:50Z",
+        "updated_at": "2026-11-26T00:24:34Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430222"
+      },
+      {
+        "id": 45728430316,
+        "name": "uv in /. - Update #1731422277",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:23:50Z",
+        "updated_at": "2026-11-26T00:25:05Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430316"
+      },
+      {
+        "id": 44428650735,
+        "name": "uv in /. - Update #1715431594",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:23:47Z",
+        "updated_at": "2026-11-19T00:24:32Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650735"
+      },
+      {
+        "id": 44428650792,
+        "name": "github_actions in /. - Update #1715431597",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:23:47Z",
+        "updated_at": "2026-11-19T00:24:26Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650792"
+      },
+      {
+        "id": 44428650736,
+        "name": "npm_and_yarn in /. - Update #1715431590",
+        "event": "dynamic",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:23:47Z",
+        "updated_at": "2026-11-19T00:25:09Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650736"
+      },
+      {
+        "id": 43629623085,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T18:59:39Z",
+        "updated_at": "2026-11-14T18:59:55Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43629623085"
+      },
+      {
+        "id": 43629623138,
+        "name": "Verify",
+        "event": "push",
+        "head_sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T18:59:39Z",
+        "updated_at": "2026-11-14T19:03:28Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43629623138"
+      },
+      {
+        "id": 43626604440,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "866c8aafddd3e0036afcc3f03bef9d95036acca6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T18:26:25Z",
+        "updated_at": "2026-11-14T18:26:41Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43626604440"
+      },
+      {
+        "id": 43626604502,
+        "name": "Verify",
+        "event": "push",
+        "head_sha": "866c8aafddd3e0036afcc3f03bef9d95036acca6",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T18:26:25Z",
+        "updated_at": "2026-11-14T18:27:38Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43626604502"
+      },
+      {
+        "id": 43609463905,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "46e74ce492568c4ca35b46165c92792f531bfb6b",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T15:18:28Z",
+        "updated_at": "2026-11-14T15:18:36Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43609463905"
+      },
+      {
+        "id": 43609463956,
+        "name": "Verify",
+        "event": "push",
+        "head_sha": "46e74ce492568c4ca35b46165c92792f531bfb6b",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T15:18:28Z",
+        "updated_at": "2026-11-14T15:19:24Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43609463956"
+      },
+      {
+        "id": 43609299771,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "0d5b288305c4a6540ccf18ca6829172ec5b0ab67",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-14T15:16:40Z",
+        "updated_at": "2026-11-14T15:16:51Z",
+        "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/43609299771"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45728430222,
+        "workflow": "github_actions in /. - Update #1731422286",
+        "sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T00:23:53Z",
+            "completed_at": "2026-11-26T00:24:33Z",
+            "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430222/job/139604097661"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45728430316,
+        "workflow": "uv in /. - Update #1731422277",
+        "sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T00:23:53Z",
+            "completed_at": "2026-11-26T00:25:04Z",
+            "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/45728430316/job/139604097560"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44428650735,
+        "workflow": "uv in /. - Update #1715431594",
+        "sha": "c4dd36369273a76a93bf09e8afe2034ae8df3f3d",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T00:23:51Z",
+            "completed_at": "2026-11-19T00:24:31Z",
+            "html_url": "https://github.com/adewale/pythonbyexample/actions/runs/44428650735/job/135240004935"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 15,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 6,
+        "title": "Audit remediation: Worker security, content, and release gates",
+        "url": "https://github.com/adewale/pythonbyexample/pull/6",
+        "shared_paths": [
+          "src/example_loader.py",
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 9,
+        "title": "Harden runner security, accessibility, and release checks",
+        "url": "https://github.com/adewale/pythonbyexample/pull/9",
+        "shared_paths": [
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 13,
+        "title": "Property-test Markdown frontmatter parsing",
+        "url": "https://github.com/adewale/pythonbyexample/pull/13",
+        "shared_paths": [
+          "tests/test_parser_properties.py"
+        ]
+      },
+      {
+        "number": 15,
+        "title": "Lock production Python packages and refresh dependencies",
+        "url": "https://github.com/adewale/pythonbyexample/pull/15",
+        "shared_paths": [
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 19,
+        "title": "Draw figures from their cells, paint them with theme tokens, and check figure content",
+        "url": "https://github.com/adewale/pythonbyexample/pull/19",
+        "shared_paths": [
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 20,
+        "title": "Measure rendered styles in the browser, smoke-test deploys, warn before waivers expire",
+        "url": "https://github.com/adewale/pythonbyexample/pull/20",
+        "shared_paths": [
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 23,
+        "title": "Verify request limits and Turnstile behavior through runtime boundaries",
+        "url": "https://github.com/adewale/pythonbyexample/pull/23",
+        "shared_paths": [
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 28,
+        "title": "Replace figure CSS-text tests with rendered color contracts",
+        "url": "https://github.com/adewale/pythonbyexample/pull/28",
+        "shared_paths": [
+          "tests/test_app.py"
+        ]
+      },
+      {
+        "number": 44,
+        "title": "Show the prose readers were missing, fix the run loop, and stop loading third-party scripts",
+        "url": "https://github.com/adewale/pythonbyexample/pull/44",
+        "shared_paths": [
+          "src/example_loader.py"
+        ]
+      }
+    ]
+  }
+}

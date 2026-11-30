@@ -1,0 +1,778 @@
+{
+  "repository": "adewale/xampler",
+  "revision": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Xampler corrupts valid UTF-8 text when an R2 chunk ends inside a character. The same JSONL object produced the title ‘café’ in one chunk and ‘caf��’ in two. Both streams preserved every raw byte, and both selected repository tests passed on the pinned source. An incremental decoder restored the exact records in a disposable copy.",
+  "scope": "The frozen tree contains 306 blobs and 17 tests/test_*.py modules. The sample follows a single R2 stream from raw bytes through ByteStream and JsonlReader to the HVSC catalog caller, where incorrect text can become a database field. Read the streaming test and relevant sections of the R2 unit tests, API references, two consuming examples and local Worker verifier. The D1/KV unit file and KV reference were inspected when selecting the owner. Executed two R2 pytest cases and a separate public-API witness.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "pyproject.toml",
+    "uv.lock",
+    "tests/conftest.py",
+    "tests/test_d1_kv.py",
+    "tests/test_r2_pythonic.py",
+    "tests/test_r2_streaming.py",
+    "xampler/__init__.py",
+    "xampler/kv.py",
+    "xampler/r2.py",
+    "xampler/streaming.py",
+    "docs/api/reference/kv.md",
+    "docs/api/reference/r2.md",
+    "docs/data/streaming-api.md",
+    "examples/streaming/gutenberg-stream-composition/src/entry.py",
+    "examples/full-apps/hvsc-ai-data-search/src/entry.py",
+    "scripts/verify_examples.py"
+  ],
+  "tiers": [
+    {
+      "name": "Repository pytest and hosted checks",
+      "entry": "CI runs on main pushes and PRs. The checks job installs Python 3.13 and invokes uv run pytest -q at .github/workflows/ci.yml:40. The local selection was tests/test_r2_streaming.py::test_r2_byte_stream_helper and tests/test_r2_pythonic.py::test_bytes_round_trip_delete_and_missing.",
+      "receipt": "The latest main CI run, 42038174589 on November 5, used the exact frozen SHA. Job 127281679998 succeeded. The retained job log records 82 passed in 2.92s. Later runs on this SHA were dependency automation. The fresh local selection passed both tests under CPython 3.13.5. https://github.com/adewale/xampler/actions/runs/42038174589/job/127281679998"
+    },
+    {
+      "name": "R2-to-JSONL API witness",
+      "entry": "evidence/public/xampler/replay.py feeds the repository's FakeR2Object and FakeBucket into R2Bucket.byte_stream, consumes iter_bytes, iter_text and iter_lines on fresh streams, and collects JsonlReader.records. Each representation is checked against the supplied literal.",
+      "receipt": "The pinned code produced two different first titles for identical wire bytes. The scratch repair preserved the expected title, the second record and end-of-stream replacement. The observed exits and returned values are in results.json."
+    },
+    {
+      "name": "Manual Worker runtime verifier",
+      "entry": "python scripts/verify_examples.py examples/storage-data/r2-object-storage compares the downloaded JPEG with its fixture at scripts/verify_examples.py:72 and :754. The Gutenberg example selects route markers and aggregate outcomes at scripts/verify_examples.py:294.",
+      "receipt": "Inspected only. The hosted checks workflow does not invoke this command. No local Worker, account or provider run is claimed."
+    }
+  ],
+  "findings": [
+    {
+      "id": "xampler-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ],
+      "title": "A transport chunk boundary changes a valid JSONL field",
+      "contract": "Streaming valid UTF-8 JSONL yields the original field values regardless of where the transport divides the bytes.",
+      "provenance": "docs/data/streaming-api.md:23 composes object bytes, text lines and JSONL records. The Gutenberg producer slices encoded text by byte offset at examples/streaming/gutenberg-stream-composition/src/entry.py:48. The HVSC importer streams R2 through JsonlReader and passes each parsed record into save_track at examples/full-apps/hvsc-ai-data-search/src/entry.py:369. The fixture supplies two literal expected titles independently of the decoder.",
+      "evidence": "xampler/streaming.py:25 decodes each chunk separately with replacement. iter_lines at xampler/streaming.py:29 and JsonlReader.records at xampler/streaming.py:68 pass the changed text through. One 35-byte chunk yielded café and Tokyo. Dividing those same bytes into 14 and 21 split the two bytes of é. The native wrapper preserved all 35 bytes, but the first parsed title became caf��. The second stayed Tokyo. The independent records assertion exited 1, while both repository byte tests passed. The identical split witness exited 0 with an incremental decoder in a scratch copy.",
+      "decision": "Repair ByteStream.iter_text and add a focused assertion on emitted text or parsed field values across the two partitions. Retain the raw-byte oracle and the configured replacement behavior for genuinely incomplete input at EOF.",
+      "history": "unmatched in reviewed history. The November 23 catalogue records PR #3 folded into #2 for D1/KV, CLI and other fixture or verifier repairs. November 26 xampler-01 through xampler-04 cover provider errors, R2 pagination, D1 SQL splitting and CLI child plans. November 29 examined workflow timeline and completion state. None assessed decoding a character across stream chunks."
+    },
+    {
+      "id": "xampler-02",
+      "class": "retain",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The raw R2 stream test catches lost bytes",
+      "contract": "The streaming helper delivers the source bytes in order. The buffered read and the manual HTTP download have their own observable results.",
+      "provenance": "docs/api/reference/r2.md:83 documents streaming large objects. The fixture supplies b'a' and b'bc' at tests/test_r2_streaming.py:29. The manual verifier independently uses the uploaded JPEG as expected download bytes at scripts/verify_examples.py:64.",
+      "evidence": "tests/test_r2_streaming.py:37 traverses R2Bucket.byte_stream and checks the yielded byte chunks. On a scratch edit that dropped the final byte of each chunk, it reported [b'', b'b'] against [b'a', b'bc'] at line 39 and exited 1. The buffered round-trip and deletion test at tests/test_r2_pythonic.py:123 still passed. Both selected tests passed with the scratch decoder repair.",
+      "decision": "Retain the streaming assertion and independent buffered and HTTP checks. Put the decoded-text regression at the stream-to-record boundary.",
+      "history": "no finding. The November 26 xampler-02 concerned a pagination double. That audit explicitly retained single-object byte checks. This fresh trial demonstrates the streaming assertion catches truncation and adds no separate repair for it."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "/usr/bin/python3.13 -B evidence/public/xampler/replay.py from the audit root, results pinned/pytest and pinned/whole",
+      "result": "The two repository pytest cases exited 0. The unsplit public-API witness exited 0 and returned exactly café and Tokyo from 35 bytes.",
+      "evidence": "results.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "/usr/bin/python3.13 -B evidence/public/xampler/replay.py from the audit root, result pinned/split",
+      "result": "The same wire bytes split inside é produced caf�� and Tokyo. Byte equality held and the parsed-field assertion exited 1.",
+      "evidence": "results.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "/usr/bin/python3.13 -B evidence/public/xampler/replay.py from the audit root, result truncated-bytes/pytest",
+      "result": "One byte removed from the end of each yielded chunk. The streaming assertion failed on the literal byte values. The buffered test passed. Pytest exited 1.",
+      "evidence": "results.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "/usr/bin/python3.13 -B evidence/public/xampler/replay.py from the audit root, results incremental-decoder/* and pinned/incomplete-eof",
+      "result": "The scratch incremental decoder passed both selected tests, both partitions and the end-of-stream replacement check. All five named subprocesses, including pinned/incomplete-eof, exited 0. The replay driver exited 0 after checking the expected failure set.",
+      "evidence": "results.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "ByteStream.iter_text owns the encoding choice and receives every ordered chunk. One incremental decoder per consumption can retain partial character state and flush it once at EOF, without buffering the whole object. R2/HTTP byte integrity and JSONL field values still need independent boundary checks.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Preserve UTF-8 characters across ByteStream chunks",
+      "rationale": "Change the decoder owner and add the two-partition JSONL regression with expected literal field values. Acceptance includes byte-for-byte raw streaming, both titles in order, and replacement of a genuinely incomplete final sequence. The local repair control exercises all three.",
+      "overlap": "The only frozen open PR was #5. Its verified head b12304a32a0932254267afd01789326e12efb54b changes three GitHub Action versions in .github/workflows/ci.yml. Its complete one-file diff excludes the decoder and tests."
+    }
+  ],
+  "limitations": [
+    "Local execution used the repository's Python R2 double with cached test dependencies and cfboundary 0.1.11. It observed actual library output before persistence. Deployed R2 chunking, Workers FFI and a D1 write were outside the witness.",
+    "The remaining pytest cases, live examples, static checks and remote verifier were not rerun locally. The 82-test result is a hosted receipt for this SHA.",
+    "The decoder witness covers UTF-8 with one split character and an incomplete final sequence. It does not quantify the frequency of that partition in production or verify every supported encoding."
+  ],
+  "tool_feedback": "For a stream-to-record audit, replaying the same serialized item under two chunk partitions can expose corruption that survives an exact raw-byte comparison. Check an actual parsed field as well as byte equality.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 33,
+    "task": "r33_xampler",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "421238c9f80f3921ff1a6cf1472d4b25a19d13a7",
+      "lines": 44,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/.github/workflows/ci.yml"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "d5d3d604c65b7752a7370b3a278c5f918b4e9606",
+      "lines": 47,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/pyproject.toml"
+    },
+    {
+      "path": "uv.lock",
+      "blob_sha": "fc579a92200e9b799f16d67101c7a76da8651a5a",
+      "lines": 620,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/uv.lock"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "aed982aab05395b62660d8b2bc53179eac4f511a",
+      "lines": 17,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/conftest.py"
+    },
+    {
+      "path": "tests/test_d1_kv.py",
+      "blob_sha": "5f0bd669c00630e82c56094148cd2e70d4a58ff5",
+      "lines": 133,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/test_d1_kv.py"
+    },
+    {
+      "path": "tests/test_r2_pythonic.py",
+      "blob_sha": "3c50aa763c89a33ceb9d9e809c263d3b654b2876",
+      "lines": 159,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/test_r2_pythonic.py"
+    },
+    {
+      "path": "tests/test_r2_streaming.py",
+      "blob_sha": "44219f83c110f00bccae9b7b522cac5ac7f7d323",
+      "lines": 39,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/test_r2_streaming.py"
+    },
+    {
+      "path": "xampler/__init__.py",
+      "blob_sha": "56d1b9ff0c91e91d6513ccc953b1526a9fb1f71f",
+      "lines": 51,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/__init__.py"
+    },
+    {
+      "path": "xampler/kv.py",
+      "blob_sha": "dfcaba8f0251e8bdc2e15a041456dd926b1ec2e8",
+      "lines": 100,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/kv.py"
+    },
+    {
+      "path": "xampler/r2.py",
+      "blob_sha": "0a1a613ecc37a28e945c8a2a2fbc3edf5256c703",
+      "lines": 634,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/r2.py"
+    },
+    {
+      "path": "xampler/streaming.py",
+      "blob_sha": "7df5fe27796e3cf4306fb705873fa89293fb0ef8",
+      "lines": 85,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/streaming.py"
+    },
+    {
+      "path": "docs/api/reference/kv.md",
+      "blob_sha": "eed909fbb1ce5c9aa0966b751a1c675c969d1c27",
+      "lines": 28,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/docs/api/reference/kv.md"
+    },
+    {
+      "path": "docs/api/reference/r2.md",
+      "blob_sha": "346cb48fa00ec75cb08ce1d991f646449ccc147d",
+      "lines": 113,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/docs/api/reference/r2.md"
+    },
+    {
+      "path": "docs/data/streaming-api.md",
+      "blob_sha": "e221a511ac6fb045473edf6e623c00d5168d8f8c",
+      "lines": 43,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/docs/data/streaming-api.md"
+    },
+    {
+      "path": "examples/streaming/gutenberg-stream-composition/src/entry.py",
+      "blob_sha": "b2a29a6be38be7f8ac966c3cd8a62d1d289349f6",
+      "lines": 525,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/examples/streaming/gutenberg-stream-composition/src/entry.py"
+    },
+    {
+      "path": "examples/full-apps/hvsc-ai-data-search/src/entry.py",
+      "blob_sha": "2e72cf9533988326abfc538901f665b5e3635d64",
+      "lines": 837,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/examples/full-apps/hvsc-ai-data-search/src/entry.py"
+    },
+    {
+      "path": "scripts/verify_examples.py",
+      "blob_sha": "adbfa6e39b7269736fe26f171cf20c51a85692f0",
+      "lines": 767,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/scripts/verify_examples.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "examples/streaming/gutenberg-stream-composition/src/entry.py",
+      "line": 48,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/examples/streaming/gutenberg-stream-composition/src/entry.py#L48"
+    },
+    {
+      "path": "examples/full-apps/hvsc-ai-data-search/src/entry.py",
+      "line": 369,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/examples/full-apps/hvsc-ai-data-search/src/entry.py#L369"
+    },
+    {
+      "path": "tests/test_r2_streaming.py",
+      "line": 29,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/test_r2_streaming.py#L29"
+    },
+    {
+      "path": "tests/test_r2_streaming.py",
+      "line": 37,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/test_r2_streaming.py#L37"
+    },
+    {
+      "path": "docs/data/streaming-api.md",
+      "line": 23,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/docs/data/streaming-api.md#L23"
+    },
+    {
+      "path": "scripts/verify_examples.py",
+      "line": 72,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/scripts/verify_examples.py#L72"
+    },
+    {
+      "path": "scripts/verify_examples.py",
+      "line": 294,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/scripts/verify_examples.py#L294"
+    },
+    {
+      "path": "scripts/verify_examples.py",
+      "line": 64,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/scripts/verify_examples.py#L64"
+    },
+    {
+      "path": "tests/test_r2_pythonic.py",
+      "line": 123,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/tests/test_r2_pythonic.py#L123"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 40,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/.github/workflows/ci.yml#L40"
+    },
+    {
+      "path": "docs/api/reference/r2.md",
+      "line": 83,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/docs/api/reference/r2.md#L83"
+    },
+    {
+      "path": "xampler/streaming.py",
+      "line": 25,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/streaming.py#L25"
+    },
+    {
+      "path": "xampler/streaming.py",
+      "line": 29,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/streaming.py#L29"
+    },
+    {
+      "path": "xampler/streaming.py",
+      "line": 68,
+      "url": "https://github.com/adewale/xampler/blob/a3586eb1ae68ef53de43b3557c53efa7d3e7b349/xampler/streaming.py#L68"
+    }
+  ],
+  "evidence_files": {
+    "replay.py": {
+      "bytes": 6339,
+      "sha256": "0b8142acaf2e430beff1074e75cdb99aca9f66de3e83e1ac1369b5145d368a1e"
+    },
+    "results.json": {
+      "bytes": 4252,
+      "sha256": "2bba22b84d38789e01d7ee1e3e58bf05d607473c98b6559866f7130761ab1d90"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 5,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/xampler/pull/5",
+      "head": "b12304a32a0932254267afd01789326e12efb54b",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/xampler",
+    "revision": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:28.654045+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-26T00:34:32Z",
+        "completed_at": "2026-11-26T00:35:10Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/45729702985/job/139608361702",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-26T00:34:32Z",
+        "completed_at": "2026-11-26T00:34:55Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/45729702073/job/139608359529",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-19T00:34:46Z",
+        "completed_at": "2026-11-19T00:35:22Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/44430120563/job/135245056562",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-19T00:34:44Z",
+        "completed_at": "2026-11-19T00:35:11Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/44430115442/job/135245041634",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-12T00:34:42Z",
+        "completed_at": "2026-11-12T00:35:12Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/43128285591/job/130885829784",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-12T00:34:41Z",
+        "completed_at": "2026-11-12T00:35:20Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/43128283139/job/130885823175",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-05T13:50:59Z",
+        "completed_at": "2026-11-05T13:51:21Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038195589/job/127281757416",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-05T13:49:15Z",
+        "completed_at": "2026-11-05T13:50:15Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038187608/job/127281730651",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-05T13:42:43Z",
+        "completed_at": "2026-11-05T13:42:44Z",
+        "html_url": "https://github.com/adewale/xampler/runs/127281692952",
+        "app": "dependabot"
+      },
+      {
+        "name": "checks",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-05T13:49:05Z",
+        "completed_at": "2026-11-05T13:49:26Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038174589/job/127281679998",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "started_at": "2026-11-05T13:48:09Z",
+        "completed_at": "2026-11-05T13:48:24Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038174600/job/127281679736",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45729702985,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1731436840",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:34:29Z",
+        "updated_at": "2026-11-26T00:35:10Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/45729702985"
+      },
+      {
+        "id": 45729702073,
+        "name": "github_actions in /. - Update #1731436761",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:34:29Z",
+        "updated_at": "2026-11-26T00:34:56Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/45729702073"
+      },
+      {
+        "id": 44430120563,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1715445703",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:34:43Z",
+        "updated_at": "2026-11-19T00:35:23Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/44430120563"
+      },
+      {
+        "id": 44430115442,
+        "name": "github_actions in /. - Update #1715445644",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:34:41Z",
+        "updated_at": "2026-11-19T00:35:12Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/44430115442"
+      },
+      {
+        "id": 43128285591,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1697098908",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T00:34:38Z",
+        "updated_at": "2026-11-12T00:35:13Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/43128285591"
+      },
+      {
+        "id": 43128283139,
+        "name": "github_actions in /. - Update #1697098816",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T00:34:37Z",
+        "updated_at": "2026-11-12T00:35:20Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/43128283139"
+      },
+      {
+        "id": 42038195589,
+        "name": "github_actions in /. - Update #1683227038",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:49Z",
+        "updated_at": "2026-11-05T13:51:22Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038195589"
+      },
+      {
+        "id": 42038187608,
+        "name": "github_actions in /. - Update #1683226884",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:46Z",
+        "updated_at": "2026-11-05T13:50:16Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038187608"
+      },
+      {
+        "id": 42038174589,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:41Z",
+        "updated_at": "2026-11-05T13:49:26Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038174589"
+      },
+      {
+        "id": 42038174600,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:41Z",
+        "updated_at": "2026-11-05T13:48:25Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038174600"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45729702985,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1731436840",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:34:29Z",
+        "updated_at": "2026-11-26T00:35:10Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/45729702985"
+      },
+      {
+        "id": 45729702073,
+        "name": "github_actions in /. - Update #1731436761",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T00:34:29Z",
+        "updated_at": "2026-11-26T00:34:56Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/45729702073"
+      },
+      {
+        "id": 44430120563,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1715445703",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:34:43Z",
+        "updated_at": "2026-11-19T00:35:23Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/44430120563"
+      },
+      {
+        "id": 44430115442,
+        "name": "github_actions in /. - Update #1715445644",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T00:34:41Z",
+        "updated_at": "2026-11-19T00:35:12Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/44430115442"
+      },
+      {
+        "id": 43128285591,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1697098908",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T00:34:38Z",
+        "updated_at": "2026-11-12T00:35:13Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/43128285591"
+      },
+      {
+        "id": 43128283139,
+        "name": "github_actions in /. - Update #1697098816",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T00:34:37Z",
+        "updated_at": "2026-11-12T00:35:20Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/43128283139"
+      },
+      {
+        "id": 42038195589,
+        "name": "github_actions in /. - Update #1683227038",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:49Z",
+        "updated_at": "2026-11-05T13:51:22Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038195589"
+      },
+      {
+        "id": 42038187608,
+        "name": "github_actions in /. - Update #1683226884",
+        "event": "dynamic",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:46Z",
+        "updated_at": "2026-11-05T13:50:16Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038187608"
+      },
+      {
+        "id": 42038174589,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:41Z",
+        "updated_at": "2026-11-05T13:49:26Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038174589"
+      },
+      {
+        "id": 42038174600,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:42:41Z",
+        "updated_at": "2026-11-05T13:48:25Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/42038174600"
+      },
+      {
+        "id": 38185426572,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "8daa358f47db6c90c5758688601609864a5498ce",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-11T23:44:42Z",
+        "updated_at": "2026-10-11T23:45:13Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/38185426572"
+      },
+      {
+        "id": 30261392682,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "2fc28bc87197e115b47433cdd26e4b6f59d0b3ba",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-07-27T11:17:46Z",
+        "updated_at": "2026-07-27T11:18:09Z",
+        "html_url": "https://github.com/adewale/xampler/actions/runs/30261392682"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45729702985,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1731436840",
+        "sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T00:34:32Z",
+            "completed_at": "2026-11-26T00:35:10Z",
+            "html_url": "https://github.com/adewale/xampler/actions/runs/45729702985/job/139608361702"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45729702073,
+        "workflow": "github_actions in /. - Update #1731436761",
+        "sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T00:34:32Z",
+            "completed_at": "2026-11-26T00:34:55Z",
+            "html_url": "https://github.com/adewale/xampler/actions/runs/45729702073/job/139608359529"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44430120563,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node - Update #1715445703",
+        "sha": "a3586eb1ae68ef53de43b3557c53efa7d3e7b349",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T00:34:46Z",
+            "completed_at": "2026-11-19T00:35:22Z",
+            "html_url": "https://github.com/adewale/xampler/actions/runs/44430120563/job/135245056562"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

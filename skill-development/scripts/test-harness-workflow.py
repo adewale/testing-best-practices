@@ -56,6 +56,35 @@ def main() -> int:
         if row["variant"].startswith("ablation:")
     )
 
+    with tempfile.TemporaryDirectory(prefix="tbp-reference-ablation-") as directory:
+        reference_rows = prepare(
+            "--cases",
+            "pos-tdd-microtactics-test-list,pos-fault-injection-error-paths,"
+            "pos-concurrency-contract-pinning",
+            "--variants", "with_skill,ablation:no-working-principles-reference",
+            "--include-ablations", "--ablation-dir", directory,
+        )
+        assert Counter(row["variant"] for row in reference_rows) == {
+            "with_skill": 3,
+            "ablation:no-working-principles-reference": 3,
+        }
+        original = ROOT / "testing-best-practices"
+        expected = {
+            path.relative_to(original).as_posix(): path.read_bytes()
+            for path in original.rglob("*") if path.is_file()
+        }
+        expected.pop("references/working-principles.md")
+        for row in reference_rows:
+            if not row["variant"].startswith("ablation:"):
+                continue
+            assert row["ablation"]["mode"] == "materialized"
+            materialized = Path(row["skill_paths"][0]).parent
+            actual = {
+                path.relative_to(materialized).as_posix(): path.read_bytes()
+                for path in materialized.rglob("*") if path.is_file()
+            }
+            assert actual == expected, "reference ablation changed other treatment inputs"
+
     with tempfile.TemporaryDirectory(prefix="tbp-harness-invalid-") as directory:
         invalid = subprocess.run(
             [

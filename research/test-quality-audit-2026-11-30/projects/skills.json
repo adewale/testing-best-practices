@@ -1,0 +1,297 @@
+{
+  "repository": "adewale/skills",
+  "revision": "d3113039790f64e052ff80f351190da65e9b7510",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The frozen main branch publishes Cloudflare’s skill guides and contains zero commits unique to the fork. A local SQLite replay confirmed an inherited example accepts two copies of the first item after the caller submitted two different items. The November 26 audit identified this same weakness. No fork PR is proposed.",
+  "scope": "The complete tree contains 353 blobs, including 344 Markdown documents and nine skill entry points. The sample covers both plugin marketplaces, the two testing guides and the storage batch example. The March 3 main commit predates the fork’s March 27 creation and is 325 commits behind upstream ff191de7d903, with the fork SHA as merge base. Eight other fork branch tips exist. One supplied upstream PR #39, which touched the Cloudflare skill index and Dynamic Workers guide and closed unmerged. The frozen inventory recorded zero open or closed PRs targeting the fork.",
+  "read": [
+    "README.md",
+    ".claude-plugin/marketplace.json",
+    ".claude-plugin/plugin.json",
+    ".cursor-plugin/marketplace.json",
+    ".cursor-plugin/plugin.json",
+    "skills/durable-objects/SKILL.md",
+    "skills/durable-objects/references/testing.md",
+    "skills/cloudflare/references/do-storage/README.md",
+    "skills/cloudflare/references/do-storage/patterns.md",
+    "skills/cloudflare/references/do-storage/testing.md"
+  ],
+  "tiers": [
+    {
+      "name": "Fork distribution and checks",
+      "entry": "README.md:14, README.md:20 and README.md:27 direct installations to cloudflare/skills. Both marketplace entries register the root plugin under Cloudflare ownership at .claude-plugin/marketplace.json:5 and .cursor-plugin/marketplace.json:4. Neither a native test runner nor a workflow appears in the pinned tree.",
+      "receipt": "GitHub returned zero exact-SHA checks, zero exact-SHA workflow runs and zero recent main workflow runs for the fork. The parent comparison and upstream PR evidence are in receipts.json."
+    },
+    {
+      "name": "Downstream Workers examples",
+      "entry": "The Durable Objects skill directs readers to its test guide at skills/durable-objects/SKILL.md:35. That guide shows npx vitest run at skills/durable-objects/references/testing.md:254. The storage guide documents an application-supplied Wrangler configuration and Vitest dependencies at skills/cloudflare/references/do-storage/testing.md:14 and skills/cloudflare/references/do-storage/testing.md:20.",
+      "receipt": "Only the final SQL count and equality in the batch example ran locally, against four seeded in-memory SQLite databases. The fork supplies no configured Workers project to run the complete example."
+    }
+  ],
+  "findings": [
+    {
+      "id": "skills-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "positive-control"
+      ],
+      "title": "The batch example accepts a duplicate in place of a submitted item",
+      "contract": "After the alarm, both submitted items must be present with their original multiplicities. Either storage order is permissible.",
+      "provenance": "the two different addItem arguments at skills/cloudflare/references/do-storage/testing.md:75 and the per-item insert at skills/cloudflare/references/do-storage/patterns.md:88. The storage index sends readers to the test example at skills/cloudflare/references/do-storage/README.md:61.",
+      "evidence": "The example counts rows at skills/cloudflare/references/do-storage/testing.md:85 and expects two at skills/cloudflare/references/do-storage/testing.md:87. SQLite accepted the original pair, its reverse and [item1, item1]. It rejected the one-row control. Only the duplicate pair passed with a different multiset from the submissions.",
+      "decision": "Keep the real storage read and order freedom. A reader maintaining this example can assert the stored item multiset against the submitted literals. The fork’s default branch carries the upstream snapshot, and the exact guide path is absent from upstream ff191de7d903. The evidence supports no fork PR.",
+      "history": "known replay. November 26 skills-02 substituted an unrelated item. This run substituted a second copy of the first item and freshly reproduced the same count-only weakness. The November 23 catalogue found zero PRs targeting the fork."
+    },
+    {
+      "id": "skills-04",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [],
+      "title": "The sibling guide checks two named counters independently",
+      "contract": "A counter incremented twice should read two while a different counter incremented once should read one.",
+      "provenance": "the two distinct names and three increments in skills/durable-objects/references/testing.md:65.",
+      "evidence": "The example reads both stubs and expects 2 and 1 respectively at skills/durable-objects/references/testing.md:73 and skills/durable-objects/references/testing.md:74. The assertions express per-instance isolation. This observation comes from reading the guide.",
+      "decision": "Retain both reads and their different expected values in the published example.",
+      "history": "no finding. The November 26 report also retained the example in its “isolates different instances” section."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/skills/batch_rows.py sources/skills baseline",
+      "result": "Exit 0. The published count was 2 for [item1, item2], and the stored multiset matched the submissions.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/skills/batch_rows.py sources/skills fault",
+      "result": "Exit 0. [item1, item1] still yielded 2. An independent comparison with the submitted literals identified the missing item2.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/skills/batch_rows.py sources/skills allowed",
+      "result": "Exit 0. [item2, item1] yielded 2 and preserved the submitted multiset.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/skills/batch_rows.py sources/skills control",
+      "result": "Exit 1. One stored item yielded 1 against the example’s expected 2.",
+      "evidence": "receipts.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "In the published BatchProcessor, addItem accepts items into an instance array and schedules delivery at skills/cloudflare/references/do-storage/patterns.md:81. The alarm copies and clears the array before inserting values at skills/cloudflare/references/do-storage/patterns.md:85. An implementation that must survive a restart can persist the pending item before acknowledging acceptance and consume it on delivery. Reading the stored item values still checks the independent delivery contract.",
+  "proposals": [],
+  "limitations": [
+    "This replay exercised the example’s SQL assertion. Workers runtime behavior, client installation, external services and other branch content were outside the sample.",
+    "November 26 skills-01 and skills-03 reported helper-call arity and a concurrent-result assertion at this same revision. The November 29 “The batch-alarm example loses accepted work on restart” report exercised instance recreation. Those three results remain historical and were not rerun here. Absence of the old guide path at the newer upstream SHA establishes no conclusion about equivalent guidance elsewhere."
+  ],
+  "tool_feedback": "Comparing the fork and parent at immutable SHAs settled ownership here. Counting PRs against the fork alone would also have missed its side branch’s closed contribution to the parent.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 46,
+    "task": "r46_skills",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "7ec8f24d386fc87667a2bebf3317b85634a4e71b",
+      "lines": 82,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/README.md"
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "blob_sha": "f62bbd50d9ddd14cf4ab73bbd78b5477edc4c6bf",
+      "lines": 15,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/.claude-plugin/marketplace.json"
+    },
+    {
+      "path": ".claude-plugin/plugin.json",
+      "blob_sha": "9e4a69d105a9b00d2cc8fbe4fb2af4cb23a8de26",
+      "lines": 8,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/.claude-plugin/plugin.json"
+    },
+    {
+      "path": ".cursor-plugin/marketplace.json",
+      "blob_sha": "0ad5b949bd25ca17ff247edb27d7f13ab61eb669",
+      "lines": 13,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/.cursor-plugin/marketplace.json"
+    },
+    {
+      "path": ".cursor-plugin/plugin.json",
+      "blob_sha": "cf40c555507fd457c4e90c6a5521a5ac38596f8c",
+      "lines": 12,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/.cursor-plugin/plugin.json"
+    },
+    {
+      "path": "skills/durable-objects/SKILL.md",
+      "blob_sha": "b595f1c2182f3b7d6f944d7ba0ac59667fba78aa",
+      "lines": 186,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/SKILL.md"
+    },
+    {
+      "path": "skills/durable-objects/references/testing.md",
+      "blob_sha": "c4fb7e9491173760117e2bce01431bb88fa7cdbe",
+      "lines": 264,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/references/testing.md"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/README.md",
+      "blob_sha": "426d2c45075ef785256b4b2a47aea7c0a74b763e",
+      "lines": 75,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/README.md"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/patterns.md",
+      "blob_sha": "73bca6f9eb5efc4735a6fb5fae1862e19581ac60",
+      "lines": 194,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/patterns.md"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/testing.md",
+      "blob_sha": "d348d87372b8e7337356586721d3469f2059a6e5",
+      "lines": 183,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/testing.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "skills/cloudflare/references/do-storage/patterns.md",
+      "line": 88,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/patterns.md#L88"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/patterns.md",
+      "line": 81,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/patterns.md#L81"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/patterns.md",
+      "line": 85,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/patterns.md#L85"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/testing.md",
+      "line": 14,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/testing.md#L14"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/testing.md",
+      "line": 20,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/testing.md#L20"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/testing.md",
+      "line": 75,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/testing.md#L75"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/testing.md",
+      "line": 85,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/testing.md#L85"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/testing.md",
+      "line": 87,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/testing.md#L87"
+    },
+    {
+      "path": "skills/cloudflare/references/do-storage/README.md",
+      "line": 61,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/cloudflare/references/do-storage/README.md#L61"
+    },
+    {
+      "path": "skills/durable-objects/references/testing.md",
+      "line": 254,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/references/testing.md#L254"
+    },
+    {
+      "path": "skills/durable-objects/references/testing.md",
+      "line": 65,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/references/testing.md#L65"
+    },
+    {
+      "path": "skills/durable-objects/references/testing.md",
+      "line": 73,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/references/testing.md#L73"
+    },
+    {
+      "path": "skills/durable-objects/references/testing.md",
+      "line": 74,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/references/testing.md#L74"
+    },
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "line": 5,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/.claude-plugin/marketplace.json#L5"
+    },
+    {
+      "path": ".cursor-plugin/marketplace.json",
+      "line": 4,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/.cursor-plugin/marketplace.json#L4"
+    },
+    {
+      "path": "skills/durable-objects/SKILL.md",
+      "line": 35,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/skills/durable-objects/SKILL.md#L35"
+    },
+    {
+      "path": "README.md",
+      "line": 14,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/README.md#L14"
+    },
+    {
+      "path": "README.md",
+      "line": 20,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/README.md#L20"
+    },
+    {
+      "path": "README.md",
+      "line": 27,
+      "url": "https://github.com/adewale/skills/blob/d3113039790f64e052ff80f351190da65e9b7510/README.md#L27"
+    }
+  ],
+  "evidence_files": {
+    "batch_rows.py": {
+      "bytes": 1729,
+      "sha256": "b2dfc4ceaa3fcebcf134cc2205eb41b433d59c0923b53e6f618705d67fd74e77"
+    },
+    "receipts.json": {
+      "bytes": 7155,
+      "sha256": "a62c0e247a445ef94224fea4231025367b2140d1b95aa1e7b5fb9241bad74f4d"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/skills",
+    "revision": "d3113039790f64e052ff80f351190da65e9b7510",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:17.463315+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

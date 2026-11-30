@@ -1,0 +1,1001 @@
+{
+  "repository": "adewale/sunrise",
+  "revision": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Fifteen checked-in Workers tests passed. Two ordinary cases failed through the production scanner and migrated D1. Redelivering one of two queued changes made Runs report completion with the other change still pending. Updating and then resolving one review request left an evidence row pointing to an action item that never existed.",
+  "scope": "The frozen tree contains 407 blobs, including 15 Vitest test files. The local sample ran four checked-in Workers files covering queue delivery, discovery, reconciliation and enrichment. Two audit fixtures traced the queue through the Runs JSON route and the review lifecycle through the evidence tables. Browser, release, hosted provider and deployment behavior were outside the local execution sample.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "package.json",
+    "package-lock.json",
+    "vitest.config.ts",
+    "wrangler.jsonc",
+    "README.md",
+    "specs/sunrise-github-dashboard-spec.md",
+    "fixtures/github/README.md",
+    "src/scanner.ts",
+    "src/index.ts",
+    "src/app.tsx",
+    "src/classifier.ts",
+    "src/db.ts",
+    "src/types.ts",
+    "app/pages/Runs.tsx",
+    "migrations/0001_initial.sql",
+    "migrations/0002_inbox_indexes.sql",
+    "migrations/0003_remove_action_item_priority.sql",
+    "test/setup.workers.ts",
+    "test/queue.test.ts",
+    "test/queue-roundtrip.test.ts",
+    "test/scanner.test.ts",
+    "test/enrichment.test.ts",
+    "test/contract.test.ts",
+    "test/refresh.test.ts",
+    "test/browser-globalSetup.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Workers, D1 and queue lifecycle",
+      "entry": "npm run test -- --project workers test/queue.test.ts test/queue-roundtrip.test.ts test/scanner.test.ts test/enrichment.test.ts. vitest.config.ts:18 selects workerd and test/setup.workers.ts:23 resets and migrates D1 before each test.",
+      "receipt": "15 of 15 selected checks passed locally using Node 24.22.3, Vitest 4.1.11 and the frozen npm lockfile's installed dependencies. CI on main runs npm run verify under Node 22. Its latest main CI run 42037964942 used this exact SHA and the verify job 127280948859 succeeded on November 5. The more recent November 26 runs were Dependabot jobs."
+    },
+    {
+      "name": "Node and browser project",
+      "entry": "vitest.config.ts:36 enrolls two Chromium navigation/smoke files and the D1 retry and version files. .github/workflows/ci.yml:26 installs Chromium before npm run verify.",
+      "receipt": "The exact-SHA hosted verify job succeeded. This project and the full verify command were not rerun locally."
+    }
+  ],
+  "findings": [
+    {
+      "id": "sunrise-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "An updated review leaves an evidence row without a parent",
+      "contract": "Evidence recorded for a refreshed review request must refer to its persisted action item. Resolving the request removes its card and associated evidence.",
+      "provenance": "specs/sunrise-github-dashboard-spec.md:1006 pairs upserting an action with writing its evidence. migrations/0001_initial.sql:7 names the parent action_item_id. src/scanner.ts:174 explicitly deletes evidence by the persisted action's ID when a complete search resolves it.",
+      "evidence": "Two complete review-request searches returned the same PR with different ordinary update times and titles. The card kept its original ID and displayed the new title. Only one of two evidence rows joined to that card. A complete empty search then left zero cards and one orphan. The one-version control finished with zero cards and zero evidence. src/scanner.ts:135 retains the action ID on conflict while src/scanner.ts:137 uses the incoming change ID for evidence. test/scanner.test.ts:240 seeds old cards directly, and its survivor check at test/scanner.test.ts:251 never joins their evidence. The dashboard reads embedded evidence from the card at src/app.tsx:377. The witnessed impact is durable storage and cleanup.",
+      "decision": "Extend the scanner lifecycle test through a real update and resolution. Make the upsert return the stored ID for its evidence write and account for existing orphan rows. Using the returned ID in scratch restored the expected join and cleanup.",
+      "history": "related mechanism. November 23 PR #4 repaired a different persisted-ID handoff, from the github_changes upsert to queued work. November 26 sunrise-03 saw repeated evidence for one delivery. Neither exercised an evidence row with an absent parent after a normal update, and the November 29 queue-credit section addressed run ownership."
+    },
+    {
+      "id": "sunrise-02",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "One redelivery marks two queued candidates complete",
+      "contract": "Processing the same queued change twice must leave progress and materialized evidence equivalent to processing it once.",
+      "provenance": "specs/sunrise-github-dashboard-spec.md:1567 explicitly includes a duplicate delivery. Its acceptance condition at specs/sunrise-github-dashboard-spec.md:1574 requires idempotence. src/app.tsx:305 reads the processed count for the Runs notice.",
+      "evidence": "The producer emitted two distinct changes. The real consumer acknowledged the first message twice, with the same message ID and second attempt set to 2. D1 held one pending change, one card and two evidence rows. The Runs JSON route nevertheless reported 'Manual refresh completed. Processed 2 of 2 GitHub events.' Delivering both distinct messages instead left zero pending and two cards. src/scanner.ts:137 appends evidence on every delivery and src/scanner.ts:140 credits the run again. test/queue-roundtrip.test.ts:50 delivers each message only once. Both audit scenarios used those production boundaries.",
+      "decision": "Add a redelivery before the other candidate in the existing round trip and assert the persisted work, evidence and intermediate Runs notice. Give completion a durable per-run/per-change identity. A scratch terminal-state guard passed this sequential witness. Concurrent or interrupted settlement requires stronger storage guarantees.",
+      "history": "known replay. November 26 sunrise-03 documented the same duplicate-before-second failure. November 29's section 'A later scan takes credit for an earlier scan's queue delivery' used two scans and no duplicate delivery. November 23 PR #5, incorporated into #4, strengthened exact acknowledgments and mixed-batch failures."
+    },
+    {
+      "id": "sunrise-03",
+      "class": "retain",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Keep the queue identity, acknowledgment and count assertions",
+      "contract": "Each distinct delivery must refer to persisted work, receive the correct acknowledgment or retry, and advance progress by one when completed.",
+      "provenance": "test/queue-roundtrip.test.ts:43 compares message IDs with stored change IDs, test/queue-roundtrip.test.ts:63 checks acknowledgments, and test/queue.test.ts:38 names the sole message to retry.",
+      "evidence": "Doubling the progress increment at src/scanner.ts:148 made five native checks fail. The round trip reported 4 processed for 2 candidates at test/queue-roundtrip.test.ts:68, and the mixed batch reported 2 for one completed change at test/queue.test.ts:44. Publishing each candidate in its own permitted sendBatch call kept all 15 selected tests green.",
+      "decision": "Retain the existing distinct-message and mixed-failure cases alongside the redelivery case. Keep exact D1 outcomes and allow legal batch partitioning.",
+      "history": "no finding. The November 23 PR #5 queue assertions were incorporated into #4. The current fault confirms their sensitivity to incorrect progress even though redelivery needs a separate case."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/sunrise, python3 controls.py baseline /tmp/sunrise-current-audit-1bmzja02/node_modules",
+      "result": "Exit 0. The configured Workers runner passed 15 tests in four checked-in files against freshly migrated D1.",
+      "evidence": "baseline.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/sunrise, python3 controls.py healthy /tmp/sunrise-current-audit-1bmzja02/node_modules",
+      "result": "Exit 0. Distinct deliveries completed two candidates, and a single-version review left no evidence after resolution. Both selected controls passed. The name filter excluded the two failure scenarios.",
+      "evidence": "healthy.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/sunrise, python3 controls.py observations /tmp/sunrise-current-audit-1bmzja02/node_modules",
+      "result": "Exit 1 against pinned production. Two controls passed and two assertions failed. Duplicate delivery yielded 2 processed, 1 pending and a success notice. Updating the same review produced 1 joined row and 1 orphan, which remained after resolution.",
+      "evidence": "observations.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From evidence/public/sunrise, python3 controls.py fault /tmp/sunrise-current-audit-1bmzja02/node_modules",
+      "result": "Exit 1. Five of the 15 checked-in tests rejected double credit, including expected 2, received 4 in the queue round trip.",
+      "evidence": "fault.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From evidence/public/sunrise, python3 controls.py allowed /tmp/sunrise-current-audit-1bmzja02/node_modules",
+      "result": "Exit 0. All 15 native tests accepted sendBatch groups of one in place of groups of ten.",
+      "evidence": "allowed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/sunrise, python3 controls.py repair /tmp/sunrise-current-audit-1bmzja02/node_modules",
+      "result": "Exit 0. The same four audit cases passed after the scratch scanner used the action ID returned by the upsert and skipped an already processed change on sequential redelivery.",
+      "evidence": "repair.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The action upsert chooses the durable card ID. Use its returned ID when creating item_evidence, and establish how existing rows can be reconciled before enforcing a parent reference. The producer already supplies runId and changeId at src/scanner.ts:93. A unique completion record for that pair, settled atomically with the effects or used to derive progress, can enforce one credit while allowing rescans. Keep the provider-shaped discovery, D1 joins, queue acknowledgment/retry checks and Runs status as independent boundary tests.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Make queue completion idempotent and attach evidence to the persisted action",
+      "rationale": "Own both durable writes in processGithubChange. Extend the Workers tests with one redelivery before another candidate and one changed review followed by resolution. Require honest intermediate Runs progress, one credit per distinct change, attached evidence and complete cleanup. Preserve distinct-message, failure/retry and complete-snapshot assertions.",
+      "overlap": "Open #3 at 3f0dcde05c477e2b09a622cd9c3153d4ef323830 touches src/scanner.ts and test/scanner.test.ts for the People snapshot and discovery reconciliation. Its scanner diff does not change evidence insertion, completion accounting or the queue tests. Open #9 changes only the action versions in .github/workflows/ci.yml."
+    }
+  ],
+  "limitations": [
+    "Queue publication and GitHub responses were local fixtures. The consumer, migrated D1, Workers runtime and Runs JSON handler executed locally. Hosted queue scheduling, concurrent deliveries and crash recovery were not exercised.",
+    "The single-version and updated-review controls use inline discovery processing. The evidence history table was queried directly. The dashboard sources its current evidence from action_items.evidence_json.",
+    "The local tests ran on Node 24.22.3. The workflow specifies Node 22. The full CI and browser results are available only from the recorded hosted run."
+  ],
+  "tool_feedback": "After a unique-key upsert, exercise a second version of the same subject and join every child row to its parent before and after resolution. Correct card counts and a successful first insert leave this identity error invisible.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 30,
+    "task": "r30_sunrise",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "66bc956aa5caf32e26fdd5ba89f0dbc16be0f065",
+      "lines": 28,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/.github/workflows/ci.yml"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "1a7a15e099dcd1b7742bc2b437073239d73e788d",
+      "lines": 55,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "5a57fb9f91e45844c6e8327a8bdda4120928f139",
+      "lines": 3213,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/package-lock.json"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "08d1b9a45e58fa58b93a84bff043257e9f4c9495",
+      "lines": 43,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/vitest.config.ts"
+    },
+    {
+      "path": "wrangler.jsonc",
+      "blob_sha": "619a954a806aa67df925219fb2554f66d23fcf6d",
+      "lines": 17,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/wrangler.jsonc"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "f9faed65429febb665a9fb20869f54e6f7f6927e",
+      "lines": 160,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/README.md"
+    },
+    {
+      "path": "specs/sunrise-github-dashboard-spec.md",
+      "blob_sha": "5e35e26d5c211fd51aa7dc043e313c9af2e2f6bb",
+      "lines": 1606,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/specs/sunrise-github-dashboard-spec.md"
+    },
+    {
+      "path": "fixtures/github/README.md",
+      "blob_sha": "5a30d4d2152928ad19b9db9fe1594be39fea51e2",
+      "lines": 17,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/fixtures/github/README.md"
+    },
+    {
+      "path": "src/scanner.ts",
+      "blob_sha": "74a7e53985e1b9d16cbd633c4f56c8abb2462bd4",
+      "lines": 451,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts"
+    },
+    {
+      "path": "src/index.ts",
+      "blob_sha": "1fb5ce0ac67b84ab04aef9489f0de7bb1b7d204f",
+      "lines": 39,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/index.ts"
+    },
+    {
+      "path": "src/app.tsx",
+      "blob_sha": "96c2b85a0efc7d575bac17353cc457520a378703",
+      "lines": 651,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/app.tsx"
+    },
+    {
+      "path": "src/classifier.ts",
+      "blob_sha": "33cc58f65cdc2adf8f5713b4e2ec4c7b0376a572",
+      "lines": 105,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/classifier.ts"
+    },
+    {
+      "path": "src/db.ts",
+      "blob_sha": "9c4b32cdd9ea94c3cf6b80b11fe66b7ace806e36",
+      "lines": 35,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/db.ts"
+    },
+    {
+      "path": "src/types.ts",
+      "blob_sha": "1613b33e6536fb98952a96435b1ca3e16a30d54d",
+      "lines": 58,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/types.ts"
+    },
+    {
+      "path": "app/pages/Runs.tsx",
+      "blob_sha": "dcdc50810a65dcd3f6bf10abf78cf7138f347f12",
+      "lines": 12,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/app/pages/Runs.tsx"
+    },
+    {
+      "path": "migrations/0001_initial.sql",
+      "blob_sha": "b31a9cd556d1fb69bc449e52d0aa8a335a439459",
+      "lines": 19,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/migrations/0001_initial.sql"
+    },
+    {
+      "path": "migrations/0002_inbox_indexes.sql",
+      "blob_sha": "d4ff82b825e2f98ef66acb888dad27168f7022ee",
+      "lines": 2,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/migrations/0002_inbox_indexes.sql"
+    },
+    {
+      "path": "migrations/0003_remove_action_item_priority.sql",
+      "blob_sha": "612ef120c8bb60f27e1fae7d5e2801eb1742285a",
+      "lines": 25,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/migrations/0003_remove_action_item_priority.sql"
+    },
+    {
+      "path": "test/setup.workers.ts",
+      "blob_sha": "0e9fb0c9e7dd11bf95c02ff2574766614fbd6c86",
+      "lines": 28,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/setup.workers.ts"
+    },
+    {
+      "path": "test/queue.test.ts",
+      "blob_sha": "643355be310977a0ccae82f74f2ed8864460a074",
+      "lines": 59,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue.test.ts"
+    },
+    {
+      "path": "test/queue-roundtrip.test.ts",
+      "blob_sha": "0803329b0306aa8709c7e6aaf5cefdc5089bbda6",
+      "lines": 74,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue-roundtrip.test.ts"
+    },
+    {
+      "path": "test/scanner.test.ts",
+      "blob_sha": "ba373a358c7e6c51ecbc6157e48eac849a516542",
+      "lines": 353,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/scanner.test.ts"
+    },
+    {
+      "path": "test/enrichment.test.ts",
+      "blob_sha": "365df2407866bd43d9c320919f928c76c73ead2f",
+      "lines": 35,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/enrichment.test.ts"
+    },
+    {
+      "path": "test/contract.test.ts",
+      "blob_sha": "329c343eae58ab024a0b2903507a28457b7d882c",
+      "lines": 44,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/contract.test.ts"
+    },
+    {
+      "path": "test/refresh.test.ts",
+      "blob_sha": "253d71b4d37bde69904eaa34d05f8defc07099f2",
+      "lines": 52,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/refresh.test.ts"
+    },
+    {
+      "path": "test/browser-globalSetup.ts",
+      "blob_sha": "4b00d125bbfb1d07fd56c3f4019c2fcd348db8c1",
+      "lines": 107,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/browser-globalSetup.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "specs/sunrise-github-dashboard-spec.md",
+      "line": 1006,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/specs/sunrise-github-dashboard-spec.md#L1006"
+    },
+    {
+      "path": "specs/sunrise-github-dashboard-spec.md",
+      "line": 1567,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/specs/sunrise-github-dashboard-spec.md#L1567"
+    },
+    {
+      "path": "specs/sunrise-github-dashboard-spec.md",
+      "line": 1574,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/specs/sunrise-github-dashboard-spec.md#L1574"
+    },
+    {
+      "path": "test/queue-roundtrip.test.ts",
+      "line": 50,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue-roundtrip.test.ts#L50"
+    },
+    {
+      "path": "test/queue-roundtrip.test.ts",
+      "line": 43,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue-roundtrip.test.ts#L43"
+    },
+    {
+      "path": "test/queue-roundtrip.test.ts",
+      "line": 63,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue-roundtrip.test.ts#L63"
+    },
+    {
+      "path": "test/queue-roundtrip.test.ts",
+      "line": 68,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue-roundtrip.test.ts#L68"
+    },
+    {
+      "path": "migrations/0001_initial.sql",
+      "line": 7,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/migrations/0001_initial.sql#L7"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 26,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/.github/workflows/ci.yml#L26"
+    },
+    {
+      "path": "test/setup.workers.ts",
+      "line": 23,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/setup.workers.ts#L23"
+    },
+    {
+      "path": "test/scanner.test.ts",
+      "line": 240,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/scanner.test.ts#L240"
+    },
+    {
+      "path": "test/scanner.test.ts",
+      "line": 251,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/scanner.test.ts#L251"
+    },
+    {
+      "path": "test/queue.test.ts",
+      "line": 38,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue.test.ts#L38"
+    },
+    {
+      "path": "test/queue.test.ts",
+      "line": 44,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/test/queue.test.ts#L44"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 18,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/vitest.config.ts#L18"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 36,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/vitest.config.ts#L36"
+    },
+    {
+      "path": "src/scanner.ts",
+      "line": 174,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts#L174"
+    },
+    {
+      "path": "src/scanner.ts",
+      "line": 135,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts#L135"
+    },
+    {
+      "path": "src/scanner.ts",
+      "line": 137,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts#L137"
+    },
+    {
+      "path": "src/scanner.ts",
+      "line": 140,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts#L140"
+    },
+    {
+      "path": "src/scanner.ts",
+      "line": 148,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts#L148"
+    },
+    {
+      "path": "src/scanner.ts",
+      "line": 93,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/scanner.ts#L93"
+    },
+    {
+      "path": "src/app.tsx",
+      "line": 377,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/app.tsx#L377"
+    },
+    {
+      "path": "src/app.tsx",
+      "line": 305,
+      "url": "https://github.com/adewale/sunrise/blob/360f413b742b7e95d2b856044cca49a9bcea8e32/src/app.tsx#L305"
+    }
+  ],
+  "evidence_files": {
+    "allowed.log": {
+      "bytes": 741,
+      "sha256": "4cade4846e9cc8ba0dae57044600b529fa5b84eac401d9accf6cc0fd4c5940a4"
+    },
+    "baseline.log": {
+      "bytes": 742,
+      "sha256": "ffc50d36d19b2edddae93c7277e1148d11278c434661a0e8c2f0e9396914602a"
+    },
+    "controls.py": {
+      "bytes": 4778,
+      "sha256": "d0e56377889475ac4eef12e87c4edb684897333a6479b4bfd628fc5e7472cc01"
+    },
+    "fault.log": {
+      "bytes": 5236,
+      "sha256": "2fdc27826aee9b68537451f9deaa324f1fb177edd12cc86e65344c2d1a0112a6"
+    },
+    "healthy.log": {
+      "bytes": 705,
+      "sha256": "811cb7b35ada7b291fe64ce5ce4c92be6625b4297bb957482ca91fbcbc9e7149"
+    },
+    "observations.log": {
+      "bytes": 2968,
+      "sha256": "b2b9c49d08424b3585400c7b6fc526f21f543c30124d6165fc89c35f68a0c83d"
+    },
+    "receipts.test.ts": {
+      "bytes": 5626,
+      "sha256": "39db910bff512a49b6ddc5ceea0ea243f1d5eb7a9559811e7a90590ce86f4e4f"
+    },
+    "repair.log": {
+      "bytes": 594,
+      "sha256": "f250bee6ee739cfd82cbf4e361278076e744e2042b82955f97ca5c3909de227f"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 9,
+      "title": "Bump the github-actions group with 2 updates",
+      "url": "https://github.com/adewale/sunrise/pull/9",
+      "head": "4268142849b8f2eea0a6f90bdf7ec28a3255ce20",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 3,
+      "title": "Add a People panel for threads waiting on or for other people",
+      "url": "https://github.com/adewale/sunrise/pull/3",
+      "head": "3f0dcde05c477e2b09a622cd9c3153d4ef323830",
+      "head_verified": true,
+      "changed_files": 14,
+      "recorded_paths": 14,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "app/pages/Dashboard.tsx",
+        "app/pages/Design.tsx",
+        "app/pages/_shared.tsx",
+        "app/styles.css",
+        "src/app.tsx",
+        "src/people.ts",
+        "src/scanner.ts",
+        "src/types.ts",
+        "test/app.test.ts",
+        "test/contract.test.ts",
+        "test/people.test.ts",
+        "test/scanner.test.ts"
+      ],
+      "paths_sha256": "15f8ab8281a68c26c33db1978a14c3829a25dccd1bfe4ff1c4bd61b90501a5ae",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/sunrise",
+    "revision": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:22.745740+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-26T12:54:33Z",
+        "completed_at": "2026-11-26T12:55:10Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/45824034223/job/139923426509",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-26T12:54:30Z",
+        "completed_at": "2026-11-26T12:54:57Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/45824028051/job/139923405296",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-19T12:54:31Z",
+        "completed_at": "2026-11-19T12:55:06Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/44528252448/job/135574458296",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-19T12:54:30Z",
+        "completed_at": "2026-11-19T12:54:54Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/44528246962/job/135574443379",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-12T12:54:36Z",
+        "completed_at": "2026-11-12T12:55:11Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/43222239440/job/131196389959",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-12T12:54:36Z",
+        "completed_at": "2026-11-12T12:55:10Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/43222236872/job/131196383827",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-05T13:45:33Z",
+        "completed_at": "2026-11-05T13:45:51Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037977149/job/127280997875",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-05T13:44:26Z",
+        "completed_at": "2026-11-05T13:45:03Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037977561/job/127280997645",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-05T13:41:18Z",
+        "completed_at": "2026-11-05T13:41:19Z",
+        "html_url": "https://github.com/adewale/sunrise/runs/127280965235",
+        "app": "dependabot"
+      },
+      {
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-05T13:46:05Z",
+        "completed_at": "2026-11-05T13:47:14Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037964942/job/127280948859",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "started_at": "2026-11-05T13:44:15Z",
+        "completed_at": "2026-11-05T13:44:22Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037965077/job/127280948031",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45824034223,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1732642906",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:54:29Z",
+        "updated_at": "2026-11-26T12:55:10Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/45824034223"
+      },
+      {
+        "id": 45824028051,
+        "name": "github_actions in /. - Update #1732642806",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:54:27Z",
+        "updated_at": "2026-11-26T12:54:57Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/45824028051"
+      },
+      {
+        "id": 44528252448,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1716510311",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:54:28Z",
+        "updated_at": "2026-11-19T12:55:06Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/44528252448"
+      },
+      {
+        "id": 44528246962,
+        "name": "github_actions in /. - Update #1716510227",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:54:26Z",
+        "updated_at": "2026-11-19T12:54:55Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/44528246962"
+      },
+      {
+        "id": 43222239440,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1698366909",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:54:33Z",
+        "updated_at": "2026-11-12T12:55:12Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/43222239440"
+      },
+      {
+        "id": 43222236872,
+        "name": "github_actions in /. - Update #1698366821",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:54:32Z",
+        "updated_at": "2026-11-12T12:55:10Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/43222236872"
+      },
+      {
+        "id": 42037977149,
+        "name": "github_actions in /. - Update #1683223565",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:21Z",
+        "updated_at": "2026-11-05T13:45:51Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037977149"
+      },
+      {
+        "id": 42037977561,
+        "name": "github_actions in /. - Update #1683223549",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:21Z",
+        "updated_at": "2026-11-05T13:45:04Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037977561"
+      },
+      {
+        "id": 42037964942,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:15Z",
+        "updated_at": "2026-11-05T13:47:15Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037964942"
+      },
+      {
+        "id": 42037965077,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:15Z",
+        "updated_at": "2026-11-05T13:44:23Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037965077"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45824034223,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1732642906",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:54:29Z",
+        "updated_at": "2026-11-26T12:55:10Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/45824034223"
+      },
+      {
+        "id": 45824028051,
+        "name": "github_actions in /. - Update #1732642806",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T12:54:27Z",
+        "updated_at": "2026-11-26T12:54:57Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/45824028051"
+      },
+      {
+        "id": 44528252448,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1716510311",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:54:28Z",
+        "updated_at": "2026-11-19T12:55:06Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/44528252448"
+      },
+      {
+        "id": 44528246962,
+        "name": "github_actions in /. - Update #1716510227",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T12:54:26Z",
+        "updated_at": "2026-11-19T12:54:55Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/44528246962"
+      },
+      {
+        "id": 43222239440,
+        "name": "github_actions in / for actions/checkout, actions/setup-node - Update #1698366909",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:54:33Z",
+        "updated_at": "2026-11-12T12:55:12Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/43222239440"
+      },
+      {
+        "id": 43222236872,
+        "name": "github_actions in /. - Update #1698366821",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T12:54:32Z",
+        "updated_at": "2026-11-12T12:55:10Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/43222236872"
+      },
+      {
+        "id": 42037977149,
+        "name": "github_actions in /. - Update #1683223565",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:21Z",
+        "updated_at": "2026-11-05T13:45:51Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037977149"
+      },
+      {
+        "id": 42037977561,
+        "name": "github_actions in /. - Update #1683223549",
+        "event": "dynamic",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:21Z",
+        "updated_at": "2026-11-05T13:45:04Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037977561"
+      },
+      {
+        "id": 42037964942,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:15Z",
+        "updated_at": "2026-11-05T13:47:15Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037964942"
+      },
+      {
+        "id": 42037965077,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:41:15Z",
+        "updated_at": "2026-11-05T13:44:23Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/42037965077"
+      },
+      {
+        "id": 41531728916,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "e8f136bf0fd67345b46a8ccf67c1ce5b4b3a9224",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:48:42Z",
+        "updated_at": "2026-11-02T21:55:22Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/41531728916"
+      },
+      {
+        "id": 37914859485,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "8edf46210e1642d0e94b45e6ec6c16640b424e02",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T10:00:08Z",
+        "updated_at": "2026-10-09T10:01:04Z",
+        "html_url": "https://github.com/adewale/sunrise/actions/runs/37914859485"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45824034223,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node - Update #1732642906",
+        "sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:54:33Z",
+            "completed_at": "2026-11-26T12:55:10Z",
+            "html_url": "https://github.com/adewale/sunrise/actions/runs/45824034223/job/139923426509"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45824028051,
+        "workflow": "github_actions in /. - Update #1732642806",
+        "sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T12:54:30Z",
+            "completed_at": "2026-11-26T12:54:57Z",
+            "html_url": "https://github.com/adewale/sunrise/actions/runs/45824028051/job/139923405296"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44528252448,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node - Update #1716510311",
+        "sha": "360f413b742b7e95d2b856044cca49a9bcea8e32",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T12:54:31Z",
+            "completed_at": "2026-11-19T12:55:06Z",
+            "html_url": "https://github.com/adewale/sunrise/actions/runs/44528252448/job/135574458296"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 6,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Make discovery deduplication deterministic",
+        "url": "https://github.com/adewale/sunrise/pull/2",
+        "shared_paths": [
+          "test/scanner.test.ts"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Add a People panel for threads waiting on or for other people",
+        "url": "https://github.com/adewale/sunrise/pull/3",
+        "shared_paths": [
+          "test/scanner.test.ts"
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Preserve incomplete GitHub snapshots and repair cost-neutral discovery verification",
+        "url": "https://github.com/adewale/sunrise/pull/4",
+        "shared_paths": [
+          "test/queue.test.ts",
+          "test/queue-roundtrip.test.ts",
+          "test/scanner.test.ts"
+        ]
+      },
+      {
+        "number": 5,
+        "title": "Test audit: make queue, cron, session and D1-retry tests catch real bugs",
+        "url": "https://github.com/adewale/sunrise/pull/5",
+        "shared_paths": [
+          "test/queue.test.ts",
+          "test/queue-roundtrip.test.ts"
+        ]
+      }
+    ]
+  }
+}

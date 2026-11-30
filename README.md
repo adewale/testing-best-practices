@@ -52,6 +52,24 @@ Use testing-best-practices to review these tests for false confidence, mock drif
 
 The skill routes itself by task mode (write, assess, upgrade, detect), detects the repository language/framework, then loads only the relevant reference files.
 
+For an existing suite, use the [test-audit workflow and reusable task brief](testing-best-practices/references/test-audit.md). It provides candidate searches, retain/repair/consolidate/delete decisions, a contract-preservation ledger, and old-versus-new fault checks before removing coverage. Search signals start an investigation; they do not authorize deletion.
+
+The [PR evidence catalogue](research/test-quality-pr-audit-2026-11-23/catalogue.md) records the owner's historical test-quality work, including unmerged and overlapping attempts. The [synthesis](research/TEST_QUALITY_PR_SYNTHESIS_2026-11.md) connects those findings and OpenClaw's Test Audit skill to the workflow.
+
+A [historical campaign decision replay](research/campaign-replay-2026-11-26/README.md) tested nine scenarios across no-skill, pre-PR and PR #41 arms. All three passed 9/9; this screen found no incremental benefit from the new guidance and does not establish reliable campaign prevention.
+
+The [larger four-arm follow-up](research/campaign-replay-2026-11-27/RESULTS.md) compared no guidance, earlier PR41, a revised candidate and OpenClaw. Its historical screen scored 7/9, 9/9, 8/9 and 9/9; the candidate missed a public rejection path. Nine reports delivered larger-suite repairs in Mermaid, Keyboardia and PDA, with native fault and permitted-change controls. Interruptions and a failed judge remain recorded. The subsequent E79 repair has deterministic controls; the historical screen was not rerun for it.
+
+A [fresh head-to-head audit of Agentic Mermaid](research/mermaid-skill-comparison-2026-11-27/README.md) then applied current skill 0.3.3 and OpenClaw independently to the full source with native Bun. Each found three distinct test gaps; a CI setup defect and a separate CLI/help mismatch were recorded separately. Parent native controls reproduced the material contrasts. The findings are complementary; one audit per skill does not establish superiority.
+
+A [frozen comparison on newly authored test gaps](research/unseen-comparison-2026-11-30/RESULTS.md) used nine independent Astra 6.2 Max attempts across 0.3.5, OpenClaw and no guidance. Every arm repaired 6/6 target gaps, retained 6/6 sampled protections and passed 9/9 conforming executions. The capped finding scores were 5/6, 5–6/6 and 6/6 respectively, with zero false positives among 12 scored claims per arm. Commands totaled 238, 179 and 114; token and monetary cost were unavailable. Both blind reviews, their counting disagreement, permitted-change controls and all raw submissions are retained. These small cases show no repair advantage for our skill.
+
+The subsequent [0.3.6 tooling repairs](research/tool-repairs-2026-11-30/README.md) make the persistence grader execute submitted tests and accept equivalent codecs, decode JSON/YAML recordings before inspecting their shape, and narrow the static API screen's claim. The entry now routes to detailed principles rather than loading them all. The frozen study evaluated 0.3.5; native calibration of these repairs does not establish model uplift for 0.3.6.
+
+The [November 30 project audit](research/test-quality-audit-2026-11-30/README.md) reviews bounded owners in every one of the 61 eligible public projects, with per-project findings, native evidence and a [PR queue](research/test-quality-audit-2026-11-30/QUEUE.md). It separates current product behavior, missed faults, rejected permitted changes and useful existing checks, and reconciles earlier findings and open PRs. Owner-only reports remain outside this repository.
+
+The [state and ownership follow-up](research/state-machine-audit/VERIFICATION.md) adds an explicit transition audit and optional finite state-map checker. Paired process controls verify the repaired runner's treatment of complete, rejected and unavailable evidence. The [two-year portfolio review](research/state-portfolio-audit-2026-11-29/reports/public/PORTFOLIO.md) applies this approach to bounded paths in each enrolled public repository; private reports remain outside this repository. It separates witnessed behavior, candidates and prior-audit overlaps. The [Mermaid repair packet](research/mermaid-structural-repair-2026-11-29/README.md) includes the seven-finding patch, native controls and performance limitations.
+
 ## How it works
 
 The skill operates in four modes:
@@ -80,7 +98,8 @@ Language-specific guidance loads on demand based on the project's language. Adva
 - Characterization testing for legacy refactors
 - Differential, shadow-model, statistical-oracle, pirate/conformance, golden/snapshot, VCR/recorded-fixture, exhaustive, and mutation-style testing when the risk boundary calls for them
 - Test data builders, customer-readable examples, fixtures, and logging fakes that keep test intent visible
-- Correctness by construction — types/schemas/contracts over repeated runtime checks; invariant-proof tests plus model-gap tests
+- Correctness by construction: put each internal invariant under one owning type, schema or transition; use property tests to search for violations and model-gap tests to challenge the representation
+- Implicit state-machine audits: map states, transition authority, ownership and asynchronous interleavings; distinguish code witnesses, bounded model results and design opportunities
 - Gate integrity: whether each check runs and can fail (dead, always-green, and unreachable gated tiers), vacuous passes, and testing custom checkers from both sides
 - Validation loop before reporting done, including checks for weak assertions, skips, sleeps, live network, mock drift, fault masking, and unverified TDD claims
 
@@ -115,12 +134,18 @@ Language-specific guidance loads on demand based on the project's language. Adva
 | `references/vcr-cassettes.md` | Code calling external APIs |
 | `references/doc-sync-testing.md` | CLI commands, plugin hooks, or verification claims in docs and agent instructions |
 | `references/gate-integrity.md` | CI/hooks/test-config changes, gated or scheduled tiers, "is this check running and can it fail?", deploy verification |
+| `references/test-audit.md` | Auditing and repairing existing tests, deciding what to retain/consolidate/delete, and proving retained contracts survive |
+| `references/test-audit-patterns.md` | Larger-suite sampling, failure/recovery witnesses, meaningful coverage denominators and layer-retirement preservation |
+| `references/checker-calibration.md` | Custom grader controls, real command routing, failed/provisional results and compatible evaluation measurements |
 | `references/mutation-testing.md` | Focused mutation diagnostics, survivor triage, and recurring-lane safety |
 | `references/combinatorial-testing.md` | Large interacting-factor matrices and cost-aware covering portfolios |
 | `references/exhaustive-testing.md` | Small state spaces (booleans, enums) |
 | `references/mathematical-properties.md` | Domain objects with arithmetic |
 | `references/test-data-builders.md` | Need factories, fixtures, assertion helpers, or customer-readable examples |
-| `references/correctness-by-construction.md` | Same invariant checked at 3+ layers, "should never happen" tests, status enums duplicated across layers, loose strings through the system, or typed language with smart constructors |
+| `references/correctness-by-construction.md` | Repeated internal guards, "should never happen" tests, duplicated status, borrowed mutable data, or a representation that permits invalid states |
+| `references/state-machine-audit.md` | Implicit lifecycles, races, stale completions, lost updates, and deciding whether a structural change would replace repeated defensive checks |
+
+For an explicitly requested state audit, start with: “Find implicit state machines in this codebase. Map their states and transitions, and flag any invalid states, races, or lost updates.” Ordinary test assessments use this workflow only when a selected defect or test involves state ownership. Read the implementation and contract, then replay a bounded witness through its real owner. The reference explains when [everystate](https://github.com/mattzcarey/everystate) can help explore interleavings and compare recorded traces. The [experimental hand-written graph checker](research/state-machine-audit/STATE-MAP.md) remains a research aid and is excluded from the installed skill.
 
 ## Eval and validation status
 
@@ -128,10 +153,10 @@ The project now uses layered evals rather than a single public prompt table:
 
 | Layer | Current state |
 |------|---------------|
-| Development eval suite | 78 cases in `skill-development/evals/evals.json`: 39 write, 18 upgrade, 19 assess, 2 detect |
+| Development eval suite | 82 cases in `skill-development/evals/evals.json`: 39 write, 19 upgrade, 22 assess, 2 detect |
 | Hidden probes | 18 hard/adversarial probes tracked by eval-health metadata |
 | Shared benchmark | 48 cases and 10 materializable ablations in `evals/shared-benchmark.json`, validated by the `skill-benchmark` CLI |
-| Fixture oracles | 55 fixture oracles; each good sample passes and every bad sample fails; 3 hardened against real model output in the 2026-08-28 ablation round; of E70–E78, 3 run the candidate's tests against seeded mutants, and E78 also requires that two equivalent mutants survive |
+| Fixture oracles | 59 fixture oracles; each good sample passes and every bad sample fails. Executable controls cover timing, retry recovery, real SQLite, public-verdict propagation and mutation sensitivity; E78 also requires that two equivalent mutants survive |
 | Ablation study | 44 sub-agent runs (Sonnet+Opus × base/current/new arms), all cells pass; results in `skill-development/evals/scorecard.md` |
 | Mutation mini-repos | 3 seeded mutants killed across JavaScript, Python, and Go |
 | Best-practices audit | Regression guard: all 110 checks pass, including adversarial-probe coverage for new technique sections. A pass means no known regression, not a quality score |
@@ -187,6 +212,7 @@ testing-best-practices/             # The installable skill (ships to agents)
     test-types.md                   # Always: decision guide and test-tier hierarchy
     characterization-testing.md     # Topic: legacy code
     correctness-by-construction.md  # Topic: types/schemas/contracts vs tests
+    state-machine-audit.md          # Topic: states, transitions, interleavings and code witnesses
     deterministic-time.md           # Topic: clock injection, time virtualization, async/background seams
     differential-testing.md         # Topic: reference implementations, ports, SDKs, shadow/statistical oracles
     doc-sync-testing.md             # Topic: documentation drift
@@ -220,7 +246,7 @@ evals/                              # Public/shared prompt eval assets
   oracles/                          # Shared fixture oracle helpers
 
 skill-development/                  # Development-only evals and quality gates
-  evals/                            # 78 rubric evals, schema, scorecard, health plan, fixture oracles
+  evals/                            # 82 rubric evals, schema, scorecard, health plan, fixture oracles
   scripts/check-all.py              # Runs all local non-LLM gates
   scripts/                          # Static audit, oracle runners, mini-repos, prompt-eval runner, scoring tools
 
@@ -230,6 +256,8 @@ testing-best-practices-workspace/   # Historical eval results by iteration
 ```
 
 ## Development
+
+Install `skill-development/evals/requirements.txt` before running the development gates. Registry shape comes from the published JSON Schema, evaluated by `jsonschema`; fixture ownership and suite coverage add semantic checks. The prompt runner and experimental state-map checker remain stdlib-only. The installed skill contains Markdown guidance.
 
 Run all local checks before proposing skill changes:
 

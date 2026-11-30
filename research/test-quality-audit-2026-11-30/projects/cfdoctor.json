@@ -1,0 +1,1133 @@
+{
+  "repository": "adewale/cfdoctor",
+  "revision": "81479eb06378ad685a6082abafbc0054cf9afec8",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "cfdoctor’s link report correctly lists all six files citing the Workflow pricing page. All ten link tests still passed when the report discarded five of them. The existing ledger assertion caught the same loss when it occurred earlier, during citation extraction. Add one offline assertion on the written JSON report.",
+  "scope": "The complete tree has 495 tracked blobs and ten Python test modules under tests/. This review selected citation extraction and the JSON report from scripts/check_links.py. It ran the entire link-test module and used the checked-in default report inputs. The scanner, snapshot wrapper, benchmark, installation and release paths were outside the local sample.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "package.json",
+    "README.md",
+    "scripts/check_links.py",
+    "tests/test_check_links.py",
+    "evals/link-check-policy.json",
+    "evals/fixtures/benchmark/workflow-billing/workflow-pricing.md",
+    "evals/fixtures/benchmark/workflow-billing/workflow-retention.md",
+    "research/incident-claim-ledger.json",
+    "research/curated-serverless-horror-stories.md",
+    "research/web-refresh-2026-07-11.md",
+    "skills/cloudflare-doctor/references/official-source-map.md",
+    "skills/cloudflare-doctor/references/performance-and-reliability.md",
+    "skills/cloudflare-doctor/references/pricing-source-bundles.md",
+    "skills/cloudflare-doctor/references/recommendation-provenance.md",
+    "skills/cloudflare-doctor/references/war-story-scenario-checklist.md"
+  ],
+  "tiers": [
+    {
+      "name": "Python link tests and policy validation",
+      "entry": ".github/workflows/ci.yml:33 runs npm test for pull requests and pushes to main. package.json:37 selects unittest discovery and scripts/check_links.py --validate-policy.",
+      "receipt": "CI run 42411092187 and validation job 128519191922 passed on the exact SHA on November 7. It was also the latest CI push in the saved main history. Later Dependabot jobs ran independently. Locally the link module passed 10/10 and the policy command accepted 14 sources."
+    },
+    {
+      "name": "Published JSON citation list",
+      "entry": "scripts/check_links.py:353 exposes --json. The audit called main with --root and --json, using the real discovery, classification, aggregation and file writer and a fixed successful local HTTP transport.",
+      "receipt": "The pinned report contained 503 unique URL rows. The selected URL had one request, one row and all six citing files. The npm test command selects policy validation rather than a live report run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CFDOCTOR-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ],
+      "title": "A JSON report can lose five of six citing files while all link tests pass",
+      "contract": "Check each distinct URL once and include each distinct repository path that cites it in the emitted row’s files list. A repeated citation in the same file contributes one path.",
+      "provenance": "scripts/check_links.py:152 defines the URL-to-files mapping and scripts/check_links.py:407 uses those paths to show readers where a link is cited. The same Workflow pricing URL appears at evals/link-check-policy.json:16, research/web-refresh-2026-07-11.md:27, skills/cloudflare-doctor/references/official-source-map.md:97, skills/cloudflare-doctor/references/performance-and-reliability.md:124, skills/cloudflare-doctor/references/pricing-source-bundles.md:45 and skills/cloudflare-doctor/references/recommendation-provenance.md:141. The pricing-source table cites it twice on the same line.",
+      "evidence": "tests/test_check_links.py:101 and tests/test_check_links.py:102 assert membership in the extractor’s result. The published row gets its files at scripts/check_links.py:392 and is serialized at scripts/check_links.py:429. A scratch edit to line 392 kept just the first source. The ten native tests passed and the report still had 503 URL rows. The selected row held only official-source-map.md, and the independent six-path check failed. Clean and repeated-citation inputs both produced the full six-path set.",
+      "decision": "Add a two-file fixture to the existing link tests. Cite the same URL twice in one file and once in the other, use a deterministic response, read the JSON written by main, and assert one row containing each path once. Compare membership without prescribing file order.",
+      "history": "unmatched in reviewed history. The November 23 catalogue’s merged PR #26 addressed policy expiry and CI selection, and merged PR #30 checked billing anchor drift. The November 26 finding cfdoctor-04 concerned command provenance in audit-judge execution receipts. The November 29 snapshot-hash finding had a separate publisher. None of these reviewed the citation files attached to a link-report row."
+    },
+    {
+      "id": "CFDOCTOR-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The ledger test catches dropped or shortened source paths during extraction",
+      "contract": "A URL cited in the incident ledger retains the ledger’s full repository-relative path even when other files also cite it.",
+      "provenance": "The archive URL read from research/incident-claim-ledger.json:14 also appears in research/curated-serverless-horror-stories.md:12 and skills/cloudflare-doctor/references/war-story-scenario-checklist.md:26. tests/test_check_links.py:102 independently names the required ledger path.",
+      "evidence": "Keeping just the first source during extraction at scripts/check_links.py:173 made test_ledger_only_url_is_extracted fail at line 102. The native assertion reported only war-story-scenario-checklist.md as the citing location. A basename-only control also failed that assertion. In both runs the other nine tests passed.",
+      "decision": "Keep the exact ledger-path assertion alongside the report-level regression. It identifies an extraction error independently of file writing.",
+      "history": "no finding. November 23 PRs #26 and #30 changed other assertions in the same module. The November 26 retained-tests section covered detection evidence, the snapshot failure manifest and detector controls."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From sources/cfdoctor: python3 -B scripts/check_links.py --validate-policy",
+      "result": "Exit 0, reporting 14 current critical sources.",
+      "evidence": "",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/cfdoctor: python3 -B citation_report.py baseline",
+      "result": "Exit 0. python3 -B -m unittest discover -s tests -p test_check_links.py -v passed 10/10. The report entry returned 0 and recorded one request, one selected row and six distinct citing files.",
+      "evidence": "baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From evidence/public/cfdoctor: python3 -B citation_report.py report-fault",
+      "result": "Audit exit 1. The native module passed 10/10 and main returned 0. The written row lost five paths while the report total stayed 503.",
+      "evidence": "report-fault.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/cfdoctor: python3 -B citation_report.py fault",
+      "result": "Exit 1. Dropping later files during extraction instead made the existing ledger-path assertion fail. Nine native tests passed. The audit report check independently observed one of six paths.",
+      "evidence": "fault.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From evidence/public/cfdoctor: python3 -B citation_report.py allowed",
+      "result": "Exit 0. Appending another mention of the same URL to an existing citing file preserved its one row, six distinct paths and one request. All ten native tests passed.",
+      "evidence": "allowed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/cfdoctor: python3 -B citation_report.py keeper-control",
+      "result": "Exit 1. Replacing repository-relative path values with basenames failed the ledger assertion at tests/test_check_links.py:102. The other nine tests passed.",
+      "evidence": "keeper-control.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "extract_urls owns the URL-to-distinct-paths index at scripts/check_links.py:172. main owns the transfer of those paths into report rows at scripts/check_links.py:392. The existing mapping already supplies the complete value. A complete path set can still be shortened in a valid JSON array, so a reader-side assertion on the artifact earns its place. The transport result and the content-policy checks answer separate questions.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Test all citing paths in link-check JSON output",
+      "rationale": "Extend tests/test_check_links.py with the small two-file reporting case. It should fail when report assembly keeps only the first citation, pass a repeated mention in one file and run offline in the existing unittest job. The pinned implementation already emits the expected output.",
+      "overlap": "All nine frozen open PR path lists were verified and complete. PR #25 (7b8902a) touches the test file for its Cloudflare memory documentation survey. Its sole change there moves a policy-expiry test date. PR #37 (21e4bc8) updates official-source-map.md and the link policy for its D1 query result-size check, with neither the link-report writer nor its test module in the verified file list. No open PR changes scripts/check_links.py or asserts citation provenance in a written report."
+    }
+  ],
+  "limitations": [
+    "The local runner used Python 3.12.14. Hosted CI selected Python 3.11. The complete npm test and benchmark jobs were not rerun locally.",
+    "The offline transport always returned HTTP 200. These results cover report construction and source attribution, without evidence about current remote page health, redirects or billing facts."
+  ],
+  "tool_feedback": "Compare the same loss at extraction and at artifact publication. Here an assertion with a single expected path caught the extraction fault because its real fixture had three citing files, while the same loss one assignment later survived every test in the module.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 31,
+    "task": "r31_cfdoctor",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "6778ff91058fa39b57f9c76c210544645fdb82ab",
+      "lines": 46,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/.github/workflows/ci.yml"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "92b6441ff519a096071a323e6d58772b3a52bc29",
+      "lines": 61,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/package.json"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "40ead408eeb9bf9d8e3d47bc78b4de88a25c9df7",
+      "lines": 253,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/README.md"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "blob_sha": "50b755b176c8f3ce5aa9869baa600dd593e4d702",
+      "lines": 446,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py"
+    },
+    {
+      "path": "tests/test_check_links.py",
+      "blob_sha": "1e995e1921a6be727b4010e19910bfe417b31db9",
+      "lines": 136,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/tests/test_check_links.py"
+    },
+    {
+      "path": "evals/link-check-policy.json",
+      "blob_sha": "4faf82e2abd249bdc9771b27263ff3c3cddd78dd",
+      "lines": 21,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/evals/link-check-policy.json"
+    },
+    {
+      "path": "evals/fixtures/benchmark/workflow-billing/workflow-pricing.md",
+      "blob_sha": "22c7d1014ec80dc6b3ed9f52a8e4378033b94638",
+      "lines": 96,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/evals/fixtures/benchmark/workflow-billing/workflow-pricing.md"
+    },
+    {
+      "path": "evals/fixtures/benchmark/workflow-billing/workflow-retention.md",
+      "blob_sha": "7fcf3fe468d307838c5cfc7722f5130c7f87bce3",
+      "lines": 53,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/evals/fixtures/benchmark/workflow-billing/workflow-retention.md"
+    },
+    {
+      "path": "research/incident-claim-ledger.json",
+      "blob_sha": "828d9149f24c13fe4f6832aa0988f67f9b91b9b5",
+      "lines": 162,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/research/incident-claim-ledger.json"
+    },
+    {
+      "path": "research/curated-serverless-horror-stories.md",
+      "blob_sha": "951660eb626c2d437ffb05764329a3752bc47bac",
+      "lines": 115,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/research/curated-serverless-horror-stories.md"
+    },
+    {
+      "path": "research/web-refresh-2026-07-11.md",
+      "blob_sha": "b16ddd0f87b269622d1929e364cea556a9bc318b",
+      "lines": 124,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/research/web-refresh-2026-07-11.md"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/official-source-map.md",
+      "blob_sha": "db3d0a85673545b3afc4d526557310dbe7f3ee36",
+      "lines": 205,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/official-source-map.md"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/performance-and-reliability.md",
+      "blob_sha": "62f98e5c6d65dfd966b2a174c289e69c81d8b326",
+      "lines": 159,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/performance-and-reliability.md"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/pricing-source-bundles.md",
+      "blob_sha": "3b020aa5b77a87e5323cd564cd2ea67ac616cfb3",
+      "lines": 69,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/pricing-source-bundles.md"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/recommendation-provenance.md",
+      "blob_sha": "1982f5f5c242c6bd4edb0a0ad0c532882f64f20e",
+      "lines": 243,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/recommendation-provenance.md"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/war-story-scenario-checklist.md",
+      "blob_sha": "200807e7ade0a7034975f2371d9f372772ecbcfa",
+      "lines": 429,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/war-story-scenario-checklist.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "skills/cloudflare-doctor/references/war-story-scenario-checklist.md",
+      "line": 26,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/war-story-scenario-checklist.md#L26"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/performance-and-reliability.md",
+      "line": 124,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/performance-and-reliability.md#L124"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/recommendation-provenance.md",
+      "line": 141,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/recommendation-provenance.md#L141"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/pricing-source-bundles.md",
+      "line": 45,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/pricing-source-bundles.md#L45"
+    },
+    {
+      "path": "skills/cloudflare-doctor/references/official-source-map.md",
+      "line": 97,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/skills/cloudflare-doctor/references/official-source-map.md#L97"
+    },
+    {
+      "path": "research/curated-serverless-horror-stories.md",
+      "line": 12,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/research/curated-serverless-horror-stories.md#L12"
+    },
+    {
+      "path": "research/incident-claim-ledger.json",
+      "line": 14,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/research/incident-claim-ledger.json#L14"
+    },
+    {
+      "path": "research/web-refresh-2026-07-11.md",
+      "line": 27,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/research/web-refresh-2026-07-11.md#L27"
+    },
+    {
+      "path": "evals/link-check-policy.json",
+      "line": 16,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/evals/link-check-policy.json#L16"
+    },
+    {
+      "path": "tests/test_check_links.py",
+      "line": 101,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/tests/test_check_links.py#L101"
+    },
+    {
+      "path": "tests/test_check_links.py",
+      "line": 102,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/tests/test_check_links.py#L102"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 33,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/.github/workflows/ci.yml#L33"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 353,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L353"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 152,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L152"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 407,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L407"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 392,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L392"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 429,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L429"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 173,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L173"
+    },
+    {
+      "path": "scripts/check_links.py",
+      "line": 172,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/scripts/check_links.py#L172"
+    },
+    {
+      "path": "package.json",
+      "line": 37,
+      "url": "https://github.com/adewale/cfdoctor/blob/81479eb06378ad685a6082abafbc0054cf9afec8/package.json#L37"
+    }
+  ],
+  "evidence_files": {
+    "allowed.txt": {
+      "bytes": 2298,
+      "sha256": "9f692f52816ac023f1ad3487e063aa5636ddb0827f6d343700c110306094458c"
+    },
+    "baseline.txt": {
+      "bytes": 2298,
+      "sha256": "e7f0c6ca2944f0395957645a219660c3a3c090fc0cd12186e11279bd9f143f29"
+    },
+    "citation_report.py": {
+      "bytes": 4190,
+      "sha256": "60a4ec37124936fbef997ec1389123f938d1e61f4566d2975b9c876e27c9c30b"
+    },
+    "fault.txt": {
+      "bytes": 2670,
+      "sha256": "4b893aac9e7df6f3fa866c8faa5ad49ce72b9e6d41dc9f59f9c32af638a6df27"
+    },
+    "keeper-control.txt": {
+      "bytes": 2417,
+      "sha256": "f6b9f5c6226ae165a1e80af45feea7b846abb1dd1d60bd8c248c5c50a60816c0"
+    },
+    "pr-25-link-test.json": {
+      "bytes": 682,
+      "sha256": "5e861853e9da870ea9ecdf783efb67331b73641cfdb78c7a8d7ea4c43b2891f4"
+    },
+    "report-fault.txt": {
+      "bytes": 2025,
+      "sha256": "ef6db83e0f3f5a6d1880532a0075952ffc408da2c304eeb5e05394f12018742f"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 34,
+      "title": "Bump the github-actions group across 1 directory with 3 updates",
+      "url": "https://github.com/adewale/cfdoctor/pull/34",
+      "head": "76d0e031ac5d61742615e7754548df47a21f342e",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "e0c6b762915472f42084a4bf606cadd26857ff5b4605e8a3056df3247f357f5c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 37,
+      "title": "Detect D1 queries that can exceed the 50 MB result size limit",
+      "url": "https://github.com/adewale/cfdoctor/pull/37",
+      "head": "21e4bc82193243ee0f1ecb32480128e3c03f501f",
+      "head_verified": true,
+      "changed_files": 25,
+      "recorded_paths": 25,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "evals/fixtures/detection/d1-result-size-export/README.md",
+        "evals/fixtures/detection/d1-result-size-export/expected.json",
+        "evals/fixtures/detection/d1-result-size-export/migrations/0001_init.sql",
+        "evals/fixtures/detection/d1-result-size-export/src/index.js",
+        "evals/fixtures/detection/d1-result-size-export/wrangler.jsonc",
+        "evals/fixtures/detection/d1-result-size-paged-safe/README.md",
+        "evals/fixtures/detection/d1-result-size-paged-safe/expected.json",
+        "evals/fixtures/detection/d1-result-size-paged-safe/migrations/0001_init.sql",
+        "evals/fixtures/detection/d1-result-size-paged-safe/src/index.js",
+        "evals/fixtures/detection/d1-result-size-paged-safe/wrangler.jsonc",
+        "evals/link-check-policy.json",
+        "evals/results/detection/latest.md",
+        "evals/results/latest.md",
+        "research/incident-claim-ledger.json",
+        "skills/cloudflare-doctor/references/audit-playbook.md",
+        "skills/cloudflare-doctor/references/check-coverage-matrix.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/official-source-map.md",
+        "skills/cloudflare-doctor/references/performance-and-reliability.md",
+        "skills/cloudflare-doctor/references/product-fit-rubric.md",
+        "skills/cloudflare-doctor/scripts/cfdoctor_static_scan.py",
+        "tests/test_detector_near_misses.py",
+        "tests/test_static_scan.py"
+      ],
+      "paths_sha256": "b2f21338ff891afc70709c46ba58d87ae35527593a431865c6e1b12093cf3f4a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 31,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/cfdoctor/pull/31",
+      "head": "c283954f08e567ec38c9a45c83fc644d252b6b31",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 28,
+      "title": "Clarify general Cloudflare cost-audit principles",
+      "url": "https://github.com/adewale/cfdoctor/pull/28",
+      "head": "d70fd16a33bfb7b3ccdef251ce446afd958d3cd4",
+      "head_verified": true,
+      "changed_files": 9,
+      "recorded_paths": 9,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "docs/recipes.md",
+        "evals/ablations/no-cost-tradeoff.patch",
+        "evals/ablations/no-public-route-cost-gate.patch",
+        "evals/ablations/no-source-basis.patch",
+        "skills/cloudflare-doctor/SKILL.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/product-fit-rubric.md"
+      ],
+      "paths_sha256": "2b17cea7f49a21f16eb4f2da70bf7a58c73b681c0fea3b474ac12bd2e3958564",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 20,
+      "title": "Add D1 rows-read cost coverage from the whatmedicaidpays incident",
+      "url": "https://github.com/adewale/cfdoctor/pull/20",
+      "head": "e66f8aa5701166f69050cae8c87db545ed481478",
+      "head_verified": true,
+      "changed_files": 30,
+      "recorded_paths": 30,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "evals/fixtures/detection/d1-indexed-layout-cached/README.md",
+        "evals/fixtures/detection/d1-indexed-layout-cached/expected.json",
+        "evals/fixtures/detection/d1-indexed-layout-cached/migrations/0001_init.sql",
+        "evals/fixtures/detection/d1-indexed-layout-cached/migrations/0002_indexes.sql",
+        "evals/fixtures/detection/d1-indexed-layout-cached/src/routes/+layout.server.ts",
+        "evals/fixtures/detection/d1-indexed-layout-cached/src/routes/procedures/[code]/+page.server.ts",
+        "evals/fixtures/detection/d1-indexed-layout-cached/wrangler.jsonc",
+        "evals/fixtures/detection/d1-nplus1-dashboard/expected.json",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/README.md",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/expected.json",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/migrations/0001_init.sql",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/src/routes/+layout.server.ts",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/src/routes/procedures/[code]/+page.server.ts",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/src/routes/states/[abbr]/+page.server.ts",
+        "evals/fixtures/detection/d1-unindexed-hot-queries/wrangler.jsonc",
+        "evals/results/detection/latest.md",
+        "evals/results/latest.md",
+        "evals/results/sonnet-d1-fixture-2026-08-10.md",
+        "research/incident-claim-ledger.json",
+        "scripts/check_claim_ledger.py",
+        "skills/cloudflare-doctor/references/check-coverage-matrix.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/performance-and-reliability.md",
+        "skills/cloudflare-doctor/references/war-story-scenario-checklist.md",
+        "skills/cloudflare-doctor/scripts/cfdoctor_static_scan.py",
+        "tests/test_detector_near_misses.py",
+        "tests/test_static_scan.py"
+      ],
+      "paths_sha256": "cbd4b16ff337eb0acc6bc7cc548a37357548084494b5259a41fa7ee0d8b121de",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 22,
+      "title": "Capture kentcdodds.com PR #890 D1 isolate-cache lessons",
+      "url": "https://github.com/adewale/cfdoctor/pull/22",
+      "head": "f4fbb418865d51c66dc28de908ca21de6c18e3df",
+      "head_verified": true,
+      "changed_files": 30,
+      "recorded_paths": 30,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/README.md",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/expected.json",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/migrations/0001_post_reads.sql",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/src/index.ts",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/src/rankings.ts",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/src/read-counts.ts",
+        "evals/fixtures/detection/d1-isolate-cache-rescan/wrangler.jsonc",
+        "evals/fixtures/detection/d1-shared-cache-safe/README.md",
+        "evals/fixtures/detection/d1-shared-cache-safe/expected.json",
+        "evals/fixtures/detection/d1-shared-cache-safe/migrations/0001_post_reads.sql",
+        "evals/fixtures/detection/d1-shared-cache-safe/src/accumulator.ts",
+        "evals/fixtures/detection/d1-shared-cache-safe/src/index.ts",
+        "evals/fixtures/detection/d1-shared-cache-safe/src/layered-totals.ts",
+        "evals/fixtures/detection/d1-shared-cache-safe/src/shared-cache.ts",
+        "evals/fixtures/detection/d1-shared-cache-safe/wrangler.jsonc",
+        "evals/results/detection/latest.md",
+        "research/incident-claim-ledger.json",
+        "research/kentcdodds-pr-890-review.md",
+        "scripts/check_claim_ledger.py",
+        "skills/cloudflare-doctor/references/check-coverage-matrix.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/performance-and-reliability.md",
+        "skills/cloudflare-doctor/references/war-story-scenario-checklist.md",
+        "skills/cloudflare-doctor/scripts/cfdoctor_static_scan.py",
+        "tests/test_claim_ledger.py",
+        "tests/test_detector_near_misses.py",
+        "tests/test_static_scan.py"
+      ],
+      "paths_sha256": "3cf35105217f449b5b20a7a64f4bf514012fe61082e8f15eb79561ae7321440a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 25,
+      "title": "Add Cloudflare memory-load documentation survey",
+      "url": "https://github.com/adewale/cfdoctor/pull/25",
+      "head": "7b8902a7b80aeb247779fb44258d8fc2db507bab",
+      "head_verified": true,
+      "changed_files": 61,
+      "recorded_paths": 61,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "docs/lessons-learned.md",
+        "docs/recipes.md",
+        "evals/fixtures/detection/do-module-scope-schema-weight/README.md",
+        "evals/fixtures/detection/do-module-scope-schema-weight/expected.json",
+        "evals/fixtures/detection/do-module-scope-schema-weight/index.js",
+        "evals/fixtures/detection/do-module-scope-schema-weight/packages/tools/package.json",
+        "evals/fixtures/detection/do-module-scope-schema-weight/packages/tools/src/datadog.js",
+        "evals/fixtures/detection/do-module-scope-schema-weight/packages/tools/src/github.js",
+        "evals/fixtures/detection/do-module-scope-schema-weight/packages/tools/src/index.js",
+        "evals/fixtures/detection/do-module-scope-schema-weight/packages/tools/src/sentry.js",
+        "evals/fixtures/detection/do-module-scope-schema-weight/wrangler.jsonc",
+        "evals/fixtures/detection/do-schema-lazy-safe/README.md",
+        "evals/fixtures/detection/do-schema-lazy-safe/expected.json",
+        "evals/fixtures/detection/do-schema-lazy-safe/index.js",
+        "evals/fixtures/detection/do-schema-lazy-safe/packages/tools/package.json",
+        "evals/fixtures/detection/do-schema-lazy-safe/packages/tools/src/datadog.js",
+        "evals/fixtures/detection/do-schema-lazy-safe/packages/tools/src/github.js",
+        "evals/fixtures/detection/do-schema-lazy-safe/packages/tools/src/index.js",
+        "evals/fixtures/detection/do-schema-lazy-safe/wrangler.jsonc",
+        "evals/fixtures/detection/worker-body-buffering/README.md",
+        "evals/fixtures/detection/worker-body-buffering/expected.json",
+        "evals/fixtures/detection/worker-body-buffering/src/index.js",
+        "evals/fixtures/detection/worker-body-buffering/src/proxy.js",
+        "evals/fixtures/detection/worker-body-buffering/src/upload.js",
+        "evals/fixtures/detection/worker-body-buffering/wrangler.jsonc",
+        "evals/fixtures/detection/worker-streaming-safe/README.md",
+        "evals/fixtures/detection/worker-streaming-safe/expected.json",
+        "evals/fixtures/detection/worker-streaming-safe/src/index.js",
+        "evals/fixtures/detection/worker-streaming-safe/src/proxy.js",
+        "evals/fixtures/detection/worker-streaming-safe/src/upload.js",
+        "evals/fixtures/detection/worker-streaming-safe/src/webhook.js",
+        "evals/fixtures/detection/worker-streaming-safe/wrangler.jsonc",
+        "evals/link-check-policy.json",
+        "evals/oracles/fixture_oracle.py",
+        "evals/results/detection/detection-eval-20260904-141517.md",
+        "evals/results/detection/latest.md",
+        "evals/results/latest.md",
+        "evals/results/trigger-eval-20260904-141514.md",
+        "evals/shared-benchmark.json",
+        "evals/trigger-cases.json",
+        "research/incident-claim-ledger.json",
+        "scripts/check_claim_ledger.py",
+        "skills/cloudflare-doctor/SKILL.md",
+        "skills/cloudflare-doctor/references/audit-playbook.md",
+        "skills/cloudflare-doctor/references/check-coverage-matrix.md",
+        "skills/cloudflare-doctor/references/cloudflare-best-practices-docs.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/official-source-map.md",
+        "skills/cloudflare-doctor/references/performance-and-reliability.md",
+        "skills/cloudflare-doctor/references/product-fit-rubric.md",
+        "skills/cloudflare-doctor/references/recommendation-provenance.md",
+        "skills/cloudflare-doctor/references/sharing-cloudflare-state.md",
+        "skills/cloudflare-doctor/references/targeted-account-reads.md",
+        "skills/cloudflare-doctor/references/war-story-scenario-checklist.md",
+        "skills/cloudflare-doctor/scripts/cfdoctor_static_scan.py",
+        "tests/test_check_links.py",
+        "tests/test_claim_ledger.py",
+        "tests/test_static_scan.py"
+      ],
+      "paths_sha256": "21fb2dc9f392aa5c729d4296a153ecaee66be2f763915a9e4bd7e7ba7c3570cb",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 19,
+      "title": "Add Containers runtime coverage and idle-window cost check",
+      "url": "https://github.com/adewale/cfdoctor/pull/19",
+      "head": "b86b49329a3614181d50cce13a5cd511a32908a1",
+      "head_verified": true,
+      "changed_files": 16,
+      "recorded_paths": 16,
+      "paths": [
+        "CHANGELOG.md",
+        "evals/fixtures/detection/container-idle-window/README.md",
+        "evals/fixtures/detection/container-idle-window/expected.json",
+        "evals/fixtures/detection/container-idle-window/src/index.ts",
+        "evals/fixtures/detection/container-idle-window/wrangler.jsonc",
+        "evals/results/detection/detection-eval-20260726-202615.md",
+        "evals/results/detection/latest.md",
+        "evals/results/latest.md",
+        "evals/results/trigger-eval-20260726-202612.md",
+        "research/compute-landscape-refresh-2026-07-26.md",
+        "research/incident-claim-ledger.json",
+        "skills/cloudflare-doctor/references/check-coverage-matrix.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/product-fit-rubric.md",
+        "skills/cloudflare-doctor/scripts/cfdoctor_static_scan.py",
+        "tests/test_claim_ledger.py"
+      ],
+      "paths_sha256": "565987a0e4e9d6b5e909472754cc6a064433250356ad08cabb89918976fb84fb",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 16,
+      "title": "Add 7 docs-grounded scanner checks + guidance from Orange Cloud Report review",
+      "url": "https://github.com/adewale/cfdoctor/pull/16",
+      "head": "08ce3d75e17990b20a35064785d768812e175389",
+      "head_verified": true,
+      "changed_files": 35,
+      "recorded_paths": 35,
+      "paths": [
+        "CHANGELOG.md",
+        "evals/fixtures/detection/static-assets-run-worker-first/README.md",
+        "evals/fixtures/detection/static-assets-run-worker-first/expected.json",
+        "evals/fixtures/detection/static-assets-run-worker-first/src/index.js",
+        "evals/fixtures/detection/static-assets-run-worker-first/wrangler.jsonc",
+        "evals/fixtures/detection/terraform-tls-off-dnssec-ok/README.md",
+        "evals/fixtures/detection/terraform-tls-off-dnssec-ok/expected.json",
+        "evals/fixtures/detection/terraform-tls-off-dnssec-ok/main.tf",
+        "evals/fixtures/detection/terraform-tls-pagerules-dnssec/README.md",
+        "evals/fixtures/detection/terraform-tls-pagerules-dnssec/expected.json",
+        "evals/fixtures/detection/terraform-tls-pagerules-dnssec/main.tf",
+        "evals/fixtures/detection/tunnel-access-protected/README.md",
+        "evals/fixtures/detection/tunnel-access-protected/access.tf",
+        "evals/fixtures/detection/tunnel-access-protected/config.yml",
+        "evals/fixtures/detection/tunnel-access-protected/expected.json",
+        "evals/fixtures/detection/tunnel-ingress-no-access/6ff42ae2-765d-4adf-8112-31c55c1551ef.json",
+        "evals/fixtures/detection/tunnel-ingress-no-access/README.md",
+        "evals/fixtures/detection/tunnel-ingress-no-access/config.yml",
+        "evals/fixtures/detection/tunnel-ingress-no-access/expected.json",
+        "evals/fixtures/detection/turnstile-no-siteverify/README.md",
+        "evals/fixtures/detection/turnstile-no-siteverify/expected.json",
+        "evals/fixtures/detection/turnstile-no-siteverify/src/index.js",
+        "evals/fixtures/detection/turnstile-verified/README.md",
+        "evals/fixtures/detection/turnstile-verified/expected.json",
+        "evals/fixtures/detection/turnstile-verified/src/index.js",
+        "evals/results/detection/detection-eval-20260725-105906.md",
+        "evals/results/detection/latest.md",
+        "evals/results/latest.md",
+        "evals/results/trigger-eval-20260725-105903.md",
+        "research/incident-claim-ledger.json",
+        "skills/cloudflare-doctor/references/check-coverage-matrix.md",
+        "skills/cloudflare-doctor/references/config-and-security-checks.md",
+        "skills/cloudflare-doctor/references/cost-footguns.md",
+        "skills/cloudflare-doctor/references/product-fit-rubric.md",
+        "skills/cloudflare-doctor/scripts/cfdoctor_static_scan.py"
+      ],
+      "paths_sha256": "307d1287cc0b05902ec4d47ee3f6d07b4bc8b846e8c2ff60af9f66a9ba4802da",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/cfdoctor",
+    "revision": "81479eb06378ad685a6082abafbc0054cf9afec8",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:01.902164+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-26T07:06:32Z",
+        "completed_at": "2026-11-26T07:07:25Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772873718/job/139749446330",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-26T07:06:30Z",
+        "completed_at": "2026-11-26T07:06:57Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772870758/job/139749437110",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-19T07:06:27Z",
+        "completed_at": "2026-11-19T07:07:03Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477055922/job/135400039808",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-19T07:06:25Z",
+        "completed_at": "2026-11-19T07:06:51Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477051840/job/135400027549",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-12T07:06:34Z",
+        "completed_at": "2026-11-12T07:07:08Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/43172827205/job/131029924521",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-12T07:06:33Z",
+        "completed_at": "2026-11-12T07:07:03Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/43172824859/job/131029918199",
+        "app": "github-actions"
+      },
+      {
+        "name": "Validate skill, evals, and scanner",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-07T20:26:52Z",
+        "completed_at": "2026-11-07T20:27:26Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092187/job/128519191922",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-07T20:26:52Z",
+        "completed_at": "2026-11-07T20:27:00Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092216/job/128519191882",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "started_at": "2026-11-07T20:26:52Z",
+        "completed_at": "2026-11-07T20:27:00Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092181/job/128519191797",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45772873718,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732015111",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:06:29Z",
+        "updated_at": "2026-11-26T07:07:26Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772873718"
+      },
+      {
+        "id": 45772870758,
+        "name": "github_actions in /. - Update #1732015011",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:06:27Z",
+        "updated_at": "2026-11-26T07:06:58Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772870758"
+      },
+      {
+        "id": 44477055922,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1715985488",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T07:06:23Z",
+        "updated_at": "2026-11-19T07:07:04Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477055922"
+      },
+      {
+        "id": 44477051840,
+        "name": "github_actions in /. - Update #1715985406",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T07:06:21Z",
+        "updated_at": "2026-11-19T07:06:51Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477051840"
+      },
+      {
+        "id": 43172827205,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1697785265",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T07:06:31Z",
+        "updated_at": "2026-11-12T07:07:09Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/43172827205"
+      },
+      {
+        "id": 43172824859,
+        "name": "github_actions in /. - Update #1697785181",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T07:06:29Z",
+        "updated_at": "2026-11-12T07:07:04Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/43172824859"
+      },
+      {
+        "id": 42411092181,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-07T20:26:50Z",
+        "updated_at": "2026-11-07T20:27:01Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092181"
+      },
+      {
+        "id": 42411092187,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-07T20:26:50Z",
+        "updated_at": "2026-11-07T20:27:26Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092187"
+      },
+      {
+        "id": 42411092216,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-07T20:26:50Z",
+        "updated_at": "2026-11-07T20:27:00Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092216"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45772873718,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732015111",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:06:29Z",
+        "updated_at": "2026-11-26T07:07:26Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772873718"
+      },
+      {
+        "id": 45772870758,
+        "name": "github_actions in /. - Update #1732015011",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T07:06:27Z",
+        "updated_at": "2026-11-26T07:06:58Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772870758"
+      },
+      {
+        "id": 44477055922,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1715985488",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T07:06:23Z",
+        "updated_at": "2026-11-19T07:07:04Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477055922"
+      },
+      {
+        "id": 44477051840,
+        "name": "github_actions in /. - Update #1715985406",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T07:06:21Z",
+        "updated_at": "2026-11-19T07:06:51Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477051840"
+      },
+      {
+        "id": 43172827205,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1697785265",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T07:06:31Z",
+        "updated_at": "2026-11-12T07:07:09Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/43172827205"
+      },
+      {
+        "id": 43172824859,
+        "name": "github_actions in /. - Update #1697785181",
+        "event": "dynamic",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T07:06:29Z",
+        "updated_at": "2026-11-12T07:07:04Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/43172824859"
+      },
+      {
+        "id": 42411092181,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-07T20:26:50Z",
+        "updated_at": "2026-11-07T20:27:01Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092181"
+      },
+      {
+        "id": 42411092187,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-07T20:26:50Z",
+        "updated_at": "2026-11-07T20:27:26Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092187"
+      },
+      {
+        "id": 42411092216,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-07T20:26:50Z",
+        "updated_at": "2026-11-07T20:27:00Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42411092216"
+      },
+      {
+        "id": 42037307718,
+        "name": "github_actions in /. - Update #1683219072",
+        "event": "dynamic",
+        "head_sha": "7eefbc7411b634d9a665f9f9240a761f0b2f4314",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:46Z",
+        "updated_at": "2026-11-05T13:40:10Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42037307718"
+      },
+      {
+        "id": 42037300904,
+        "name": "github_actions in /. - Update #1683218975",
+        "event": "dynamic",
+        "head_sha": "7eefbc7411b634d9a665f9f9240a761f0b2f4314",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:44Z",
+        "updated_at": "2026-11-05T13:39:58Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42037300904"
+      },
+      {
+        "id": 42037285680,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "7eefbc7411b634d9a665f9f9240a761f0b2f4314",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:38Z",
+        "updated_at": "2026-11-05T13:38:53Z",
+        "html_url": "https://github.com/adewale/cfdoctor/actions/runs/42037285680"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45772873718,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1732015111",
+        "sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T07:06:32Z",
+            "completed_at": "2026-11-26T07:07:25Z",
+            "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772873718/job/139749446330"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45772870758,
+        "workflow": "github_actions in /. - Update #1732015011",
+        "sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T07:06:30Z",
+            "completed_at": "2026-11-26T07:06:57Z",
+            "html_url": "https://github.com/adewale/cfdoctor/actions/runs/45772870758/job/139749437110"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44477055922,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1715985488",
+        "sha": "81479eb06378ad685a6082abafbc0054cf9afec8",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T07:06:27Z",
+            "completed_at": "2026-11-19T07:07:03Z",
+            "html_url": "https://github.com/adewale/cfdoctor/actions/runs/44477055922/job/135400039808"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 20,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 26,
+        "title": "Run npm test in CI, fail overdue evidence reviews, and add near-miss and detection-eval tests",
+        "url": "https://github.com/adewale/cfdoctor/pull/26",
+        "shared_paths": [
+          "tests/test_check_links.py"
+        ]
+      },
+      {
+        "number": 30,
+        "title": "Clarify Workflow billing and add regression evals",
+        "url": "https://github.com/adewale/cfdoctor/pull/30",
+        "shared_paths": [
+          "tests/test_check_links.py"
+        ]
+      }
+    ]
+  }
+}

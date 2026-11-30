@@ -1,0 +1,26 @@
+=== RUN   TestAuditUnknownYearTimeline
+=== RUN   TestAuditUnknownYearTimeline//photos_2024
+2026/11/29 07:53:53 FACET_STATE: state=all_photos results=2 enabled=5 disabled=0
+2026/11/29 07:53:53 FACET_STATE: state=year=2024 results=1 enabled=6 disabled=0
+    olsen_timeline_audit_test.go:73: start=/photos cards=[1 2] click=2024 count=1 href="/photos?year=2024" target=/photos?year=2024 cards=[1]
+=== RUN   TestAuditUnknownYearTimeline//photos?year=2024_2024
+2026/11/29 07:53:53 FACET_STATE: state=year=2024 results=1 enabled=6 disabled=0
+2026/11/29 07:53:53 FACET_STATE: state=all_photos results=2 enabled=5 disabled=0
+    olsen_timeline_audit_test.go:73: start=/photos?year=2024 cards=[1] click=2024 count=1 href="/photos" target=/photos cards=[1 2]
+=== RUN   TestAuditUnknownYearTimeline//photos_Unknown
+2026/11/29 07:53:53 FACET_STATE: state=all_photos results=2 enabled=5 disabled=0
+2026/11/29 07:53:53 FACET_STATE: state=all_photos results=2 enabled=5 disabled=0
+    olsen_timeline_audit_test.go:73: start=/photos cards=[1 2] click=Unknown count=1 href="" target=/photos cards=[1 2]
+    olsen_timeline_audit_test.go:75: expected photo IDs [2] after click, got [1 2]
+=== RUN   TestAuditUnknownYearTimeline/direct_unknown_year
+2026/11/29 07:53:53 Facet computation error: failed to compute month facet: sql: Scan error on column index 0, name "month": converting NULL to string is unsupported
+    olsen_timeline_audit_test.go:83: GET /photos?year=unknown HTTP 200 cards=[2] facet_rail=false
+    olsen_timeline_audit_test.go:88: the undated photo has a supported camera, but the entire facet rail disappeared
+--- FAIL: TestAuditUnknownYearTimeline (0.02s)
+    --- PASS: TestAuditUnknownYearTimeline//photos_2024 (0.00s)
+    --- PASS: TestAuditUnknownYearTimeline//photos?year=2024_2024 (0.00s)
+    --- FAIL: TestAuditUnknownYearTimeline//photos_Unknown (0.00s)
+    --- FAIL: TestAuditUnknownYearTimeline/direct_unknown_year (0.00s)
+FAIL
+FAIL	github.com/adewale/olsen/internal/explorer	0.022s
+FAIL

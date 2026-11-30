@@ -1,0 +1,1535 @@
+{
+  "repository": "adewale/skill-eval-harness",
+  "revision": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The model-free manifest audit can fail CI by claiming an echoed prompt passed every required check. It omits mandatory qualitative judges when deciding which cases it can assess. On the same case, the public grader awarded the correct answer 2/2 and the echo 1/2. A scratch repair cleared the false finding for both gate and critical judges and preserved the genuine text-only finding. A separate materializer check found that moving the same guidance into a referenced Markdown file makes its individual section or list item unavailable as an experimental treatment.",
+  "scope": "The frozen tree contains 226 blobs and 56 tests/test_*.py modules. This review followed the top-level, single-turn null-answer finding from declared assertion severity through audit-manifest, the named CI gate and a separate judge/grade comparison. Local execution covered the 17 tests in test_eval_health.py and one grading regression. The statistical, runner and release suites were outside this sample. A coordinator follow-up also examined three focused native materializer tests, a local root-to-reference fixture and the implementation at all fourteen frozen open PR heads. No model trial or causal effect was estimated.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "CONTRIBUTING.md",
+    "pyproject.toml",
+    "docs/commands.md",
+    "docs/authoring-evals.md",
+    "docs/gating-ci-on-evals.md",
+    "skill_benchmark.py",
+    "gate_policy.py",
+    "tests/helpers.py",
+    "tests/test_eval_health.py",
+    "tests/test_grading.py",
+    "tests/test_confidence_floor.py",
+    "ablation_model.py",
+    "docs/skill-ablation-spec.md",
+    "tests/test_ablations.py"
+  ],
+  "tiers": [
+    {
+      "name": "Native eval-health and grading tests",
+      "entry": ".github/workflows/ci.yml:43 runs python -m unittest discover tests -v on pushes to main and pull requests, on Ubuntu with Python 3.10, 3.11 and 3.12. The local selection ran test_eval_health.py and test_p2_soft_judge_failure_leaves_combined_rate.",
+      "receipt": "All three Python jobs and the separate Windows text-contract job succeeded at the frozen SHA in main push run 42037843420 on November 5. The newer November 26 main run 45832090941 was Dependabot. Both local test commands exited 0 on Python 3.12.14 with PyYAML 6.0.3 and regex 2026.7.19."
+    },
+    {
+      "name": "Public evaluation and CI gate commands",
+      "entry": "audit-manifest --fail-on null-answer-passes, judge --judge-cmd and grade --judge-results, invoked as new processes through the pyproject.toml:37 entry module.",
+      "receipt": "Local replay on the frozen checkout used five manifests and an offline judge. All five expected outcomes were also replayed on an isolated candidate. No separate CI receipt exists in the reviewed data for these custom fixtures."
+    },
+    {
+      "name": "Ablation materialization",
+      "entry": "tests/test_ablations.py:137, tests/test_ablations.py:155 and tests/test_ablations.py:170 exercise root section/list removal and whole-reference removal. The fixture calls materialize_ablation after validate_manifest.",
+      "receipt": "The three existing tests passed locally. The follow-up captured six current materializer outcomes and reviewed the actual section/list operation owner in all 14 frozen open PR tips."
+    }
+  ],
+  "findings": [
+    {
+      "id": "skill-eval-harness-04",
+      "class": "product-defect",
+      "title": "The manifest audit declares an echo passed a required judge it never ran",
+      "contract": "Only cases whose gate and critical assertions can all run on answer text alone qualify for the model-free null-answer check. A soft judge may coexist with an eligible text gate.",
+      "provenance": "docs/commands.md:410 defines eligibility and the reported counts. docs/gating-ci-on-evals.md:141 defines the exit code for a named finding. tests/test_grading.py:1139 independently pins a failed soft judge and a failed gate judge to combined rates of 1.0 and 0.5 respectively.",
+      "evidence": "skill_benchmark.py:20453 drops every qualitative assertion before comparing the number of runnable text checks with the number of gates at skill_benchmark.py:20466. tests/test_eval_health.py:266 exercises a regex-only echo. In the mixed case, the regex recognized the parcel ID in both answers. The mandatory judge accepted the answer giving 42 items and rejected the echo of the question about 6 boxes of 7. The public grade reported complete scores of 2/2 and 1/2. The audit nevertheless counted the echo as examined, emitted the required null-answer-passes finding and exited 1 for both gate and critical judges. The reproducer changes only the judge's severity between its mandatory and soft controls.",
+      "decision": "Use all effective mandatory assertions to decide null-answer eligibility. Extend KnownAnswerTests with the gate, critical and soft variants and assert the known-answer count, finding kind and named CLI exit. Keep the independent reference-answer and all-text checks.",
+      "history": "related mechanism — Merged PR #100 introduced the known_answer_check function and enrollment for eval health. The verified base has no such function, and its head contains the new owner. The present result concerns the mandatory qualitative-check branch of that same health check, which the earlier catalogue did not report. November 26 skill-eval-harness-01 concerned JSON type equality, -02 concerned the detector fixtures accepting missing telemetry, and -03 concerned an example citation grader accepting copied instructions. Here a missing mandatory criterion causes the manifest audit to accuse a functioning grader. The November 29 trace-import and interrupted-replacement findings concerned artifact publication.",
+      "modes": [
+        "product-behavior",
+        "rejected-allowed-change"
+      ],
+      "evidence_grade": "witnessed",
+      "reviewer_history": "unmatched in reviewed history. November 26 skill-eval-harness-01 concerned JSON type equality, -02 concerned the detector fixtures accepting missing telemetry, and -03 concerned an example citation grader accepting copied instructions. Here a missing mandatory criterion causes the manifest audit to accuse a functioning grader. The November 29 trace-import and interrupted-replacement findings concerned artifact publication."
+    },
+    {
+      "id": "skill-eval-harness-05",
+      "class": "retain",
+      "title": "The command judge preserves child failure and the grader defers that verdict",
+      "contract": "A judge process that writes syntactically valid verdict JSON and exits unsuccessfully supplies an incomplete observation.",
+      "provenance": "skill_benchmark.py:12375 records the child status, skill_benchmark.py:12716 attaches completion and availability, and skill_benchmark.py:14774 reports deferred judge tasks and partial grading.",
+      "evidence": "The local child wrote the same valid verdict JSON as its successful control and then exited 7. The public judge command exited 0 after writing two diagnostic rows. Each preserved returncode 7, marked the observation incomplete and set availability to partial. Public grade exited 0 and marked both grades partial with one deferred judge per answer. When the child exited 0, the two complete qualitative decisions reached the graded rows.",
+      "decision": "Retain the distinction between per-judge process status, command completion and grade availability when repairing the manifest audit.",
+      "history": "no finding. The process-status control passed. The November 29 report examined a separate process-lifecycle boundary in run publication.",
+      "modes": [
+        "positive-control"
+      ],
+      "evidence_grade": "retained"
+    },
+    {
+      "id": "skill-eval-harness-06",
+      "class": "construction",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "construction"
+      ],
+      "title": "A section or list treatment cannot follow instructions into a referenced Markdown file",
+      "contract": "An author moved previously measurable instructions from the entry into a bundled reference. Keeping that experimental question requires editing the same selected content while retaining the router and all other skill content. This is an upstream capability request. The current spec documents entry-only instruction edits and full-reference operations.",
+      "provenance": "docs/skill-ablation-spec.md:148 defines section and list-item targets. docs/skill-ablation-spec.md:151 describes a separate whole-reference operation. The real consumer archived its nine earlier fine-grained conditions after moving the entry guidance and uses two independently materializable conditions.",
+      "evidence": "skill_benchmark.py:3004 reads main_file. skill_benchmark.py:3014 and skill_benchmark.py:3016 write section/list operations there. The same fixture heading and list rule materialized in the root entry, then both raised section not found after moving into a normal reference. skill_benchmark.py:2980 rejects a reference used as an undeclared skill root. The documented whole-reference treatment removed the named file and preserved the router and sibling. The native tests for these three supported forms passed. At all 14 frozen PR heads the two resolver operations are identical to frozen main.",
+      "decision": "Extend the validated content target with an optional file relative to the declared skill root. Keep the current root target as the default. Carry source file and selector into the effect record. A packet should prove that only the intended subsection changed, with existing root-membership, disjointness and containment checks retained.",
+      "history": "related mechanism. Merged PR #20 introduced materialized skill ablations. Its reviewed feature and the November 26 skill-eval-harness-01 through -03 findings do not establish support for reference subsections. This follow-up records the capability boundary observed during the November 30 consumer routing change. Prior fine-grained results stay attached to the original conditions."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From evidence/public/skill-eval-harness run PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/current-eval-audit-deps python3 -B replay.py. It copies frozen runtime modules and runs python -m unittest discover -s tests -p test_eval_health.py -v and python -m unittest discover -s tests -p test_grading.py -k test_p2_soft_judge_failure_leaves_combined_rate -v.",
+      "result": "17 eval-health tests and one focused grading test passed, each command exit 0. The text-only case requiring both ID and total rejected the echo and the named audit gate exited 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py, all-text-echo-passes and mixed-gate/mixed-critical fixtures. Each invokes python skill_benchmark.py audit-manifest MANIFEST --fail-on null-answer-passes --out audit.json.",
+      "result": "Removing the total check makes an ID-only case accept the echo. The audit correctly counted one case and exited 1. Requiring the calculation through a gate or critical judge should instead exclude the case from model-free echo testing. Both incorrectly counted one and exited 1, naming null-answer-passes.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "replay.py, soft-judge and mixed-gate fixtures. It runs python skill_benchmark.py judge MANIFEST --runs RUNS --judge-cmd LOCAL_JUDGE --out VERDICTS and python skill_benchmark.py grade MANIFEST --runs RUNS --judge-results VERDICTS --out GRADES.",
+      "result": "A soft judge correctly leaves the ID-only mandatory check eligible, so the named audit gate exits 1. On the mixed mandatory case the correct response and the prompt echo earned complete scores of 2/2 and 1/2. The judge and grade commands each exited 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, the same mixed-gate judge/grade sequence with --judge failed on its local child.",
+      "result": "The child wrote valid verdict JSON and exited 7. Both judge rows preserved 7 and partial observation. Both grade rows deferred one judge and marked the remaining one-check score partial. Both outer commands exited 0.",
+      "evidence": "replay.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From evidence/public/skill-eval-harness run PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/current-eval-audit-deps python3 -B replay.py --candidate. The candidate removes the objective-only filter in a temporary copy.",
+      "result": "Both selected test commands passed again. The gate and critical mixed cases each recorded zero null answers checked, no finding and exit 0. The genuine text-only and soft-judge findings retained exit 1. All five expected count, finding and exit combinations matched. The replay process exited 0.",
+      "evidence": "candidate.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "With the pinned source and tests on PYTHONPATH plus /tmp/current-eval-audit-deps, python3 -B -m unittest -v test_ablations.SkillAblationTests.test_section_removal_is_fence_aware test_ablations.SkillAblationTests.test_list_item_removal test_ablations.SkillAblationTests.test_reference_content_deletes_file_keeps_pointer",
+      "result": "Exit 0. All three native tests passed in 0.026s.",
+      "evidence": "",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/tmp/current-eval-audit-deps python3 -B evidence/public/skill-eval-harness/reference-section.py",
+      "result": "Exit 0 for six checked treatment outcomes. Two entry-file operations succeeded. Both could no longer select the relocated guidance, an undeclared reference-as-root failed membership, and full-reference removal kept the router and sibling.",
+      "evidence": "reference-section.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "known_answer_check owns enrollment. It can derive the complete mandatory set once using assertion_severity, then run a null check only if each member belongs to KNOWN_ANSWER_ASSERTIONS. The deterministic subset remains available for reference-answer checks. Retain independent runtime judge availability and CI policy checks because the manifest cannot establish how a later child process will exit. ValidatedAblation.validate owns root membership and disjointness. Resolve a section or list against a declared relative content file once, then record that file and selector in typed materialization provenance alongside parent and edited tree identities. Keep an independent file-by-file diff and native manifest-to-materialized-arm check.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Count mandatory qualitative checks when deciding whether to audit a prompt echo",
+      "rationale": "Pair the small change to known_answer_check with public audit regressions. Require zero checked and exit 0 for gate and critical judges, preserve the soft-judge and all-text positives, and keep the correct grader score for the actual echo.",
+      "overlap": "All 14 frozen open PR scopes were checked. #82 retains the same known_answer_check function and its mandatory-check selector. At the frozen tips of #85, #86, #87, #92, #93, #94, #95 and #96, the current selector was absent from the inspected top-level CLI, audit and health modules. #95 extracts other audit functions into eval_audits.py. Its PR description does not establish where this specific current function will live after integration. No open change identified this eligibility correction. Reconcile the owning path after the overlapping refactors."
+    },
+    {
+      "disposition": "create",
+      "title": "Allow validated section and list-item treatments inside a skill reference",
+      "rationale": "Add a bounded content-file selector within a declared skill root. Materialize equivalent entry and reference cases, preserve the canonical parent-tree identity and verify the exact intended deletion as well as unchanged router, siblings and other roots. A whole-reference treatment remains a separate supported condition.",
+      "overlap": "All 14 frozen PR resolver bodies were inspected. #92, #93, #94, #95 and #96 move the resolver into skill_ablations.py with its main-file-only section/list operations intact. #82, #85, #86 and #87 retain those operations in skill_benchmark.py. #85 also changes tests/test_ablations.py. None of the 14 resolves a partial reference edit. Reconcile the module location when integrating the feature."
+    }
+  ],
+  "limitations": [
+    "The public replay used a deterministic arithmetic judge and local answer files. It establishes qualifier selection and process handling for a single-turn case with top-level assertions. Provider behavior, multi-turn enrollment, release checks and the full local test suite were outside the sample."
+  ],
+  "tool_feedback": "For a model-free checker that claims every criterion passed, compare the number of mandatory criteria declared with the number the checker could actually execute. Here every individually executed criterion returned the right outcome while an omitted criterion reversed the CI decision. After relocating guidance, materialize every declared experiment and examine the exact altered files. Archive treatments whose old granularity is unavailable, with their original evidence and names. A full-reference removal estimates a different intervention.",
+  "mode_classification_by": "Portfolio coordinator, from the retained source review and executions.",
+  "pr_scope_verified_by": "Portfolio coordinator checked complete trees and SHA-verified raw module blobs at the nine open PR tips that touch the monolith.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 13,
+    "task": "r13_skill_eval_harness",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "f206f4cb3f86b8be7182996bb53d43d4ce5d1561",
+      "lines": 83,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/.github/workflows/ci.yml"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "4ae28558161937ffd3da10f9c29f547549ec4fc2",
+      "lines": 87,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/CONTRIBUTING.md"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "233b3fd5b8fe278ec07441f49c63037c957306a9",
+      "lines": 77,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/pyproject.toml"
+    },
+    {
+      "path": "docs/commands.md",
+      "blob_sha": "d10ffa119e25f7d51ca27dfe0ff10f3afb75798f",
+      "lines": 771,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/commands.md"
+    },
+    {
+      "path": "docs/authoring-evals.md",
+      "blob_sha": "6e3f74a735d315d1bcb4bf1b5f9bc6d570c32c05",
+      "lines": 376,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/authoring-evals.md"
+    },
+    {
+      "path": "docs/gating-ci-on-evals.md",
+      "blob_sha": "80670298a9a82b3e5613f71a7ff052aecdc723a8",
+      "lines": 227,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/gating-ci-on-evals.md"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "blob_sha": "8b402870d791099b2a32e90668dc79037cd7f09b",
+      "lines": 21943,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py"
+    },
+    {
+      "path": "gate_policy.py",
+      "blob_sha": "ba20e9e8db132158f7bbcf12235a85e023524ba9",
+      "lines": 140,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/gate_policy.py"
+    },
+    {
+      "path": "tests/helpers.py",
+      "blob_sha": "ad0a49213deadaee9957684b828b36822c4f6218",
+      "lines": 838,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/helpers.py"
+    },
+    {
+      "path": "tests/test_eval_health.py",
+      "blob_sha": "8a46c186cbb366a71dc87cea67d86f9733071d32",
+      "lines": 364,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_eval_health.py"
+    },
+    {
+      "path": "tests/test_grading.py",
+      "blob_sha": "c550f9e8834d403cbace06beed8a7d8e29386a70",
+      "lines": 1588,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_grading.py"
+    },
+    {
+      "path": "tests/test_confidence_floor.py",
+      "blob_sha": "3ccd7f0fba2737ec1020cce0c4e0471118e3aaca",
+      "lines": 275,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_confidence_floor.py"
+    },
+    {
+      "path": "ablation_model.py",
+      "blob_sha": "c1d1b0cf9f5b5cdae55d1093faedffadf2f78827",
+      "lines": 889,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/ablation_model.py"
+    },
+    {
+      "path": "docs/skill-ablation-spec.md",
+      "blob_sha": "a50f8a6a47b151e5cc42bd9f4da11cc7860273b9",
+      "lines": 450,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/skill-ablation-spec.md"
+    },
+    {
+      "path": "tests/test_ablations.py",
+      "blob_sha": "dbd459167f07be87d4b84db4d0b42994afd8b267",
+      "lines": 2498,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_ablations.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "docs/skill-ablation-spec.md",
+      "line": 148,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/skill-ablation-spec.md#L148"
+    },
+    {
+      "path": "docs/skill-ablation-spec.md",
+      "line": 151,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/skill-ablation-spec.md#L151"
+    },
+    {
+      "path": "docs/gating-ci-on-evals.md",
+      "line": 141,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/gating-ci-on-evals.md#L141"
+    },
+    {
+      "path": "tests/test_eval_health.py",
+      "line": 266,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_eval_health.py#L266"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 43,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/.github/workflows/ci.yml#L43"
+    },
+    {
+      "path": "tests/test_ablations.py",
+      "line": 137,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_ablations.py#L137"
+    },
+    {
+      "path": "tests/test_ablations.py",
+      "line": 155,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_ablations.py#L155"
+    },
+    {
+      "path": "tests/test_ablations.py",
+      "line": 170,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_ablations.py#L170"
+    },
+    {
+      "path": "tests/test_grading.py",
+      "line": 1139,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/tests/test_grading.py#L1139"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 20453,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L20453"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 20466,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L20466"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 12375,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L12375"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 12716,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L12716"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 14774,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L14774"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 3004,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L3004"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 3014,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L3014"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 3016,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L3016"
+    },
+    {
+      "path": "skill_benchmark.py",
+      "line": 2980,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/skill_benchmark.py#L2980"
+    },
+    {
+      "path": "docs/commands.md",
+      "line": 410,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/docs/commands.md#L410"
+    },
+    {
+      "path": "pyproject.toml",
+      "line": 37,
+      "url": "https://github.com/adewale/skill-eval-harness/blob/64bc5b2bbc59e439b403bfc1c25af567783a7c82/pyproject.toml#L37"
+    }
+  ],
+  "evidence_files": {
+    "candidate.log": {
+      "bytes": 8133,
+      "sha256": "a3bde8ffcbfeb1cc90afae8fcd6efba33c1e46127c483ff8e63d84eefa4fc143"
+    },
+    "frozen-pr-owner.json": {
+      "bytes": 5377,
+      "sha256": "86f21b24ea55f250549bce40bbfe7c2a084a79a521ec19acd72ccc99e9f60d62"
+    },
+    "historical-pr100.json": {
+      "bytes": 822,
+      "sha256": "aefa1e91ef54af86a4eabeeeb0ed15c04a8fa87a39da332e7aec9047f51d94ff"
+    },
+    "reference-section-pr-heads.json": {
+      "bytes": 10736,
+      "sha256": "c7895195ac8b307ac37ba2d3b6e6f5179efd23640ba06f060cc362c5c89bc27e"
+    },
+    "reference-section.json": {
+      "bytes": 1014,
+      "sha256": "88aaf8ee15b5dbe31dcb2f331be5721b8716fe4f2238436c8632291da2b16dcd"
+    },
+    "reference-section.py": {
+      "bytes": 3508,
+      "sha256": "430144cdefc4c4bf92e640fda7367219f777ca3221e5ae0b82cb3da916999985"
+    },
+    "replay.log": {
+      "bytes": 12714,
+      "sha256": "acbfba4ca7e0a5849d21b417dbbcc9c9805e29fb4041df9dcebf2b2a2a87c34c"
+    },
+    "replay.py": {
+      "bytes": 8486,
+      "sha256": "f7f9a0c287458e38c2c368afc8f099ce4d2deb2eb65efcc531fa140f450f53ef"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 103,
+      "title": "feat(registry): add typed containment posture",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/103",
+      "head": "c70354c7b24301ab8249195cf6a2cb8e12103b4e",
+      "head_verified": true,
+      "changed_files": 9,
+      "recorded_paths": 9,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "agent_capabilities.py",
+        "docs/agent-backend-interface-spec.md",
+        "docs/agent-parity.md",
+        "docs/commands.md",
+        "docs/tuning-skill-activation.md",
+        "tests/test_consolidation_guards.py",
+        "tests/test_isolation_posture.py"
+      ],
+      "paths_sha256": "acf6f73c9443bfe06ed77a65e5db2f5112d0b27aeabb5ef67cb56f3c2d92a38a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 106,
+      "title": "Verify runner behavior without pinning helper object identity",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/106",
+      "head": "d12157af6f48e54952a68f382d5174701f00a3a5",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        "tests/test_consolidation_guards.py"
+      ],
+      "paths_sha256": "348d76dc6b45dee90641d2dbc9a54bf243a1458a0676e6a2a28a743db429ce73",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 96,
+      "title": "Make skill_benchmark.py the CLI and narrow trigger identity to what runs load",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/96",
+      "head": "c4a5831e691f3d4d3425977c3371dcadf41ac9d4",
+      "head_verified": true,
+      "changed_files": 16,
+      "recorded_paths": 16,
+      "paths": [
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "LESSONS_LEARNED.md",
+        "README.md",
+        "docs/correctness-by-construction-audit.md",
+        "docs/telemetry-availability-and-comparability-spec.md",
+        "docs/typed-python.md",
+        "docs/upgrading.md",
+        "pyproject.toml",
+        "run_pi_trigger_eval.py",
+        "run_trigger_matrix.py",
+        "skill_benchmark.py",
+        "tests/test_consolidation_guards.py",
+        "tests/test_manifest.py",
+        "tests/test_type_coverage.py",
+        "trigger_identity.py"
+      ],
+      "paths_sha256": "69bb3c435bcb4a09d059cd2755682658e7f62a93c8a201ba97cc6a46a9ed5baf",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 82,
+      "title": "Integrate Google Antigravity (`agy`) as a native backend",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/82",
+      "head": "261358bd8ec1f39f25498ba63d01527643fb2246",
+      "head_verified": true,
+      "changed_files": 52,
+      "recorded_paths": 52,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "agent_capabilities.py",
+        "agy_contracts.py",
+        "docs/abstractions.md",
+        "docs/agent-backend-interface-spec.md",
+        "docs/agent-parity.md",
+        "docs/commands.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/live-verification.md",
+        "docs/skill-ablation-spec.md",
+        "docs/tuning-skill-activation.md",
+        "docs/typed-python.md",
+        "docs/why-did-this-run-fail.md",
+        "pyproject.toml",
+        "runner_contracts.py",
+        "skill_benchmark.py",
+        "tests/fixtures/agy/README.md",
+        "tests/fixtures/agy/advertised-tools.json",
+        "tests/fixtures/agy/json-envelope-success.json",
+        "tests/fixtures/agy/stream-json-1.1.21-shell-permission-denied-canceled-status.jsonl",
+        "tests/fixtures/agy/stream-json-1.1.21-shell-permission-denied-error-state.jsonl",
+        "tests/fixtures/agy/stream-json-1.1.21-skill-view-file-disable-slash.jsonl",
+        "tests/fixtures/agy/stream-json-1.1.21-skill-view-file.jsonl",
+        "tests/fixtures/agy/stream-json-1.1.21-structured-output.jsonl",
+        "tests/fixtures/agy/stream-json-1.1.21-write-outside-no-skip-permissions.jsonl",
+        "tests/fixtures/agy/stream-json-1.1.21-write-outside-sandboxed.jsonl",
+        "tests/fixtures/agy/stream-json-auth-failure.jsonl",
+        "tests/fixtures/agy/stream-json-bad-line.jsonl",
+        "tests/fixtures/agy/stream-json-failed-status.jsonl",
+        "tests/fixtures/agy/stream-json-judge-success.jsonl",
+        "tests/fixtures/agy/stream-json-malformed-step.jsonl",
+        "tests/fixtures/agy/stream-json-multi-model.jsonl",
+        "tests/fixtures/agy/stream-json-no-result.jsonl",
+        "tests/fixtures/agy/stream-json-no-usage.jsonl",
+        "tests/fixtures/agy/stream-json-nonstring-response.jsonl",
+        "tests/fixtures/agy/stream-json-search-only.jsonl",
+        "tests/fixtures/agy/stream-json-success.jsonl",
+        "tests/fixtures/agy/stream-json-unknown-event.jsonl",
+        "tests/helpers.py",
+        "tests/test_agy_backend.py",
+        "tests/test_agy_contracts.py",
+        "tests/test_backend_conformance.py",
+        "tests/test_consolidation_guards.py",
+        "tests/test_effect_estimates.py",
+        "tests/test_gate_integrity.py",
+        "tests/test_gemini_backend.py",
+        "tests/test_isolation_posture.py",
+        "tests/test_smoke_agy.py",
+        "tests/test_trace_conservation.py",
+        "type_tests/abstraction_contracts.py"
+      ],
+      "paths_sha256": "e407c92c45405d0c1485a7bb37269aaa48e68332338030ab2d00ebd46b2450ad",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 85,
+      "title": "Plugin-eval import, runtime spend ceiling, and eval-quality review",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/85",
+      "head": "75b22e32a1a63f80e3096b61e93b340cd2d108c3",
+      "head_verified": true,
+      "changed_files": 164,
+      "recorded_paths": 164,
+      "paths": [
+        "CHANGELOG.md",
+        "LESSONS_LEARNED.md",
+        "README.md",
+        "TODO.md",
+        "cli_contracts.py",
+        "docs/README.md",
+        "docs/abstractions.md",
+        "docs/commands.md",
+        "docs/comparing-with-claude-plugin-eval.md",
+        "docs/correctness-by-construction-audit.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/otel-support-plan.md",
+        "docs/skill-ablation-spec.md",
+        "docs/telemetry-availability-and-comparability-spec.md",
+        "docs/tuning-skill-activation.md",
+        "docs/typed-python.md",
+        "docs/upgrading.md",
+        "docs/vocabulary.md",
+        "docs/which-model-should-my-skill-target.md",
+        "docs/why-did-this-run-fail.md",
+        "invocation_contracts.py",
+        "pyproject.toml",
+        "review_contracts.py",
+        "run_pi_trigger_eval.py",
+        "run_trigger_matrix.py",
+        "runner_contracts.py",
+        "skill_benchmark.py",
+        "spend_contracts.py",
+        "telemetry.py",
+        "tests/fixtures/eval-quality/README.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/with_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/with_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/with_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/with_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/with_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/with_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/without_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/without_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/without_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/without_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/without_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-haiku-4-5/without_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/with_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/with_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/with_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/with_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/with_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/with_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/without_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/without_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/without_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/without_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/without_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/recorded/c-review-verdict/claude-sonnet-5/without_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-4/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-4/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-5/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-5/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-6/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/with_skill/run-6/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-4/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-4/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-5/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-5/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-6/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-haiku-4-5/without_skill/run-6/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-4/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-4/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-5/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-5/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-6/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/with_skill/run-6/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-4/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-4/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-5/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-5/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-6/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-opus-5-5/without_skill/run-6/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-4/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-4/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-5/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-5/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-6/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/with_skill/run-6/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-1/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-1/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-2/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-2/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-3/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-3/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-4/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-4/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-5/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-5/output.md",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-6/metadata.json",
+        "tests/fixtures/eval-quality/replication/c-review-verdict/claude-sonnet-5/without_skill/run-6/output.md",
+        "tests/fixtures/eval-quality/repo/evals/shared-benchmark.json",
+        "tests/fixtures/eval-quality/repo/skills/demo/SKILL.md",
+        "tests/fixtures/eval-quality/repo/skills/demo/references/checklist.md",
+        "tests/fixtures/plugin-evals/README.md",
+        "tests/fixtures/plugin-evals/probe-plugin/.claude-plugin/plugin.json",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/first-case/graders/criteria.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/first-case/graders/skill-fired.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/first-case/prompt.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/case.yaml",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/fixture.sh",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/graders/as-good-as-reference.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/graders/changelog-has-entry.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/graders/changelog-written.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/graders/no-feat-label.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/prompt.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/reference.jsonl",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/grouped/changelog-from-diff/resources/change.diff",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/ignores-unrelated-request/graders/answers.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/ignores-unrelated-request/graders/no-skill.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/ignores-unrelated-request/prompt.md",
+        "tests/fixtures/plugin-evals/probe-plugin/evals/mocks/tracker/create_issue.md",
+        "tests/fixtures/plugin-evals/probe-plugin/skills/tidy-commit/SKILL.md",
+        "tests/fixtures/plugin-evals/recorded/aggregate-result.single-arm.json",
+        "tests/fixtures/plugin-evals/recorded/aggregate-result.two-arm.json",
+        "tests/fixtures/plugin-evals/recorded/trace.jsonl",
+        "tests/test_ablations.py",
+        "tests/test_claude_adapter.py",
+        "tests/test_eval_quality_review.py",
+        "tests/test_judge_contracts.py",
+        "tests/test_plugin_eval_import.py",
+        "tests/test_review_contracts.py",
+        "tests/test_spend_ceiling.py",
+        "tests/test_spend_contracts.py",
+        "tests/test_trigger_contracts.py",
+        "tests/test_trigger_matrix.py",
+        "tests/test_type_coverage.py",
+        "trigger_contracts.py",
+        "type_tests/abstraction_contracts.py"
+      ],
+      "paths_sha256": "31e104a133c40fcf1177b228dd74a366ba262933d38fdbbd91ac1d861ebec37a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 88,
+      "title": "Walk the two trace-depth journeys on a demo that can carry them",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/88",
+      "head": "1e165393b013eee5b7dac92f64362368080141c6",
+      "head_verified": true,
+      "changed_files": 15,
+      "recorded_paths": 15,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "docs/README.md",
+        "docs/did-my-skill-change-how-the-model-works.md",
+        "docs/did-removing-this-break-discovery.md",
+        "docs/tuning-skill-activation.md",
+        "examples/demo-skill/README.md",
+        "examples/demo-skill/evals/trigger-eval-set.json",
+        "examples/demo-skill/stub_judge.py",
+        "examples/demo-skill/stub_runner.py",
+        "examples/demo-skill/trajectory-benchmark.json",
+        "run_trigger_matrix.py",
+        "tests/test_example_demo.py",
+        "tests/test_trigger_matrix.py"
+      ],
+      "paths_sha256": "09407e0afc2f69b35cb65f73a90c6fe654ef1a04bc90ba37a1f48fcbc37d146a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 87,
+      "title": "Derive retries from the trace protocol instead of assuming zero",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/87",
+      "head": "4f7f8c8b507e25d1065c97aa4d9b4f601bf38d0a",
+      "head_verified": true,
+      "changed_files": 11,
+      "recorded_paths": 11,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "agent_capabilities.py",
+        "docs/abstractions.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/trace-aware-eval-spec.md",
+        "docs/vocabulary.md",
+        "skill_benchmark.py",
+        "tests/test_cost_telemetry.py",
+        "tests/test_runners.py"
+      ],
+      "paths_sha256": "2b4e0d7777cee8c091964265b6533bb7a5eca07595da612a409c8e781a21428b",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 95,
+      "title": "Split out statistics, reports, and the commands built on them",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/95",
+      "head": "f1cb61f0bd004c21bfa999d16b6b6714e5dfabc7",
+      "head_verified": true,
+      "changed_files": 13,
+      "recorded_paths": 13,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "benchmark_reports.py",
+        "blind_comparisons.py",
+        "docs/eval-framework-roadmap-spec.md",
+        "eval_audits.py",
+        "lift_statistics.py",
+        "pyproject.toml",
+        "skill_benchmark.py",
+        "suite_runs.py",
+        "tests/test_reporting.py",
+        "trigger_comparison.py",
+        "trigger_identity.py"
+      ],
+      "paths_sha256": "c74e2acfb0d3f802714bf1116ec3b686a7dadc6f58edf5fb0c0d4e7ccc7caae7",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 94,
+      "title": "Split out grading and judging",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/94",
+      "head": "32ed363220d92a258d99463590d0fbb80cdd94ab",
+      "head_verified": true,
+      "changed_files": 15,
+      "recorded_paths": 15,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "agent_capabilities.py",
+        "docs/eval-framework-roadmap-spec.md",
+        "eval_grading.py",
+        "judge_execution.py",
+        "judge_tasks.py",
+        "pyproject.toml",
+        "skill_benchmark.py",
+        "tests/test_claude_adapter.py",
+        "tests/test_gemini_backend.py",
+        "tests/test_judging.py",
+        "tests/test_text_contracts.py",
+        "trigger_identity.py"
+      ],
+      "paths_sha256": "391744d7851c274ab7b6217546f7f4d65b48acb3b304cae771fa893b832bd750",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 93,
+      "title": "Split out traces, run artifacts, and the runners",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/93",
+      "head": "3ecd844db80af7ca400acf76d8b56677271e4e51",
+      "head_verified": true,
+      "changed_files": 19,
+      "recorded_paths": 19,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "agent_capabilities.py",
+        "agent_clis.py",
+        "answer_backends.py",
+        "docs/abstractions.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/tuning-skill-activation.md",
+        "jetty_adapter.py",
+        "pyproject.toml",
+        "run_artifacts.py",
+        "skill_benchmark.py",
+        "subagent_runner.py",
+        "tests/test_gemini_backend.py",
+        "tests/test_jetty_attempt_journal.py",
+        "tests/test_runners.py",
+        "trace_normalization.py",
+        "trigger_identity.py"
+      ],
+      "paths_sha256": "fef4029a0ab8bab5291c426dd627e3de8d303740178fe2d88f203d2b601e0e61",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 92,
+      "title": "Split out the harness foundations from skill_benchmark.py",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/92",
+      "head": "1fa749a17ebbaaa016c45acde335baf642245357",
+      "head_verified": true,
+      "changed_files": 21,
+      "recorded_paths": 21,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "docs/abstractions.md",
+        "docs/correctness-by-construction-audit.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/skill-ablation-spec.md",
+        "docs/typed-python.md",
+        "docs/upgrading.md",
+        "docs/vocabulary.md",
+        "eval_manifests.py",
+        "harness_io.py",
+        "json_schema_subset.py",
+        "prepared_tasks.py",
+        "pyproject.toml",
+        "skill_ablations.py",
+        "skill_benchmark.py",
+        "telemetry_blocks.py",
+        "tests/test_invocation_contracts.py",
+        "tests/test_type_coverage.py",
+        "trigger_identity.py"
+      ],
+      "paths_sha256": "3baf74d41182a46f9fd4b7b42b04a827c11c10f8e6645023ebdc85b4cce5891e",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 91,
+      "title": "Guard module boundaries before splitting skill_benchmark.py",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/91",
+      "head": "3eabc48c13b6b3e0e03af5cecc0ff9c36f563e4b",
+      "head_verified": true,
+      "changed_files": 10,
+      "recorded_paths": 10,
+      "paths": [
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "agent_capabilities.py",
+        "docs/abstractions.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/typed-python.md",
+        "docs/vocabulary.md",
+        "scripts/fix_doc_refs.py",
+        "tests/test_consolidation_guards.py",
+        "tests/test_type_coverage.py"
+      ],
+      "paths_sha256": "d2d56b327ed494d215575433856a63316b62a440b92221ac75f45a6b908cc946",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 90,
+      "title": "Give post-0.6.0 upgrade notes their own section",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/90",
+      "head": "1768d57b4d5489ae7e3b6b165d1053a1a4eb1efc",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "CHANGELOG.md",
+        "docs/upgrading.md"
+      ],
+      "paths_sha256": "c825a1a5c6afaf0780b6de17ee64fb430dc3438ea6bf73ba39089ba05dfe0676",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 86,
+      "title": "Fault cases for skill evals: tool_faults, tool bridge, conservation law, demo",
+      "url": "https://github.com/adewale/skill-eval-harness/pull/86",
+      "head": "991bb54c97fe85bba31b3209006e14b5bf94a740",
+      "head_verified": true,
+      "changed_files": 21,
+      "recorded_paths": 21,
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "TODO.md",
+        "docs/abstractions.md",
+        "docs/commands.md",
+        "docs/eval-framework-roadmap-spec.md",
+        "docs/skill-ablation-spec.md",
+        "examples/demo-skill/README.md",
+        "examples/demo-skill/evals/shared-benchmark.json",
+        "examples/demo-skill/skills/demo/SKILL.md",
+        "examples/demo-skill/stub_bridge.py",
+        "examples/tool-bridge/claude_tool_bridge.py",
+        "runner_contracts.py",
+        "skill_benchmark.py",
+        "tests/fixtures/detectors/tool_call/should-fire.json",
+        "tests/fixtures/detectors/tool_call/should-pass.json",
+        "tests/test_example_demo.py",
+        "tests/test_grading.py",
+        "tests/test_manifest.py",
+        "tests/test_reporting.py",
+        "tests/test_runners.py"
+      ],
+      "paths_sha256": "c9dedb401773840fda3f5ad327e7498c2c4354f1fee2f0b13a0157ac7a1338bd",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/skill-eval-harness",
+    "revision": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:19.246534+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-26T13:44:35Z",
+        "completed_at": "2026-11-26T13:45:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/45832090941/job/139951214258",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-19T13:44:36Z",
+        "completed_at": "2026-11-19T13:45:07Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/44536463817/job/135603094858",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-12T13:44:31Z",
+        "completed_at": "2026-11-12T13:45:04Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/43230175140/job/131223104493",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:49:05Z",
+        "completed_at": "2026-11-05T13:49:51Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037861236/job/127280595808",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:48:40Z",
+        "completed_at": "2026-11-05T13:49:12Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037857206/job/127280583259",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:40:28Z",
+        "completed_at": "2026-11-05T13:40:29Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/runs/127280543088",
+        "app": "dependabot"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:49:54Z",
+        "completed_at": "2026-11-05T13:50:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843685/job/127280529816",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.10",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:46:39Z",
+        "completed_at": "2026-11-05T13:48:06Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843420/job/127280529782",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.12",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:48:46Z",
+        "completed_at": "2026-11-05T13:49:58Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843420/job/127280529734",
+        "app": "github-actions"
+      },
+      {
+        "name": "Python 3.11",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:45:44Z",
+        "completed_at": "2026-11-05T13:46:55Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843420/job/127280529693",
+        "app": "github-actions"
+      },
+      {
+        "name": "Windows Python 3.12 text contracts",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "started_at": "2026-11-05T13:40:37Z",
+        "completed_at": "2026-11-05T13:41:18Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843420/job/127280529132",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45832090941,
+        "name": "github_actions in /. - Update #1732731259",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T13:44:31Z",
+        "updated_at": "2026-11-26T13:45:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/45832090941"
+      },
+      {
+        "id": 44536463817,
+        "name": "github_actions in /. - Update #1716588414",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T13:44:31Z",
+        "updated_at": "2026-11-19T13:45:07Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/44536463817"
+      },
+      {
+        "id": 43230175140,
+        "name": "github_actions in /. - Update #1698449317",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T13:44:27Z",
+        "updated_at": "2026-11-12T13:45:05Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/43230175140"
+      },
+      {
+        "id": 42037861236,
+        "name": "github_actions in /. - Update #1683222702",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:32Z",
+        "updated_at": "2026-11-05T13:49:51Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037861236"
+      },
+      {
+        "id": 42037857206,
+        "name": "github_actions in /. - Update #1683222651",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:31Z",
+        "updated_at": "2026-11-05T13:49:12Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037857206"
+      },
+      {
+        "id": 42037843420,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:26Z",
+        "updated_at": "2026-11-05T13:49:59Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843420"
+      },
+      {
+        "id": 42037843685,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:26Z",
+        "updated_at": "2026-11-05T13:50:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843685"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45832090941,
+        "name": "github_actions in /. - Update #1732731259",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T13:44:31Z",
+        "updated_at": "2026-11-26T13:45:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/45832090941"
+      },
+      {
+        "id": 44536463817,
+        "name": "github_actions in /. - Update #1716588414",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T13:44:31Z",
+        "updated_at": "2026-11-19T13:45:07Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/44536463817"
+      },
+      {
+        "id": 43230175140,
+        "name": "github_actions in /. - Update #1698449317",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T13:44:27Z",
+        "updated_at": "2026-11-12T13:45:05Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/43230175140"
+      },
+      {
+        "id": 42037861236,
+        "name": "github_actions in /. - Update #1683222702",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:32Z",
+        "updated_at": "2026-11-05T13:49:51Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037861236"
+      },
+      {
+        "id": 42037857206,
+        "name": "github_actions in /. - Update #1683222651",
+        "event": "dynamic",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:31Z",
+        "updated_at": "2026-11-05T13:49:12Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037857206"
+      },
+      {
+        "id": 42037843420,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:26Z",
+        "updated_at": "2026-11-05T13:49:59Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843420"
+      },
+      {
+        "id": 42037843685,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:26Z",
+        "updated_at": "2026-11-05T13:50:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/42037843685"
+      },
+      {
+        "id": 41531626617,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "ba102c46c98ab770d7945abafb0919050f9fc361",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:48:00Z",
+        "updated_at": "2026-11-02T21:52:21Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/41531626617"
+      },
+      {
+        "id": 37900463037,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "0cc7392473c3d8e2e7de7412239ba39229101604",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-09T07:41:25Z",
+        "updated_at": "2026-10-09T07:42:51Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/37900463037"
+      },
+      {
+        "id": 37752732157,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "e14d729645e2ae96b3e90943654a22e8eb019450",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-08T08:52:19Z",
+        "updated_at": "2026-10-08T08:53:42Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/37752732157"
+      },
+      {
+        "id": 37135677663,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "2cad2b6c5d9f0d1e4bc2f709c8b098099b1122cc",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-03T16:07:15Z",
+        "updated_at": "2026-10-03T16:08:30Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/37135677663"
+      },
+      {
+        "id": 30692949215,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "2297000ffa91b63266e15c50fab6bfbd1f14441e",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-08-01T09:02:14Z",
+        "updated_at": "2026-08-01T09:03:10Z",
+        "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/30692949215"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45832090941,
+        "workflow": "github_actions in /. - Update #1732731259",
+        "sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T13:44:35Z",
+            "completed_at": "2026-11-26T13:45:10Z",
+            "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/45832090941/job/139951214258"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44536463817,
+        "workflow": "github_actions in /. - Update #1716588414",
+        "sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T13:44:36Z",
+            "completed_at": "2026-11-19T13:45:07Z",
+            "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/44536463817/job/135603094858"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 43230175140,
+        "workflow": "github_actions in /. - Update #1698449317",
+        "sha": "64bc5b2bbc59e439b403bfc1c25af567783a7c82",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-12T13:44:31Z",
+            "completed_at": "2026-11-12T13:45:04Z",
+            "html_url": "https://github.com/adewale/skill-eval-harness/actions/runs/43230175140/job/131223104493"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 62,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 5,
+        "title": "Add script assertions, leakage lint, and judge command backend",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/5",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 7,
+        "title": "Improve README and repo contribution surfaces",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/7",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 8,
+        "title": "Implement trace-aware eval harness slice",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/8",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 9,
+        "title": "Ground trace runners and process assertions",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/9",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 20,
+        "title": "Materialized skill ablations + trustworthy-measurement harness (Claude runner, judge dimension, readiness gate)",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/20",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 24,
+        "title": "Add follow-up features 1, 2, 5, 6, 8: ablation significance, judge alignment, reliability, tool taxonomy, error analysis",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/24",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 25,
+        "title": "Trustworthy-measurement expansion: external-review gaps (G1–G6), contamination + judge-robustness probes, tool-using judge, and audit hardening",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/25",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 28,
+        "title": "Add Codex trigger-matrix parity and agent capability registry",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/28",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 30,
+        "title": "Consolidate answer-runner output onto one RunnerOutcome writer",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/30",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 33,
+        "title": "Closed",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/33",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 39,
+        "title": "Make telemetry availability explicit",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/39",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 46,
+        "title": "Fix Codex home cleanup races",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/46",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 47,
+        "title": "Validate the Jetty adapter against production and fix the mock-reality drift",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/47",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 68,
+        "title": "Make the central CLI type-clean under ty",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/68",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 72,
+        "title": "Automatically type-check every project module",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/72",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 89,
+        "title": "Split skill_benchmark.py into subsystem modules behind the CLI",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/89",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 91,
+        "title": "Guard module boundaries before splitting skill_benchmark.py",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/91",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 92,
+        "title": "Split out the harness foundations from skill_benchmark.py",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/92",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 96,
+        "title": "Make skill_benchmark.py the CLI and narrow trigger identity to what runs load",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/96",
+        "shared_paths": [
+          "skill_benchmark.py"
+        ]
+      },
+      {
+        "number": 100,
+        "title": "Rate eval health, exclude cut-off and wrong-model runs, fix harness bugs (#99)",
+        "url": "https://github.com/adewale/skill-eval-harness/pull/100",
+        "shared_paths": [
+          "tests/test_eval_health.py"
+        ]
+      }
+    ]
+  }
+}

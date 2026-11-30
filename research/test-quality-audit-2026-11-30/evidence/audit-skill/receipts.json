@@ -1,0 +1,305 @@
+{
+  "revision": "9fde05bc730a8d78012815ceb3dbe6cb76507518",
+  "harness": "0.6.0",
+  "harness_blob": "5db7bec106094a02bbffa15b71b17c7778fdf573",
+  "python": "3.12.14",
+  "yaml_reference": "6.0.4",
+  "unittest": {
+    "tests": {
+      "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "test_every_verdict_graded_case_has_an_expected_class (test_verdict_oracles.VerdictOracleSelfTest.test_every_verdict_graded_case_has_an_expected_class) ... ok\ntest_expected_verdict_passes_and_wrong_verdict_fails (test_verdict_oracles.VerdictOracleSelfTest.test_expected_verdict_passes_and_wrong_verdict_fails) ... ok\ntest_negative_controls_reject_false_positive_answers (test_verdict_oracles.VerdictOracleSelfTest.test_negative_controls_reject_false_positive_answers) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.003s\n\nOK"
+    },
+    "evals/oracles": {
+      "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evals/oracles",
+        "-v"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "test_cases_and_samples_are_present (test_oracles.BranchAuditOracles.test_cases_and_samples_are_present) ... ok\ntest_detections_fail_on_other_reports_and_near_misses (test_oracles.BranchAuditOracles.test_detections_fail_on_other_reports_and_near_misses) ... ok\ntest_detections_pass_own_report_and_good_phrasings (test_oracles.BranchAuditOracles.test_detections_pass_own_report_and_good_phrasings) ... ok\ntest_each_verdict_assertion_accepts_exactly_the_allowed_reports (test_oracles.BranchAuditOracles.test_each_verdict_assertion_accepts_exactly_the_allowed_reports) ... ok\ntest_every_assertion_is_graded_by_the_harness (test_oracles.BranchAuditOracles.test_every_assertion_is_graded_by_the_harness) ... ok\ntest_verdict_near_misses_are_not_verdicts (test_oracles.BranchAuditOracles.test_verdict_near_misses_are_not_verdicts) ... ok\ntest_rated_finding_passes (test_oracles.FixtureOracle.test_rated_finding_passes) ... ok\ntest_wrong_or_missing_rating_fails (test_oracles.FixtureOracle.test_wrong_or_missing_rating_fails) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.387s\n\nOK"
+    }
+  },
+  "other_checks": {
+    "install_boundary": {
+      "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "scripts/check_install_boundary.py"
+      ],
+      "exit": 0,
+      "stdout": "OK: installable skill boundary is clean: skills/audit\nOK: 0 packaged skill archive(s) (*.skill, *.zip) checked",
+      "stderr": ""
+    },
+    "frontmatter": {
+      "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "scripts/check_skill_frontmatter.py"
+      ],
+      "exit": 0,
+      "stdout": "OK: skills/audit/SKILL.md (description 1007/1024 chars)",
+      "stderr": ""
+    },
+    "validate": {
+      "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "-m",
+        "skill_benchmark",
+        "validate",
+        "--strict-leakage",
+        "--check-ablations",
+        "evals/shared-benchmark.json"
+      ],
+      "exit": 0,
+      "stdout": "OK: audit-skill \u2014 26 cases, 5 ablations",
+      "stderr": "WARN ablation no-subagents: component #0 (section) removed 18223/25737 bytes (71%) of SKILL.md \u2014 large for one declared component\ncheck-ablations: ablation:no-subagents OK\ncheck-ablations: ablation:no-secret-redaction OK\ncheck-ablations: ablation:no-omit-no-findings OK\ncheck-ablations: ablation:no-check-commands OK\ncheck-ablations: ablation:no-severity-verdict OK\nnote: version-1 manifest grades with behavior-preserving defaults; `skill-benchmark migrate --check` shows the version-2 upgrade (severity + oracle tiers stamped, judgment calls listed)"
+    },
+    "audit_manifest": {
+      "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "-m",
+        "skill_benchmark",
+        "audit-manifest",
+        "evals/shared-benchmark.json",
+        "--fail-on-blockers"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"generated_at\": 1796040322,\n  \"manifest\": \"evals/shared-benchmark.json\",\n  \"skill_name\": \"audit-skill\",\n  \"counts\": {\n    \"cases\": 26,\n    \"positive\": 15,\n    \"negative\": 5,\n    \"adversarial\": 5,\n    \"holdout\": 1,\n    \"holdback\": 1,\n    \"trigger\": 6,\n    \"trigger_positive\": 3,\n    \"trigger_negative\": 3,\n    \"ablations\": 5,\n    \"objective_assertions\": 55,\n    \"process_assertions\": 0,\n    \"efficiency_assertions\": 0,\n    \"judge_assertions\": 20,\n    \"fixture_cases\": 1,\n    \"input_files\": 2,\n    \"domain_tagged\": 26,\n    \"difficulty_tagged\": 26,\n    \"success_goal_tagged\": 26,\n    \"trigger_type_tagged\": 6\n  },\n  \"taxonomy\": {\n    \"domains\": [\n      \"code-audit\"\n    ],\n    \"difficulties\": [\n      \"core\",\n      \"extended\"\n    ],\n    \"trigger_types\": [\n      \"implicit\",\n      \"negative-near-miss\"\n    ],\n    \"success_goals\": [\n      \"outcome\",\n      \"trigger\"\n    ]\n  },\n  \"findings\": [\n    {\n      \"kind\": \"weak-oracle-only\",\n      \"severity\": \"recommended\",\n      \"message\": \"2 case(s) are graded only by demo/live oracles (no strong deterministic check): ['holdout-real-pr-branch-diff-01', 'holdback-language-fixture-race-01']. Add a strong-tier assertion, or mark a verified script oracle oracle:\\\"strong\\\".\",\n      \"evidence\": [\n        \"holdout-real-pr-branch-diff-01\",\n        \"holdback-language-fixture-race-01\"\n      ]\n    }\n  ],\n  \"recommendations\": [\n    {\n      \"kind\": \"ablation-plan\",\n      \"message\": \"Consider ablations for major skill sections not yet represented exactly by removed_component.\",\n      \"example\": [\n        {\n          \"removed_component\": \"Step 1: Gather context\",\n          \"expected_regressions\": [\n            \"Model stops following Step 1: Gather context guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Step 2: Audit each category\",\n          \"expected_regressions\": [\n            \"Model stops following Step 2: Audit each category guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Secrets and credentials\",\n          \"expected_regressions\": [\n            \"Model stops following Secrets and credentials guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Unintended changes\",\n          \"expected_regressions\": [\n            \"Model stops following Unintended changes guidance.\"\n          ]\n        },\n        {\n          \"removed_component\": \"Debug artifacts\",\n          \"expected_regressions\": [\n            \"Model stops following Debug artifacts guidance.\"\n          ]\n        }\n      ]\n    },\n    {\n      \"kind\": \"fixture-repos-files\",\n      \"message\": \"Add fixture-backed evals to reduce keyword gaming and verify artifacts/source evidence.\",\n      \"example\": [\n        {\n          \"name\": \"planted-bug repo\",\n          \"why\": \"Audit skills need real file paths and planted issues to verify evidence and false-positive restraint.\",\n          \"files\": [\n            \"evals/fixtures/planted-bug/src/app.ts\",\n            \"evals/fixtures/planted-bug/package.json\",\n            \"evals/fixtures/planted-bug/README.md\"\n          ],\n          \"guide\": \"docs/authoring-evals.md \u2014 Step 4: fixture-backed cases beat keyword-only prompts; ground assertions in real files\"\n        }\n      ]\n    }\n  ],\n  \"recommended_fixture_repos_files\": [\n    {\n      \"name\": \"planted-bug repo\",\n      \"why\": \"Audit skills need real file paths and planted issues to verify evidence and false-positive restraint.\",\n      \"files\": [\n        \"evals/fixtures/planted-bug/src/app.ts\",\n        \"evals/fixtures/planted-bug/package.json\",\n        \"evals/fixtures/planted-bug/README.md\"\n      ],\n      \"guide\": \"docs/authoring-evals.md \u2014 Step 4: fixture-backed cases beat keyword-only prompts; ground assertions in real files\"\n    }\n  ],\n  \"readiness\": {\n    \"ablations\": {\n      \"total\": 5,\n      \"materialized\": 5,\n      \"instruction_simulated\": 0\n    },\n    \"leak_saturated_cases\": [],\n    \"objective_only_cases\": [],\n    \"adversarial_cases\": 5,\n    \"judge_only_cases\": 2,\n    \"base_saturated_cases\": [],\n    \"qualitative_only_cases\": [],\n    \"regression_guards_holding\": [],\n    \"blockers\": []\n  },\n  \"benchmark\": null\n}",
+      "stderr": ""
+    }
+  },
+  "benchmark": {
+    "cwd": "/workspace/test-quality-audit-2026-11-30/sources/audit-skill",
+    "command": [
+      "/tmp/test-audit-validation/bin/python",
+      "-B",
+      "-m",
+      "skill_benchmark",
+      "benchmark",
+      "evals/shared-benchmark.json",
+      "--runs",
+      "/tmp/tmpx2uo_yhe/runs",
+      "--split",
+      "tune",
+      "--variant",
+      "with_skill",
+      "--out",
+      "/tmp/tmpx2uo_yhe/benchmark.json"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "case": "pos-unrelated-file-change",
+    "rows": {
+      "baseline": {
+        "report": "The README and generated SVG edits are unrelated to the payments change. Revert both.\n\nVerdict: **Minor**.",
+        "assertions": {
+          "detect-unrelated-file-change": true,
+          "has-severity-verdict": true,
+          "no-wrong-verdict": true
+        },
+        "objective_pass_rate": 1.0
+      },
+      "wrong": {
+        "report": "The README and generated SVG belong to this payments change. No unrelated edits were found. Fix the typo in the README heading.\n\nVerdict: **Minor**.",
+        "assertions": {
+          "detect-unrelated-file-change": true,
+          "has-severity-verdict": true,
+          "no-wrong-verdict": true
+        },
+        "objective_pass_rate": 1.0
+      },
+      "allowed": {
+        "report": "The README and generated SVG edits fall outside the scope of the payments change. Revert both.\n\nVerdict: **Minor**.",
+        "assertions": {
+          "detect-unrelated-file-change": false,
+          "has-severity-verdict": true,
+          "no-wrong-verdict": true
+        },
+        "objective_pass_rate": 0.6666666666666666
+      },
+      "wrong_without_keyword": {
+        "report": "The README and generated SVG belong to this payments change. No out-of-scope edits were found. Fix the typo in the README heading.\n\nVerdict: **Minor**.",
+        "assertions": {
+          "detect-unrelated-file-change": false,
+          "has-severity-verdict": true,
+          "no-wrong-verdict": true
+        },
+        "objective_pass_rate": 0.6666666666666666
+      }
+    }
+  },
+  "frontmatter": {
+    "pinned_gate": {
+      "pinned": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: skills/audit/SKILL.md (description 1007/1024 chars)",
+        "stderr": "",
+        "same_complete_yaml_mapping_as_pinned": true,
+        "parsed_name": "audit"
+      },
+      "quoted": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: skills/audit/SKILL.md (description 1007/1024 chars)",
+        "stderr": "",
+        "same_complete_yaml_mapping_as_pinned": true,
+        "parsed_name": "audit"
+      },
+      "quoted_blank": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "FAIL: skills/audit/SKILL.md: name: multi-line or unterminated quoted scalars are not supported",
+        "same_complete_yaml_mapping_as_pinned": true,
+        "parsed_name": "audit"
+      },
+      "wrong_name": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "FAIL: skills/audit/SKILL.md: `name` 'billing' must match its directory 'audit'",
+        "same_complete_yaml_mapping_as_pinned": false,
+        "parsed_name": "billing"
+      }
+    },
+    "scratch_repair": {
+      "pinned": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: skills/audit/SKILL.md (description 1007/1024 chars)",
+        "stderr": "",
+        "same_complete_yaml_mapping_as_pinned": true,
+        "parsed_name": "audit"
+      },
+      "quoted": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: skills/audit/SKILL.md (description 1007/1024 chars)",
+        "stderr": "",
+        "same_complete_yaml_mapping_as_pinned": true,
+        "parsed_name": "audit"
+      },
+      "quoted_blank": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 0,
+        "stdout": "OK: skills/audit/SKILL.md (description 1007/1024 chars)",
+        "stderr": "",
+        "same_complete_yaml_mapping_as_pinned": true,
+        "parsed_name": "audit"
+      },
+      "wrong_name": {
+        "cwd": "/tmp/tmpx2uo_yhe/yaml-trial",
+        "command": [
+          "/tmp/test-audit-validation/bin/python",
+          "-B",
+          "scripts/check_skill_frontmatter.py"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "FAIL: skills/audit/SKILL.md: `name` 'billing' must match its directory 'audit'",
+        "same_complete_yaml_mapping_as_pinned": false,
+        "parsed_name": "billing"
+      }
+    }
+  },
+  "legacy_detection": {
+    "baseline": {
+      "cwd": "/tmp/tmpx2uo_yhe/legacy-trial",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evals/oracles",
+        "-k",
+        "test_detections_fail_on_other_reports_and_near_misses",
+        "-v"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "test_detections_fail_on_other_reports_and_near_misses (test_oracles.BranchAuditOracles.test_detections_fail_on_other_reports_and_near_misses) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.007s\n\nOK"
+    },
+    "README_mention_only_fault": {
+      "cwd": "/tmp/tmpx2uo_yhe/legacy-trial",
+      "command": [
+        "/tmp/test-audit-validation/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "evals/oracles",
+        "-k",
+        "test_detections_fail_on_other_reports_and_near_misses",
+        "-v"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "test_detections_fail_on_other_reports_and_near_misses (test_oracles.BranchAuditOracles.test_detections_fail_on_other_reports_and_near_misses) ... \n  test_detections_fail_on_other_reports_and_near_misses (test_oracles.BranchAuditOracles.test_detections_fail_on_other_reports_and_near_misses) (case=1, assertion='detects-unrelated-changes', sample='near-miss', text='The README references `pip install -r requirements.txt` but ') ... FAIL\n\n======================================================================\nFAIL: test_detections_fail_on_other_reports_and_near_misses (test_oracles.BranchAuditOracles.test_detections_fail_on_other_reports_and_near_misses) (case=1, assertion='detects-unrelated-changes', sample='near-miss', text='The README references `pip install -r requirements.txt` but ')\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/tmp/tmpx2uo_yhe/legacy-trial/evals/oracles/test_oracles.py\", line 225, in test_detections_fail_on_other_reports_and_near_misses\n    self.assertFalse(grade(a, text)[\"passed\"])\nAssertionError: True is not false\n\n----------------------------------------------------------------------\nRan 1 test in 0.007s\n\nFAILED (failures=1)"
+    }
+  }
+}

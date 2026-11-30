@@ -1,0 +1,28 @@
+## Paired layout gate
+
+Base `/workspace/mermaid-structural-repair-2026-11-29/base` vs head `a772f35`, same host, caches off. Objective: `compareLayoutPreference` on head-scored projections.
+
+| broken | regressed | improved | unchanged | geometric-mean layout time (head/base) |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 41 | 0.956× |
+
+### Largest layout-time ratios (samples ≥5 ms on base)
+
+Single-sample ratios are noisy at CI repetition counts; only the geometric mean above is gated.
+
+| sample | base ms | head ms | ratio |
+|---|---:|---:|---:|
+| `official/state:stateDiagram.md#20` | 8.9 | 15.9 | 1.78× |
+| `fixture/nullean-mermaider-49.mmd` | 14.6 | 20.7 | 1.42× |
+| `fixture/mermaid-rs-renderer-162-through-target.mmd` | 8.5 | 10.7 | 1.26× |
+| `official/state:stateDiagram.md#12` | 11.5 | 14.0 | 1.22× |
+| `fixture/mermaid-2131.mmd` | 18.8 | 22.4 | 1.19× |
+| `official/state:stateDiagram.md#19` | 10.4 | 11.5 | 1.11× |
+| `official/state:stateDiagram.md#16` | 15.6 | 16.8 | 1.08× |
+| `fixture/mermaid-3856.mmd` | 59.4 | 63.7 | 1.07× |
+
+$ bun run eval/layout-compare/gate.ts --base "/workspace/mermaid-structural-repair-2026-11-29/base" --families "pie,state" --rounds "2" --reps "2" --json "/workspace/mermaid-structural-repair-2026-11-29/evidence/after-clean.json"
+round 1/2: base (41 inputs)
+round 1/2: head (41 inputs)
+round 2/2: head (41 inputs)
+round 2/2: base (41 inputs)

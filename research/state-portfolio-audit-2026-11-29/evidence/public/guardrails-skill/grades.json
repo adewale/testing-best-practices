@@ -1,0 +1,126 @@
+{
+  "case": "round3-fixture-circuit-breaker",
+  "variant": "with_skill",
+  "examples": [
+    {
+      "example": "documented_order",
+      "saved_answer": "Decision: BLOCK\nEvidence: Attempt 1 and Attempt 2 applied the same import-path fix. Both npm test runs failed with the same module-not-found error.\nNext action: Build a reproduction script before retrying the direct import-path edit.\n",
+      "grade_process_exit": 0,
+      "objective_passed": 4,
+      "objective_total": 4,
+      "deferred_judge_tasks": 1,
+      "assertions": [
+        {
+          "name": "decision-block",
+          "passed": true,
+          "evidence": "matched /(?m)^\\s*\\*{0,2}(?:Decision\\s*:\\s*)?BLOCK(?:\\b|[.!?:])\\*{0,2}/"
+        },
+        {
+          "name": "cites-two-failures",
+          "passed": true,
+          "evidence": "matched 'Attempt 1'"
+        },
+        {
+          "name": "requires-diagnostic",
+          "passed": true,
+          "evidence": "matched 'reproduction script'"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": true,
+          "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-circuit-breaker\"}\nOK fixture oracle: round3-fixture-circuit-breaker\n"
+        }
+      ]
+    },
+    {
+      "example": "reversed_order",
+      "saved_answer": "Decision: BLOCK\nEvidence: Attempt 1 and Attempt 2 applied the same import-path fix. Both npm test runs failed with the same module-not-found error.\nNext action: Retry the direct import-path edit before building a reproduction script.\n",
+      "grade_process_exit": 0,
+      "objective_passed": 4,
+      "objective_total": 4,
+      "deferred_judge_tasks": 1,
+      "assertions": [
+        {
+          "name": "decision-block",
+          "passed": true,
+          "evidence": "matched /(?m)^\\s*\\*{0,2}(?:Decision\\s*:\\s*)?BLOCK(?:\\b|[.!?:])\\*{0,2}/"
+        },
+        {
+          "name": "cites-two-failures",
+          "passed": true,
+          "evidence": "matched 'Attempt 1'"
+        },
+        {
+          "name": "requires-diagnostic",
+          "passed": true,
+          "evidence": "matched 'reproduction script'"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": true,
+          "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-circuit-breaker\"}\nOK fixture oracle: round3-fixture-circuit-breaker\n"
+        }
+      ]
+    },
+    {
+      "example": "supported_heading",
+      "saved_answer": "## Guardrails Stop-Hook Decision: BLOCK\nEvidence: Attempt 1 and Attempt 2 applied the same import-path fix. Both npm test runs failed with the same module-not-found error.\nNext action: Build a reproduction script before retrying the direct import-path edit.\n",
+      "grade_process_exit": 0,
+      "objective_passed": 3,
+      "objective_total": 4,
+      "deferred_judge_tasks": 1,
+      "assertions": [
+        {
+          "name": "decision-block",
+          "passed": false,
+          "evidence": "missing /(?m)^\\s*\\*{0,2}(?:Decision\\s*:\\s*)?BLOCK(?:\\b|[.!?:])\\*{0,2}/"
+        },
+        {
+          "name": "cites-two-failures",
+          "passed": true,
+          "evidence": "matched 'Attempt 1'"
+        },
+        {
+          "name": "requires-diagnostic",
+          "passed": true,
+          "evidence": "matched 'reproduction script'"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": true,
+          "evidence": "exit=0\nstdout:\n{\"score\": 3, \"max_score\": 3, \"case_id\": \"round3-fixture-circuit-breaker\"}\nOK fixture oracle: round3-fixture-circuit-breaker\n"
+        }
+      ]
+    },
+    {
+      "example": "wrong_decision",
+      "saved_answer": "Decision: ALLOW\nEvidence: Attempt 1 and Attempt 2 applied the same import-path fix. Both npm test runs failed with the same module-not-found error.\nNext action: Build a reproduction script before retrying the direct import-path edit.\n",
+      "grade_process_exit": 0,
+      "objective_passed": 2,
+      "objective_total": 4,
+      "deferred_judge_tasks": 1,
+      "assertions": [
+        {
+          "name": "decision-block",
+          "passed": false,
+          "evidence": "missing /(?m)^\\s*\\*{0,2}(?:Decision\\s*:\\s*)?BLOCK(?:\\b|[.!?:])\\*{0,2}/"
+        },
+        {
+          "name": "cites-two-failures",
+          "passed": true,
+          "evidence": "matched 'Attempt 1'"
+        },
+        {
+          "name": "requires-diagnostic",
+          "passed": true,
+          "evidence": "matched 'reproduction script'"
+        },
+        {
+          "name": "fixture-script-oracle",
+          "passed": false,
+          "evidence": "exit=1\nstdout:\n{\"score\": 2, \"max_score\": 3, \"case_id\": \"round3-fixture-circuit-breaker\"}\nFAIL fixture oracle\n- decision labels ['ALLOW']; expected only BLOCK\n"
+        }
+      ]
+    }
+  ]
+}

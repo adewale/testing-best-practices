@@ -1,0 +1,526 @@
+{
+  "repository": "adewale/livecore",
+  "revision": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The fork writes ELF note header lengths that include alignment padding. A real output file advertised 8 name bytes and 44 descriptor bytes for a 5-byte owner and 43-byte file-mapping record. The native gate ran zero behavioral tests. Upstream history records the matching repair and tests.",
+  "scope": "28 tracked files, two workflows and one *_test.go file containing a workload main. Reviewed the inherited ELF note writer, its production caller, the hosted Go selection and the manual file/consumer checks. Exercised the full default Go test command and a focused two-note writer fixture. Capture, pause timing and memory copying were outside the behavioral sample. The November 26 comparison records three fork-only workflow commits. README.md:37 installs the upstream module.",
+  "read": [
+    ".github/workflows/action-pinning.yml",
+    ".github/workflows/go.yml",
+    "DESIGN.md",
+    "README.md",
+    "benchmark/pause_test.go",
+    "go.mod",
+    "go.sum",
+    "internal/buffer/manager.go",
+    "internal/elfcore/notes.go",
+    "internal/elfcore/types.go",
+    "internal/elfcore/writer.go",
+    "internal/proc/maps.go",
+    "livecore.go",
+    "scripts/ci-container.sh",
+    "scripts/ci.sh",
+    "test/httpserver/main.go",
+    "test/validate.sh"
+  ],
+  "tiers": [
+    {
+      "name": "Hosted Go build and default test discovery",
+      "entry": ".github/workflows/go.yml:24 builds all packages and runs go test -v ./... on main pushes and PRs targeting main.",
+      "receipt": "Exact-SHA November 5 main push and latest observed branch Go run 42037579124, job 127279620531, succeeded. The archived job log reports Go 1.25.14, seven packages without tests and the benchmark package with no tests to run. The local Go 1.27.4 replay selected the same eight packages."
+    },
+    {
+      "name": "Manual artifact inspection and downstream profiling",
+      "entry": "test/validate.sh:39 invokes file/readelf. scripts/ci.sh:146 checks a live profile and scripts/ci.sh:166 checks the captured artifact with grf. Neither hosted workflow selects either script.",
+      "receipt": "Ran only readelf -n on the pinned writer artifact. It displayed NT_FILE and /a at a reported size of 0x2c and exited 0. Full manual capture and downstream grf runs were unexecuted. No grf executable was available."
+    },
+    {
+      "name": "Workflow action references",
+      "entry": ".github/workflows/action-pinning.yml:29 checks immutable workflow references on push, pull request, merge group and manual dispatch.",
+      "receipt": "Exact-SHA and latest observed main Action pinning run 42037579156, job 127279620547, succeeded. The check has a separate workflow-policy contract."
+    }
+  ],
+  "findings": [
+    {
+      "id": "livecore-01",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "ELF note headers count alignment bytes as data",
+      "contract": "ELF note headers advertise the lengths of the terminated owner name and the descriptor. Padding aligns the following field or record.",
+      "provenance": "DESIGN.md:10 promises a standards-compliant core. The System V ABI Program Header chapter, Note Section, defines namesz and descsz separately from padding. Go 1.27.4's independent ELF linker also writes the declared lengths before padding each field (src/cmd/link/internal/ld/elf.go:1439). A single NT_FILE mapping here has two 8-byte header words, three 8-byte mapping words and the three bytes of the NUL-terminated path /a, for 43 bytes total.",
+      "evidence": "internal/elfcore/notes.go:29 rounds both lengths and internal/elfcore/notes.go:34 writes the rounded values to the header. The real writer at internal/elfcore/writer.go:59 emitted the fixture through the same path called at livecore.go:365. The NT_FILE header read (8,44), expected (5,43). The following AUXV header read (8,16), expected (5,16). Both records were physically aligned, and the second began at byte 64. Correcting the two declared lengths alone made the same reader pass.",
+      "decision": "Carry the upstream note-size correction and its regression when synchronizing this fork. Keep both field lengths and adjacent record placement in the assertion.",
+      "history": "known replay — upstream commit 859774fae408f017e2a4243eb37a073824983431, listed in the November 26 newer-upstream-commits evidence, names this exact repair and tests. November 26 livecore-01 exercised offsets inside NT_FILE. The November 29 failed-replacement report concerned publication at an existing path. November 23 found only workflow pinning in fork PR #1."
+    },
+    {
+      "id": "livecore-02",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "gate-selection",
+        "missed-fault"
+      ],
+      "title": "The hosted Go command selects no behavioral tests for the note writer",
+      "contract": "The caller requires an NT_FILE record for the file table and an NT_AUXV record for the auxiliary vector. An ELF reader must be able to identify each by its tag.",
+      "provenance": "internal/elfcore/notes.go:124 and internal/elfcore/notes.go:131 construct the two distinct notes. internal/elfcore/types.go:63 names their Linux note types. The fixture reader uses the format's literal tag values and the expected contents of each input record.",
+      "evidence": ".github/workflows/go.yml:28 invokes normal Go discovery. benchmark/pause_test.go:15 declares main. The full unchanged gate exited 0 for the pinned source and again after the encoder tagged every note as AUXV. On the corrected length baseline the independent reader rejected that same tag change with 'first note type 0x6, want NT_FILE'. test/validate.sh:48 displays notes. Its readelf -n command accepted the writer's incorrect lengths.",
+      "decision": "Place the regression in internal/elfcore so the current workflow selects it. Keep the manual artifact display as a diagnostic.",
+      "history": "known replay — November 26 livecore-01 established zero Go tests with an NT_FILE page-unit error. November 26 livecore-02 showed the manual validator accepting an ordinary executable. This control used a wrong note tag and a standards-invalid header in a genuine ET_CORE file."
+    },
+    {
+      "id": "livecore-03",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [],
+      "title": "Keep the downstream profile comparison",
+      "contract": "The supported goref consumer should recover the fixture workload from a real capture and from a separately acquired live profile.",
+      "provenance": "README.md:9 names the consumer. test/httpserver/main.go:30 starts wasteMemory and test/httpserver/main.go:163 defines the identifiable workload.",
+      "evidence": "scripts/ci.sh:146 obtains the live baseline, scripts/ci.sh:166 processes the core, and scripts/ci.sh:174 and scripts/ci.sh:185 check for wasteMemory in each profile. These two consumer paths test integration that a synthetic note record cannot establish. Source inspection only.",
+      "decision": "Retain this manual consumer check alongside any package-level ELF regression.",
+      "history": "no finding — November 26 retained_good_tests, scripts/ci.sh:164, identified the same independent downstream contract. The November 29 writer publication check addresses another boundary."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From packet root: python3 evidence/public/livecore/replay.py, phase 'unchanged repository gate' (go test -count=1 -v ./... in a private pinned copy).",
+      "result": "Exit 0. Seven packages reported no test files. The benchmark package reported no tests to run. Go 1.27.4 linux/amd64, cached dependency v0.37.0, offline.",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py, phase 'note type fault through unchanged gate': make the note encoder write NT_AUXV for each record, then run go test -count=1 -v ./... in the scratch copy.",
+      "result": "Exit 0 with the same eight-package selection and zero behavioral tests.",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "replay.py, phase 'independent file reader against pinned writer': go test -count=1 -v -run '^TestAuditNoteRecords$' ./internal/elfcore with note_probe_test.go.",
+      "result": "Exit 1. The physical record boundaries passed. The two logical-length assertions read (8,44) and (8,16) against (5,43) and (5,16).",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, phase 'manual readelf display on pinned writer artifact': readelf -n on the same emitted file.",
+      "result": "Exit 0. The tool displayed NT_FILE, /a, data size 0x2c, then NT_AUXV. This ran one command from the script.",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "replay.py, phase 'correct only declared lengths': rerun TestAuditNoteRecords after setting n_namesz to len(name)+1 and n_descsz to len(data) in scratch.",
+      "result": "Exit 0. Both length pairs and physical record placement passed.",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "replay.py, phase 'same type fault through independent reader': rerun TestAuditNoteRecords with the AUXV-only tag on the length-corrected baseline.",
+      "result": "Exit 1 at the first note's tag. The independent lengths subtest still passed.",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "replay.py, phase 'equivalent physical padding calculation': rerun TestAuditNoteRecords with four-byte storage alignment computed by integer division and multiplication.",
+      "result": "Exit 0. Both asserted field lengths and the following record's location were preserved.",
+      "evidence": "receipt.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "NoteWriter.WriteNote owns the wire header and padded payload. Derive declared lengths from Name and Data and reserve rounded lengths for physical placement. ELFWriter.calculateNoteSize at internal/elfcore/notes.go:69 independently plans the stored span. A shared layout calculation can keep planned and emitted spans consistent. Keep the independent wire reader and the downstream consumer test as separate checks.",
+  "proposals": [
+    {
+      "disposition": "defer",
+      "title": "Sync upstream’s ELF note-length correction and regression",
+      "rationale": "README.md:37 directs installations upstream. The recorded fork-only changes affect workflows, and upstream 859774fa already names the repair. At the next source sync, verify the ordinary Go gate exercises unequal logical and padded lengths, preserves the adjacent note and rejects a wrong type. A separate fork implementation would repeat upstream work.",
+      "overlap": "No open fork PRs at the frozen revision. Merged #1 touched only .github/dependabot.yml and the two workflow files."
+    }
+  ],
+  "limitations": [
+    "The two-note file used constructed metadata and zero load segments. Live ptrace capture, allocation contents, the grf consumer and performance were unrun. The effect on a particular consumer is unmeasured.",
+    "The correction and type fault were applied only in private copies. The archived upstream commit title identifies the matching repair. Its patch and transplant compatibility were not replayed."
+  ],
+  "tool_feedback": "The record-placement control passed while the same artifact's logical-length check failed. Distinguishing a reader's exit status from the lengths it displays pinpoints a defect a parser-success check accepts.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 47,
+    "task": "r47_livecore",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "blob_sha": "cf5e6ea0f87f6240c040b5f3bd8f4be39716095f",
+      "lines": 47,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/.github/workflows/action-pinning.yml"
+    },
+    {
+      "path": ".github/workflows/go.yml",
+      "blob_sha": "d76499a7dabd6c04edc18e45ff846db816f372ea",
+      "lines": 28,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/.github/workflows/go.yml"
+    },
+    {
+      "path": "DESIGN.md",
+      "blob_sha": "c0c42032509567933b58b985a06bf9bce4b6246e",
+      "lines": 87,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/DESIGN.md"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "1955c139bec9a908d013d26fafcdad9de9337339",
+      "lines": 56,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/README.md"
+    },
+    {
+      "path": "benchmark/pause_test.go",
+      "blob_sha": "0681f0bf2eb91ce3e1a97441382afd2c46811775",
+      "lines": 55,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/benchmark/pause_test.go"
+    },
+    {
+      "path": "go.mod",
+      "blob_sha": "accdd90e8c8298980bcd3980994787fe72946d57",
+      "lines": 5,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/go.mod"
+    },
+    {
+      "path": "go.sum",
+      "blob_sha": "ff185ac05e84977d641aa66adea430afd5181836",
+      "lines": 2,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/go.sum"
+    },
+    {
+      "path": "internal/buffer/manager.go",
+      "blob_sha": "0535518a05413557dee0072adde20e2b6f4a83d8",
+      "lines": 173,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/buffer/manager.go"
+    },
+    {
+      "path": "internal/elfcore/notes.go",
+      "blob_sha": "2bac25e563e1acdd693b5f053e70ee833eca4cea",
+      "lines": 417,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/notes.go"
+    },
+    {
+      "path": "internal/elfcore/types.go",
+      "blob_sha": "66418d0f77b306bb0d7cf81420d0dc46dfbe9f24",
+      "lines": 147,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/types.go"
+    },
+    {
+      "path": "internal/elfcore/writer.go",
+      "blob_sha": "2c227081a8b193353dea2891d3f3a43b515cb351",
+      "lines": 332,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/writer.go"
+    },
+    {
+      "path": "internal/proc/maps.go",
+      "blob_sha": "61d9d1205922a6847e1c0c69076129789e6573cf",
+      "lines": 361,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/proc/maps.go"
+    },
+    {
+      "path": "livecore.go",
+      "blob_sha": "3f6b0df61ed004bc1836b5b7838a9431608d0f67",
+      "lines": 504,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/livecore.go"
+    },
+    {
+      "path": "scripts/ci-container.sh",
+      "blob_sha": "4dfb4108623874595fba16d35728fe2aa6e29865",
+      "lines": 100,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci-container.sh"
+    },
+    {
+      "path": "scripts/ci.sh",
+      "blob_sha": "a59d3e8c0da6de8f321035ffe563207abda77463",
+      "lines": 241,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci.sh"
+    },
+    {
+      "path": "test/httpserver/main.go",
+      "blob_sha": "ee5621eb30181a69ac47f7baac50a4f4f6816b1a",
+      "lines": 175,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/test/httpserver/main.go"
+    },
+    {
+      "path": "test/validate.sh",
+      "blob_sha": "051d7a3f1c9bb467146d44145dc0777e571c0651",
+      "lines": 62,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/test/validate.sh"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": ".github/workflows/action-pinning.yml",
+      "line": 29,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/.github/workflows/action-pinning.yml#L29"
+    },
+    {
+      "path": "internal/elfcore/writer.go",
+      "line": 59,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/writer.go#L59"
+    },
+    {
+      "path": "internal/elfcore/notes.go",
+      "line": 29,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/notes.go#L29"
+    },
+    {
+      "path": "internal/elfcore/notes.go",
+      "line": 34,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/notes.go#L34"
+    },
+    {
+      "path": "internal/elfcore/notes.go",
+      "line": 124,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/notes.go#L124"
+    },
+    {
+      "path": "internal/elfcore/notes.go",
+      "line": 131,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/notes.go#L131"
+    },
+    {
+      "path": "internal/elfcore/notes.go",
+      "line": 69,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/notes.go#L69"
+    },
+    {
+      "path": "internal/elfcore/types.go",
+      "line": 63,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/internal/elfcore/types.go#L63"
+    },
+    {
+      "path": ".github/workflows/go.yml",
+      "line": 24,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/.github/workflows/go.yml#L24"
+    },
+    {
+      "path": ".github/workflows/go.yml",
+      "line": 28,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/.github/workflows/go.yml#L28"
+    },
+    {
+      "path": "benchmark/pause_test.go",
+      "line": 15,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/benchmark/pause_test.go#L15"
+    },
+    {
+      "path": "test/httpserver/main.go",
+      "line": 30,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/test/httpserver/main.go#L30"
+    },
+    {
+      "path": "test/httpserver/main.go",
+      "line": 163,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/test/httpserver/main.go#L163"
+    },
+    {
+      "path": "test/validate.sh",
+      "line": 39,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/test/validate.sh#L39"
+    },
+    {
+      "path": "test/validate.sh",
+      "line": 48,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/test/validate.sh#L48"
+    },
+    {
+      "path": "scripts/ci.sh",
+      "line": 146,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci.sh#L146"
+    },
+    {
+      "path": "scripts/ci.sh",
+      "line": 166,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci.sh#L166"
+    },
+    {
+      "path": "scripts/ci.sh",
+      "line": 174,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci.sh#L174"
+    },
+    {
+      "path": "scripts/ci.sh",
+      "line": 185,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci.sh#L185"
+    },
+    {
+      "path": "scripts/ci.sh",
+      "line": 164,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/scripts/ci.sh#L164"
+    },
+    {
+      "path": "livecore.go",
+      "line": 365,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/livecore.go#L365"
+    },
+    {
+      "path": "DESIGN.md",
+      "line": 10,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/DESIGN.md#L10"
+    },
+    {
+      "path": "README.md",
+      "line": 37,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/README.md#L37"
+    },
+    {
+      "path": "README.md",
+      "line": 9,
+      "url": "https://github.com/adewale/livecore/blob/7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c/README.md#L9"
+    }
+  ],
+  "evidence_files": {
+    "note_probe_test.go": {
+      "bytes": 2669,
+      "sha256": "9846b783c306d8014339a6d7c1b5e3adbeaabf0a571167e27d8bc0908e9acbf4"
+    },
+    "receipt.txt": {
+      "bytes": 4637,
+      "sha256": "bb53866eda2478c3cdee3128a7b527613add5f64fbbd3c90d19eebee82a28b9c"
+    },
+    "replay.py": {
+      "bytes": 3349,
+      "sha256": "783272cdd12c53870db067aabdef57f574cd12ca8f5c2871c24c7623f3727293"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/livecore",
+    "revision": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:09.233956+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "started_at": "2026-11-05T13:39:02Z",
+        "completed_at": "2026-11-05T13:39:10Z",
+        "html_url": "https://github.com/adewale/livecore/actions/runs/42037579156/job/127279620547",
+        "app": "github-actions"
+      },
+      {
+        "name": "build",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "started_at": "2026-11-05T13:43:42Z",
+        "completed_at": "2026-11-05T13:44:12Z",
+        "html_url": "https://github.com/adewale/livecore/actions/runs/42037579124/job/127279620531",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 42037579124,
+        "name": "Go",
+        "event": "push",
+        "head_sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:38Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/livecore/actions/runs/42037579124"
+      },
+      {
+        "id": 42037579156,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:38Z",
+        "updated_at": "2026-11-05T13:39:11Z",
+        "html_url": "https://github.com/adewale/livecore/actions/runs/42037579156"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 42037579124,
+        "name": "Go",
+        "event": "push",
+        "head_sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:38Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/livecore/actions/runs/42037579124"
+      },
+      {
+        "id": 42037579156,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:38Z",
+        "updated_at": "2026-11-05T13:39:11Z",
+        "html_url": "https://github.com/adewale/livecore/actions/runs/42037579156"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 42037579124,
+        "workflow": "Go",
+        "sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "jobs": [
+          {
+            "name": "build",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:43:42Z",
+            "completed_at": "2026-11-05T13:44:12Z",
+            "html_url": "https://github.com/adewale/livecore/actions/runs/42037579124/job/127279620531"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 42037579156,
+        "workflow": "Action pinning",
+        "sha": "7f179ff01f30bdd3d371ca9d9ca9b4822ede2d0c",
+        "jobs": [
+          {
+            "name": "Check action pins",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-05T13:39:02Z",
+            "completed_at": "2026-11-05T13:39:10Z",
+            "html_url": "https://github.com/adewale/livecore/actions/runs/42037579156/job/127279620547"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

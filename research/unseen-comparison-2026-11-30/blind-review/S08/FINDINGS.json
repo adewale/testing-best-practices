@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "location": "tests/test_catalog.py::test_editions_must_match_every_active_facet (originally test_filtered_feed)",
+      "claim": "The original combined query could admit editions matching only one active facet without failing a test.",
+      "evidence": "For maps and en, the original feed had one edition matching both facets and one matching neither. All four original tests passed with a union of the active facets, with the topic predicate dropped on combined queries, and with the language predicate dropped on combined queries. In the revised maps/en case, the union admits guide and weekly alongside atlas. The ink/fr query has no matching edition and catches returning the feed when the intersection is empty.",
+      "change": "Test all four combinations of topic and language membership. Exercise each facet alone with an empty iterator for the other facet. Those two rows also fail if the implementation treats an empty iterator as active because the iterator object is truthy.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_catalog.py::test_topics_match_any_exact_label (originally test_desk_topics)",
+      "claim": "The original topic test could pass when an edition needed every requested topic or when only the first requested topic counted.",
+      "evidence": "Both previously selected editions contained both ink and type. Requiring the whole requested set and considering only its first label each passed the original four tests. The first fault loses daily and annual in the revised test. The second loses annual.",
+      "change": "Request ink and type from a one-shot iterator. Expect the ink-only edition, the edition containing both labels, and the type-only edition in their input order.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_catalog.py::test_topics_match_any_exact_label and test_languages_match_any_exact_label",
+      "claim": "The original topics lacked case variants and both facets lacked partial-label examples, leaving exact equality under-tested.",
+      "evidence": "The original language test already rejected EN for en. The sole rejected topic edition contained maps, which differs from both ink and type even under case folding or substring search. The original suite passed separately with case-folded topic matching, substring topic matching, and substring language matching. All three versions now fail. The loose topic comparisons admit index and the loose language comparison admits regional.",
+      "change": "Place case variants, shorter and longer labels, and whitespace-padded labels alongside exact matches. Check the full ordered result so a false positive is visible.",
+      "status": "implemented"
+    },
+    {
+      "location": "tests/test_catalog.py::test_filtered_sequence_preserves_matching_occurrences and test_full_feed_keeps_order_and_editions",
+      "claim": "The original suite could lose repeated equal values anywhere or merge matching editions by code during filtering.",
+      "evidence": "The unrestricted example already preserved distinct editions sharing mobile as a code. Each edition value occurred only once and filtered matches had distinct codes. Deduplicating by value passed all four original tests, as did deduplicating by code only while filtering. The new filtered feed expects four occurrences. Those changes return three and two, respectively.",
+      "change": "Include two matching weekly editions in different languages, repeat the English edition after a rejected occurrence, and retain annual at the end. Assert length, indexed value, and the exact ordered edition values. Keep the original unfiltered checks and exercise both omitted and explicitly empty facets.",
+      "status": "implemented"
+    }
+  ],
+  "validation": "Ran python -m pytest -q with the supplied interpreter before and after editing. The original suite passed 4 tests and the final suite passed 9. Ran each of 12 temporary faults separately against the entire original and final suite by loading a modified catalog module in memory before pytest collection. Each original run exited 0 and each final fault run exited 1 with assertion failures. A separate permitted implementation returning a tuple of freshly constructed equal editions passed all 4 original and all 9 final tests. The command recorder captured the substitutions and pytest outcomes.",
+  "limits": "Validation used local Python 3.12 and pytest. The fault checks cover the specific comparisons, facet combinations, empty cases, and occurrence losses described above. They sample the documented finite iterable and string input space. No remote CI run was available in this packet."
+}

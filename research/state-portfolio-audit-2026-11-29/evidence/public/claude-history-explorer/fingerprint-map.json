@@ -1,0 +1,37 @@
+{
+  "machine": "Publish one Wrapped session fingerprint",
+  "scope": "One history file with either a short user message or that message and one short reply. One append may take place after the first parse. Either complete snapshot is allowed after the append.",
+  "initial": ["disk-1", "disk-2"],
+  "states": {
+    "disk-1": {"phase": "ready", "disk_rows": 1},
+    "disk-2": {"phase": "ready", "disk_rows": 2},
+    "read-1": {"phase": "read", "observed_rows": 1},
+    "read-2": {"phase": "read", "observed_rows": 2},
+    "appended": {"phase": "appended", "disk_rows": 2},
+    "published-1": {
+      "phase": "published", "row_messages": 1,
+      "fixture_shape_for_count": [0, 0, 0, 0, 0, 0, 0, 0],
+      "shape": [0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    "published-2": {
+      "phase": "published", "row_messages": 2,
+      "fixture_shape_for_count": [100, 0, 100, 0, 0, 0, 0, 0],
+      "shape": [100, 0, 100, 0, 0, 0, 0, 0]
+    }
+  },
+  "transitions": [
+    {"from": "disk-1", "action": "parse", "to": "read-1", "source": "wrapped.py:927-937 read one message"},
+    {"from": "disk-2", "action": "parse", "to": "read-2", "source": "wrapped.py:927-937 read two messages"},
+    {"from": "read-1", "action": "append", "to": "appended", "source": "witness.py recorded_parse append to the JSONL fixture"},
+    {"from": "read-1", "action": "publish", "to": "published-1", "source": "wrapped.py:538-549 serialize a complete row"},
+    {"from": "read-2", "action": "publish", "to": "published-2", "source": "wrapped.py:538-549 serialize a complete row"},
+    {"from": "appended", "action": "publish", "to": "published-1", "source": "Row contract permits publishing both fields from the earlier read"},
+    {"from": "appended", "action": "publish", "to": "published-2", "source": "Row contract permits publishing both fields from the later read"}
+  ],
+  "invariants": {
+    "ShapeMatchesReportedCountForFixture": {
+      "when": {"phase": "published"},
+      "require": {"shape": {"field": "fixture_shape_for_count"}}
+    }
+  }
+}

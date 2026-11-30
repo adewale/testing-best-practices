@@ -1,0 +1,103 @@
+$ npm run test:run -- --no-color --maxWorkers=1 src/EventEmitter.test.ts -t a listener added during an emit
+exit 1
+
+> garten@1.1.0 test:run
+> vitest run --no-color --maxWorkers=1 src/EventEmitter.test.ts -t a listener added during an emit
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.11 /tmp/garten-listener-review-isj70qck
+
+ ❯ src/EventEmitter.test.ts (11 tests | 2 failed | 9 skipped) 16ms
+     × EventEmitter: a listener added during an emit is not called by that same emit 13ms
+     × SimpleEventEmitter: a listener added during an emit is not called by that same emit 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/EventEmitter.test.ts > Property: re-entrant use during emit > EventEmitter: a listener added during an emit is not called by that same emit
+Error: Property failed after 1 tests
+{ seed: -1987615414, path: "0", endOnFailure: true }
+Counterexample: [0]
+Shrunk 0 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError node_modules/fast-check/lib/check/runner/utils/RunDetailsFormatter.js:156:19
+ ❯ throwIfFailed node_modules/fast-check/lib/check/runner/utils/RunDetailsFormatter.js:165:11
+ ❯ reportRunDetails node_modules/fast-check/lib/check/runner/utils/RunDetailsFormatter.js:178:16
+ ❯ Proxy.assert node_modules/fast-check/lib/check/runner/Runner.js:61:9
+ ❯ src/EventEmitter.test.ts:219:8
+    217|     // registered when the dispatch started; otherwise a handler that
+    218|     // subscribes a fresh closure on each call never terminates.
+    219|     fc.assert(
+       |        ^
+    220|       fc.property(fc.integer({ min: 0, max: 3 }), (others) => {
+    221|         const emitter = make();
+
+Caused by: AssertionError: expected 50 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 50
+
+ ❯ src/EventEmitter.test.ts:232:23
+ ❯ Property.predicate node_modules/fast-check/lib/check/property/Property.js:14:54
+ ❯ Property.run node_modules/fast-check/lib/check/property/Property.generic.js:43:33
+ ❯ runIt node_modules/fast-check/lib/check/runner/Runner.js:14:30
+ ❯ check node_modules/fast-check/lib/check/runner/Runner.js:54:11
+ ❯ Proxy.assert node_modules/fast-check/lib/check/runner/Runner.js:57:17
+ ❯ src/EventEmitter.test.ts:219:8
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/EventEmitter.test.ts > Property: re-entrant use during emit > SimpleEventEmitter: a listener added during an emit is not called by that same emit
+Error: Property failed after 1 tests
+{ seed: -495279728, path: "0", endOnFailure: true }
+Counterexample: [0]
+Shrunk 0 time(s)
+
+Hint: Enable verbose mode in order to have the list of all failing values encountered during the run
+ ❯ buildError node_modules/fast-check/lib/check/runner/utils/RunDetailsFormatter.js:156:19
+ ❯ throwIfFailed node_modules/fast-check/lib/check/runner/utils/RunDetailsFormatter.js:165:11
+ ❯ reportRunDetails node_modules/fast-check/lib/check/runner/utils/RunDetailsFormatter.js:178:16
+ ❯ Proxy.assert node_modules/fast-check/lib/check/runner/Runner.js:61:9
+ ❯ src/EventEmitter.test.ts:219:8
+    217|     // registered when the dispatch started; otherwise a handler that
+    218|     // subscribes a fresh closure on each call never terminates.
+    219|     fc.assert(
+       |        ^
+    220|       fc.property(fc.integer({ min: 0, max: 3 }), (others) => {
+    221|         const emitter = make();
+
+Caused by: AssertionError: expected 50 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 50
+
+ ❯ src/EventEmitter.test.ts:232:23
+ ❯ Property.predicate node_modules/fast-check/lib/check/property/Property.js:14:54
+ ❯ Property.run node_modules/fast-check/lib/check/property/Property.generic.js:43:33
+ ❯ runIt node_modules/fast-check/lib/check/runner/Runner.js:14:30
+ ❯ check node_modules/fast-check/lib/check/runner/Runner.js:54:11
+ ❯ Proxy.assert node_modules/fast-check/lib/check/runner/Runner.js:57:17
+ ❯ src/EventEmitter.test.ts:219:8
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 skipped (11)
+   Start at  11:36:32
+   Duration  745ms (transform 42ms, setup 0ms, import 189ms, tests 16ms, environment 346ms)
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

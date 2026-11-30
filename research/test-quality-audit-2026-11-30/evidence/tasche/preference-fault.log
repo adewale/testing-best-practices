@@ -1,0 +1,22 @@
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -s -m pytest -p pytest_asyncio.plugin -p no:cacheprovider -q -s --tb=short tests/unit/test_preferences.py
+........
+8 passed in 0.10s
+observed pytest exit 0; expected 0
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 -s -m pytest -p pytest_asyncio.plugin -p no:cacheprovider -q -s --tb=short tests/unit/test_voice_readback.py
+initial GET 200 {'tts_voice': 'athena'}
+PATCH orion 200 {'tts_voice': 'orion'} -> GET 200 {'tts_voice': 'orion'}
+PATCH athena 200 {'tts_voice': 'athena'} -> GET 200 {'tts_voice': 'orion'}
+F
+=================================== FAILURES ===================================
+_____________________________ test_voice_readback ______________________________
+tests/unit/test_voice_readback.py:25: in test_voice_readback
+    assert readback.json() == {"tts_voice": voice}
+E   AssertionError: assert {'tts_voice': 'orion'} == {'tts_voice': 'athena'}
+E     
+E     Differing items:
+E     {'tts_voice': 'orion'} != {'tts_voice': 'athena'}
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/unit/test_voice_readback.py::test_voice_readback - AssertionErro...
+1 failed in 0.09s
+observed pytest exit 1; expected 1

@@ -1,0 +1,90 @@
+{
+  "cli_exit": 1,
+  "status": "counterexample",
+  "machine": "deliver submitted files for grading",
+  "scope": "E70 and E75, their bundled single-file good samples, valid requested judge, one CLI invocation",
+  "model": {
+    "reachable_states": [
+      "E70 received",
+      "E75 received",
+      "E70 returned",
+      "E75 returned"
+    ],
+    "unreachable_states": [],
+    "findings": []
+  },
+  "traces": [
+    {
+      "source": "E70 candidate directory and CLI judge transcript",
+      "steps": [
+        {
+          "state": "E70 received",
+          "facts": {
+            "phase": "received"
+          }
+        },
+        {
+          "action": "score requested",
+          "state": "E70 returned",
+          "facts": {
+            "phase": "returned",
+            "submitted": [
+              "ci.yml"
+            ],
+            "delivered": []
+          }
+        }
+      ],
+      "findings": [
+        {
+          "kind": "invariant-violation",
+          "invariant": "DeliveredRegisteredSubmission",
+          "differences": {
+            "delivered": {
+              "observed": [],
+              "expected": [
+                "ci.yml"
+              ]
+            }
+          },
+          "missing": [],
+          "step": 2
+        },
+        {
+          "kind": "observation-mismatch",
+          "field": "delivered",
+          "expected": [
+            "ci.yml"
+          ],
+          "observed": [],
+          "step": 2
+        }
+      ]
+    },
+    {
+      "source": "E75 candidate directory and CLI judge transcript",
+      "steps": [
+        {
+          "state": "E75 received",
+          "facts": {
+            "phase": "received"
+          }
+        },
+        {
+          "action": "score requested",
+          "state": "E75 returned",
+          "facts": {
+            "phase": "returned",
+            "submitted": [
+              "report.md"
+            ],
+            "delivered": [
+              "report.md"
+            ]
+          }
+        }
+      ],
+      "findings": []
+    }
+  ]
+}

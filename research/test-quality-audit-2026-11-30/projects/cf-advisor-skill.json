@@ -1,0 +1,294 @@
+{
+  "repository": "adewale/cf-advisor-skill",
+  "revision": "c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The documented ZIP command delivered SKILL.md and all 12 reference files. The troubleshooting instructions still ask for two installations, although the README supports either location alone. This reproduces the November 26 documentation finding. The repository is archived. Open PR #2 proposes a README banner directing readers to cfdoctor. No new PR is proposed.",
+  "scope": "The complete frozen tree contains 16 blobs, comprising 15 Markdown files and .gitignore. Five documents were inspected for installation, packaging, host discovery, external documentation and example Worker testing. The archived bytes of all 13 skill payload files were checked. No repository-owned automated suite, workflow or grader appears in the tree. The Worker Vitest setup at references/development-lifecycle.md:83 belongs to a tutorial.",
+  "read": [
+    "README.md",
+    "SKILL.md",
+    "docs/why_skills.md",
+    "references/cloudflare-docs.md",
+    "references/development-lifecycle.md"
+  ],
+  "tiers": [
+    {
+      "name": "Manual installation diagnostics",
+      "entry": "README.md:35 checks the personal entry file. README.md:449 and README.md:452 ask a reader troubleshooting activation to list the personal and project paths.",
+      "receipt": "Both commands ran locally against disposable, scoped copies. The frozen CI lookup returned zero exact-SHA check runs, zero exact-SHA workflow runs and zero recent main workflow runs."
+    },
+    {
+      "name": "Web and mobile ZIP packaging",
+      "entry": "README.md:70 runs zip -r cloudflare-skill.zip SKILL.md references/ from the repository root before manual upload.",
+      "receipt": "The command exited 0 on a fresh copy. All 13 file members had the paths and Git blob IDs expected from the frozen tree."
+    },
+    {
+      "name": "Manual skill discovery, routing and code-generation prompts",
+      "entry": "README.md:84, README.md:94 and README.md:104 ask the user to inspect three Claude Code responses. SKILL.md:29 and SKILL.md:385 identify reference documents for the latter prompts.",
+      "receipt": "The checkout supplies expected answers and approximate token counts. It contains no recorded host session or scored run. The prompts were unrun."
+    }
+  ],
+  "findings": [
+    {
+      "id": "cf-advisor-skill-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "rejected-allowed-change"
+      ],
+      "title": "The troubleshooting instructions reject either supported single-location installation",
+      "contract": "A complete installation at the user's chosen scope places cloudflare-advisor/SKILL.md under that scope's .claude/skills directory.",
+      "provenance": "README.md:27 and README.md:49 give the two installation paths. README.md:61 tells the reader to choose a scope. The skill is named cloudflare-advisor at SKILL.md:2.",
+      "evidence": "For the checks at README.md:449 and README.md:452, the personal/project ls exit codes were (0, 2) for personal-only and (2, 0) for project-only. Both valid layouts fail the prose expectation at README.md:455. Installing both yielded (0, 0). Removing the entry file from a personal-only copy yielded (2, 2). README.md:460 also calls the directory cloudflare, inconsistent with the installation commands.",
+      "decision": "Keep the selected-path file check at README.md:35. If the instructions are reused in maintained documentation, check the chosen scope and use the documented directory name. No change is proposed for the archived repository.",
+      "history": "known replay — November 26 cf-advisor-skill-01 identified the same two-path requirement. The November 23 catalogue records two README-only PRs. Open PR #2, verified at bd72956b881a308a85cc50e364bd6a94030a6538, adds a successor banner to README.md and leaves this diagnostic untouched. The November 29 ChatRoom hibernation candidate concerns a separate example."
+    },
+    {
+      "id": "cf-advisor-skill-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The ZIP recipe includes every tracked reference at its documented path",
+      "contract": "A fresh bundle for manual upload contains the top-level SKILL.md and the references/ directory with its contents.",
+      "provenance": "README.md:68 names the payload. SKILL.md:14 and SKILL.md:15 describe the entry and reference layers. The complete frozen Git tree supplies the expected member paths and contents independently of zip.",
+      "evidence": "The exact README.md:70 command exited 0. Reading back the archive verified 13 file entries, with every path and unpacked Git blob ID matching the pinned SKILL.md and 12 references. This includes the documentation index read at SKILL.md:24 and the chat reference named at SKILL.md:385.",
+      "decision": "Retain the documented recipe. Its local verification covers a fresh package. Claude's import and response behavior require a host session.",
+      "history": "no finding — the November 23 catalogue records merged PR #1 introducing the ZIP instructions. The November 26 validation checked the 12 reference paths in the source tree. This review checked the actual archive produced by that command."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/cf-advisor-skill/check-delivery.py archive",
+      "result": "The README zip command exited 0. The read-back observer exited 0 after comparing all 13 file members with the frozen Git tree.",
+      "evidence": "delivery-output.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "From the audit root, python3 evidence/public/cf-advisor-skill/check-delivery.py both",
+      "result": "Personal and project ls exited (0, 0) when both copies existed. Observer exit 0.",
+      "evidence": "delivery-output.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "From the audit root, run python3 evidence/public/cf-advisor-skill/check-delivery.py personal-only and then python3 evidence/public/cf-advisor-skill/check-delivery.py project-only",
+      "result": "Personal/project ls exited (0, 2) and (2, 0) respectively. Only the selected location existed in each valid arrangement. Both observers exited 0 after recording the individual statuses.",
+      "evidence": "delivery-output.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "From the audit root, python3 evidence/public/cf-advisor-skill/check-delivery.py missing-entry",
+      "result": "Removing SKILL.md from a disposable personal installation made both ls commands exit 2. The missing-file diagnostic printed No such file or directory. Observer exit 0.",
+      "evidence": "delivery-output.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The installer chooses the personal or project directory. The troubleshooting text independently names both paths and the folder name. Using the chosen installation path for the check would remove that disagreement. The filesystem check still catches an incomplete copy. The README places bundle creation with zip and activation with Claude Code, which docs/why_skills.md:64 describes as a separate host operation.",
+  "proposals": [],
+  "limitations": [
+    "The ZIP check covered a fresh local archive. No upload, skill activation, prompt response, token count or external Cloudflare documentation was verified. The index at references/cloudflare-docs.md:9 identifies the provider source.",
+    "The standalone prompt expectations and Worker tutorial examples were inspected as documentation. The successor named by PR #2 was outside this repository's review."
+  ],
+  "tool_feedback": "For manual diagnostics, capture each command's exit separately from the reader's pass criterion. Both ls commands reported file presence accurately, while the sentence combining them rejected both supported single-scope installations.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 61,
+    "task": "r61_cf_advisor_skill",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "2065e645285acc1e8074ea48ae86fc99ed09ac78",
+      "lines": 544,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md"
+    },
+    {
+      "path": "SKILL.md",
+      "blob_sha": "c24ccbe9010f79f497d7bef9f67d04b27cf421e1",
+      "lines": 585,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md"
+    },
+    {
+      "path": "docs/why_skills.md",
+      "blob_sha": "e075baa40947d354c040a317f32301631c7c4e96",
+      "lines": 706,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/docs/why_skills.md"
+    },
+    {
+      "path": "references/cloudflare-docs.md",
+      "blob_sha": "a8fe4457f79d4e4a586843b626f55088f13aa135",
+      "lines": 216,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/references/cloudflare-docs.md"
+    },
+    {
+      "path": "references/development-lifecycle.md",
+      "blob_sha": "0c043ae5ff502a5974e45fef25dcc7c75bb7e985",
+      "lines": 450,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/references/development-lifecycle.md"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "references/development-lifecycle.md",
+      "line": 83,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/references/development-lifecycle.md#L83"
+    },
+    {
+      "path": "docs/why_skills.md",
+      "line": 64,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/docs/why_skills.md#L64"
+    },
+    {
+      "path": "README.md",
+      "line": 35,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L35"
+    },
+    {
+      "path": "README.md",
+      "line": 449,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L449"
+    },
+    {
+      "path": "README.md",
+      "line": 452,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L452"
+    },
+    {
+      "path": "README.md",
+      "line": 70,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L70"
+    },
+    {
+      "path": "README.md",
+      "line": 84,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L84"
+    },
+    {
+      "path": "README.md",
+      "line": 94,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L94"
+    },
+    {
+      "path": "README.md",
+      "line": 104,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L104"
+    },
+    {
+      "path": "README.md",
+      "line": 27,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L27"
+    },
+    {
+      "path": "README.md",
+      "line": 49,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L49"
+    },
+    {
+      "path": "README.md",
+      "line": 61,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L61"
+    },
+    {
+      "path": "README.md",
+      "line": 455,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L455"
+    },
+    {
+      "path": "README.md",
+      "line": 460,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L460"
+    },
+    {
+      "path": "README.md",
+      "line": 68,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/README.md#L68"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 29,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md#L29"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 385,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md#L385"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 2,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md#L2"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 14,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md#L14"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 15,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md#L15"
+    },
+    {
+      "path": "SKILL.md",
+      "line": 24,
+      "url": "https://github.com/adewale/cf-advisor-skill/blob/c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f/SKILL.md#L24"
+    }
+  ],
+  "evidence_files": {
+    "check-delivery.py": {
+      "bytes": 2842,
+      "sha256": "2a0d4b39194df26b3ba4035fb744097057e28962f40bab4f76c41eedf3ac1df2"
+    },
+    "delivery-output.txt": {
+      "bytes": 2132,
+      "sha256": "57336427befc64e6bd517e3388a4571cb88a5c9b9dd1f1aea67ac250c111ef7c"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 2,
+      "title": "Mark the skill unmaintained and point to cfdoctor",
+      "url": "https://github.com/adewale/cf-advisor-skill/pull/2",
+      "head": "bd72956b881a308a85cc50e364bd6a94030a6538",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        "README.md"
+      ],
+      "paths_sha256": "d0919d5bb7576d4b1a495856f1e561985d1063a8e22c74dfb90a5267c165331d",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/cf-advisor-skill",
+    "revision": "c5b1e314e9eaed3de22c795bcf1ac9bb46707e7f",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:24:58.426520+00:00",
+    "exact_check_runs": [],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 0,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

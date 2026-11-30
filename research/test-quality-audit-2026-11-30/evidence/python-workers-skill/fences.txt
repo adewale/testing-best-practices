@@ -1,0 +1,56 @@
+Python 3.12.14
+pandoc 3.1.11.1
+git version 2.56.1
+9 tracked Markdown files in each temporary index
+
+=== baseline ===
+$ pandoc --from=gfm --to=json skills/python-workers/references/python-workers/README.md
+Quick Start: 1 Python CodeBlock, inside BlockQuote=False; Pandoc exit 0
+CPython compiling the rendered block: valid
+Independent GFM baseline: 202 code blocks; 139 Python; 0 in blockquotes
+$ python3 scripts/check_install_boundary.py
+OK: installable skill boundary is clean: skills/python-workers
+exit 0
+$ python3 scripts/check_code_blocks.py
+202 fenced blocks in 9 Markdown files
+  parsed:  json 1, jsonc 21, python 139, toml 4
+  skipped: (untagged) 18, bash 17, makefile 2 (commands/output/prose, not parsed)
+  of which excerpts: jsonc property fragment 13, python body fragment 11
+OK: 165 code blocks parse
+exit 0
+
+=== unquoted-fault ===
+$ pandoc --from=gfm --to=json skills/python-workers/references/python-workers/README.md
+Quick Start: 1 Python CodeBlock, inside BlockQuote=False; Pandoc exit 0
+CPython compiling the rendered block: expected ':' at snippet line 5
+$ python3 scripts/check_code_blocks.py
+202 fenced blocks in 9 Markdown files
+  parsed:  json 1, jsonc 21, python 139, toml 4
+  skipped: (untagged) 18, bash 17, makefile 2 (commands/output/prose, not parsed)
+  of which excerpts: jsonc property fragment 13, python body fragment 11
+FAIL: skills/python-workers/references/python-workers/README.md:38: python: expected ':'
+exit 1
+
+=== quoted-allowed ===
+$ pandoc --from=gfm --to=json skills/python-workers/references/python-workers/README.md
+Quick Start: 1 Python CodeBlock, inside BlockQuote=True; Pandoc exit 0
+CPython compiling the rendered block: valid
+$ python3 scripts/check_code_blocks.py
+201 fenced blocks in 9 Markdown files
+  parsed:  json 1, jsonc 21, python 138, toml 4
+  skipped: (untagged) 18, bash 17, makefile 2 (commands/output/prose, not parsed)
+  of which excerpts: jsonc property fragment 13, python body fragment 11
+OK: 164 code blocks parse
+exit 0
+
+=== quoted-fault ===
+$ pandoc --from=gfm --to=json skills/python-workers/references/python-workers/README.md
+Quick Start: 1 Python CodeBlock, inside BlockQuote=True; Pandoc exit 0
+CPython compiling the rendered block: expected ':' at snippet line 5
+$ python3 scripts/check_code_blocks.py
+201 fenced blocks in 9 Markdown files
+  parsed:  json 1, jsonc 21, python 138, toml 4
+  skipped: (untagged) 18, bash 17, makefile 2 (commands/output/prose, not parsed)
+  of which excerpts: jsonc property fragment 13, python body fragment 11
+OK: 164 code blocks parse
+exit 0

@@ -100,7 +100,7 @@ The eval score is the minimum relevant rubric dimension, not an average that can
 
 ## Automation strategy
 - `scripts/static-audit.py` is the regression gate for known contradictions and now passes after G1/G2 doc fixes.
-- `scripts/score-evals.py` validates eval shape, taxonomy coverage, and core language coverage with no third-party dependencies.
+- `scripts/score-evals.py` validates shape using the published JSON Schema through the development `jsonschema` dependency, then checks fixture ownership, taxonomy coverage and core language coverage. See the 2026-11-29 amendment in `plan.md`.
 - `scripts/run-fixture-oracles.py` runs good/pass and bad/fail self-tests for fixture oracles across validation honesty, Python, Go, Rust, TypeScript, deterministic time, order pollution, and Go zero values.
 - `scripts/check-all.py` runs all local non-LLM gates.
 - `evals/eval-health.md` defines obsolescence monitoring: saturation, proxy gaming, correlation drift, stale framework assumptions, and rotating probes.

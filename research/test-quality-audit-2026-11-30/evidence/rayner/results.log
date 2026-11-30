@@ -1,0 +1,187 @@
+Node v24.22.3
+
+TRIAL baseline
+$ node --test --test-reporter=spec --test-name-pattern=page budgets count test/page-budget.test.ts
+✔ page budgets count UTF-8 bytes and reject raw or compressed excess independently (81.232521ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 287.415789
+EXIT 0
+$ node --test --test-reporter=spec documented-limits.test.mjs
+accept the last raw byte { bytes: 1572864, gzipBytes: 1609 }
+reject the next raw byte { bytes: 1572865, gzipBytes: 1609 }
+accept the last compressed byte { bytes: 611744, gzipBytes: 460800 }
+reject the next compressed byte { bytes: 611745, gzipBytes: 460801 }
+✔ accept the last raw byte (20.734059ms)
+✔ reject the next raw byte (11.571238ms)
+✔ accept the last compressed byte (27.07043ms)
+✔ reject the next compressed byte (27.912844ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 708.276448
+EXIT 0
+
+TRIAL decimal-kilobytes
+$ node --test --test-reporter=spec --test-name-pattern=page budgets count test/page-budget.test.ts
+✔ page budgets count UTF-8 bytes and reject raw or compressed excess independently (73.508037ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 203.302009
+EXIT 0
+$ node --test --test-reporter=spec documented-limits.test.mjs
+accept the last raw byte { bytes: 1572864, gzipBytes: 1609 }
+reject the next raw byte { bytes: 1572865, gzipBytes: 1609 }
+accept the last compressed byte { bytes: 611744, gzipBytes: 460800 }
+reject the next compressed byte { bytes: 611745, gzipBytes: 460801 }
+✖ accept the last raw byte (16.633384ms)
+✔ reject the next raw byte (11.646871ms)
+✖ accept the last compressed byte (26.889458ms)
+✔ reject the next compressed byte (27.335177ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 692.459138
+
+✖ failing tests:
+
+test at documented-limits.test.mjs:47:3
+✖ accept the last raw byte (16.633384ms)
+  Error: the page is over its size budget, 1572864 raw bytes (limit 1536000) and 1609 gzip bytes (limit 450000); reduce the scenarios or split the explanation
+      at pageSize (file:///tmp/rayner-page-audit-lbd81r22/tools/lib/page-budget.ts:10:11)
+      at TestContext.<anonymous> (file:///tmp/rayner-page-audit-lbd81r22/documented-limits.test.mjs:55:27)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at documented-limits.test.mjs:47:3
+✖ accept the last compressed byte (26.889458ms)
+  Error: the page is over its size budget, 611744 raw bytes (limit 1536000) and 460800 gzip bytes (limit 450000); reduce the scenarios or split the explanation
+      at pageSize (file:///tmp/rayner-page-audit-lbd81r22/tools/lib/page-budget.ts:10:11)
+      at TestContext.<anonymous> (file:///tmp/rayner-page-audit-lbd81r22/documented-limits.test.mjs:55:27)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+EXIT 1
+
+TRIAL dropped-compressed-check
+$ node --test --test-reporter=spec --test-name-pattern=page budgets count test/page-budget.test.ts
+✖ page budgets count UTF-8 bytes and reject raw or compressed excess independently (62.765664ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 182.641701
+
+✖ failing tests:
+
+test at test/page-budget.test.ts:8:1
+✖ page budgets count UTF-8 bytes and reject raw or compressed excess independently (62.765664ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///tmp/rayner-page-audit-7w5mr8yf/test/page-budget.test.ts:15:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /gzip bytes.*reduce the scenarios/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+EXIT 1
+$ node --test --test-reporter=spec documented-limits.test.mjs
+accept the last raw byte { bytes: 1572864, gzipBytes: 1609 }
+reject the next raw byte { bytes: 1572865, gzipBytes: 1609 }
+accept the last compressed byte { bytes: 611744, gzipBytes: 460800 }
+reject the next compressed byte { bytes: 611745, gzipBytes: 460801 }
+✔ accept the last raw byte (16.612393ms)
+✔ reject the next raw byte (11.363816ms)
+✔ accept the last compressed byte (26.961556ms)
+✖ reject the next compressed byte (26.615878ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 684.072756
+
+✖ failing tests:
+
+test at documented-limits.test.mjs:47:3
+✖ reject the next compressed byte (26.615878ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///tmp/rayner-page-audit-7w5mr8yf/documented-limits.test.mjs:54:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /over its size budget/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+EXIT 1
+
+TRIAL equivalent-UTF8-measurement
+$ node --test --test-reporter=spec --test-name-pattern=page budgets count test/page-budget.test.ts
+✔ page budgets count UTF-8 bytes and reject raw or compressed excess independently (77.815842ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 175.883846
+EXIT 0
+$ node --test --test-reporter=spec documented-limits.test.mjs
+accept the last raw byte { bytes: 1572864, gzipBytes: 1609 }
+reject the next raw byte { bytes: 1572865, gzipBytes: 1609 }
+accept the last compressed byte { bytes: 611744, gzipBytes: 460800 }
+reject the next compressed byte { bytes: 611745, gzipBytes: 460801 }
+✔ accept the last raw byte (17.785434ms)
+✔ reject the next raw byte (12.058278ms)
+✔ accept the last compressed byte (28.752153ms)
+✔ reject the next compressed byte (27.927246ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 598.112229
+EXIT 0

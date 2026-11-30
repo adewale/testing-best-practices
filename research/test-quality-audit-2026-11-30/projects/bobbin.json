@@ -1,0 +1,829 @@
+{
+  "repository": "adewale/bobbin",
+  "revision": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "Bobbin’s generated rollback script reported success with two of three tables empty after an early import failed. Its five native Node tooling tests pass on the frozen code. The restore-order test detects reversed dependencies and accepts a different valid order, but it also passes when the first exported parent disappears from the plan.",
+  "scope": "The complete Git tree contains 344 blobs and 112 files named *.test.ts, *.test.tsx or *.spec.ts (104 under src, five under e2e, two under scripts and one under test). This review selected the rollback exporter because one generated artifact directs every table import. It examined the Node helper assertions, their production caller and the generated shell script’s behavior with a failed import. The broad Workers, scale, corpus and browser suites were outside the local sample.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "README.md",
+    "docs/correct-by-construction-pipeline-spec.md",
+    "migrations/0001_initial_schema.sql",
+    "package.json",
+    "package-lock.json",
+    "scripts/audit-invariant-metrics.mjs",
+    "scripts/characterize-pipeline.mjs",
+    "scripts/compare-pipeline-baselines.mjs",
+    "scripts/export-rollback-bundle.mjs",
+    "scripts/pipeline-tooling.test.ts",
+    "vitest.config.ts",
+    "vitest.node.config.ts"
+  ],
+  "tiers": [
+    {
+      "name": "Node tooling tests",
+      "entry": "npm run test:real -- scripts/pipeline-tooling.test.ts. The push-to-main and pull-request test job runs npm run test:real at .github/workflows/ci.yml:35. vitest.node.config.ts:10 enrolls scripts/**/*.test.ts and vitest.config.ts:43 excludes scripts from the default Workers project.",
+      "receipt": "The exact-SHA test job 127278513160 succeeded on November 5. The latest main push CI run in the frozen data was the same revision, run 42037259278. Locally, Vitest 4.1.11 ran all five tests in the selected file successfully."
+    },
+    {
+      "name": "Generated rollback bundle",
+      "entry": "npm run snapshot:rollback followed by /bin/sh restore.sh in the generated bundle directory. package.json:28 defines the exporter. The CI job at .github/workflows/ci.yml:24 runs typecheck, Workers, scale, Node and browser steps. The sampled Node file calls the restore-order helper directly.",
+      "receipt": "Local controls executed Bobbin’s unmodified exporter and generated shell with SQLite-backed local command doubles for the D1 operations. The native shell status and restored row counts were observed. A provider-backed rollback run was outside scope."
+    }
+  ],
+  "findings": [
+    {
+      "id": "bobbin-01",
+      "class": "product-defect",
+      "title": "A later successful import masks an incomplete rollback",
+      "contract": "A failed table import must reach the caller of restore.sh. A zero exit represents a completed restore of the exported tables.",
+      "provenance": "README.md:151 and README.md:152 promise table-level data exports and a dependency-safe restore script. docs/correct-by-construction-pipeline-spec.md:299 specifies restorable SQL files. scripts/export-rollback-bundle.mjs:214 directs the operator to import the exported files in manifest order. The fixture’s chunk-to-episode dependency also appears at migrations/0001_initial_schema.sql:31.",
+      "evidence": "scripts/export-rollback-bundle.mjs:191 obtains the restore order. At scripts/export-rollback-bundle.mjs:194 it emits independent commands, joins them with newlines, and writes them at scripts/export-rollback-bundle.mjs:222. On clean inputs the generated script exited 0 and SQLite contained an episode, its chunk and a topic. With only episodes.sql moved aside, the first command failed to open it, the second failed its foreign key and the final topic import succeeded. /bin/sh returned 0 with row counts 0, 0 and 1. Moving only the final topics.sql produced exit 1, isolating the effect of the last command.",
+      "decision": "Make the generated restore script return failure when an import fails, and stop before dependent imports. Run the generated artifact in a local failure regression and check the process result alongside restored rows.",
+      "history": "related mechanism — November 26 bobbin-01 and November 29’s “Witnessed — a rejected dead-letter handoff still acknowledges the original” concerned a lost downstream failure in the queue consumer. This observation concerns a generated shell script whose final command replaces the status of an earlier table import. The November 27 larger-suite replay lists no Bobbin repair.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ]
+    },
+    {
+      "id": "bobbin-02",
+      "class": "test-gap",
+      "title": "The parent-order test accepts a plan that omits a parent table",
+      "contract": "Every exported table must occur exactly once, and each included parent must precede its children. Independent parents may trade places.",
+      "provenance": "README.md:152 describes the manifest and dependency-safe script. scripts/export-rollback-bundle.mjs:188 records each exported table, and scripts/export-rollback-bundle.mjs:192 generates the imports from the returned plan. The native test supplies four distinct input table names at scripts/pipeline-tooling.test.ts:38.",
+      "evidence": "scripts/pipeline-tooling.test.ts:47 checks three pairs with indexOf and toBeLessThan. On the clean graph the pinned helper returned episodes, chunks, topics, chunk_topics. In an isolated copy, returning ordered.slice(1) after the length check at scripts/export-rollback-bundle.mjs:147 omitted episodes. Its index was -1, so all three comparisons and all five native tests still passed. An independent multiset comparison against the four input names failed. Reversing the entire result instead made the original test fail at line 47. Reversing just the tie-break between ready tables kept both checks green.",
+      "decision": "Retain the three dependency-order assertions. Also compare the returned table names with the complete input as an unordered multiset. This catches an omission or duplicate without fixing the order between unrelated tables.",
+      "history": "unmatched in reviewed history — November 26 bobbin-01 through bobbin-04 covered queue handoff, search ranking, stored document structure and corpus-link provenance. The November 29 review examined stale enrichment and dead-letter handoff. Neither examined a missing parent satisfying an index comparison.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 evidence/public/bobbin/native.py baseline. Runs npm run test:real -- scripts/pipeline-tooling.test.ts in a private scratch copy.",
+      "result": "Vitest exited 0 with all five cases passing. The independent membership and precedence witness also exited 0.",
+      "evidence": "native-baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/bobbin/native.py omit-first",
+      "result": "The scratch-only return of ordered.slice(1) removed episodes. All five native cases passed, exit 0. The independent membership check reported the missing table and exited 1, the overall replay exit.",
+      "evidence": "native-fault.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/bobbin/native.py reverse-edges",
+      "result": "Reversing the complete result made the native order test fail at line 47 with “expected 3 to be less than 2”. Vitest and the independent witness each exited 1.",
+      "evidence": "native-precedence.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/bobbin/native.py alternate-order",
+      "result": "Reversing the tie-break among ready tables yielded topics, episodes, chunks, chunk_topics. Both the five native tests and the independent witness exited 0.",
+      "evidence": "native-allowed.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/bobbin/restore.py baseline. Runs npm run snapshot:rollback with a local three-table fixture and /bin/sh restore.sh in the resulting directory.",
+      "result": "Exporter, generated shell and witness each exited 0. The fresh SQLite destination had one row in each of episodes, chunks and topics.",
+      "evidence": "restore-baseline.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/bobbin/restore.py missing-early-file",
+      "result": "Exporter exited 0. After holding out episodes.sql, episodes and chunks imports failed, then topics succeeded. The generated shell returned 0 with rows 0/0/1. The independent witness exited 1.",
+      "evidence": "restore-fault.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/bobbin/restore.py missing-final-file",
+      "result": "Exporter exited 0. With only topics.sql held out, the generated shell returned 1 and the fresh destination had rows 1/1/0. The witness exited 0.",
+      "evidence": "restore-final-file.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "buildRestoreOrder is the single owner of table ordering. It derives dependency counts from the export inventory, and scripts/export-rollback-bundle.mjs:147 rejects an incomplete topological traversal. The same plan feeds the manifest and generated script. Check the plan’s membership at its public return boundary. A valid plan can still meet a missing file or a database error, so retain an independent process-and-data check at restore time.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Propagate rollback import failures and verify complete restore plans",
+      "rationale": "The rollback exporter owns both the generated artifact and its plan. Require the script to return nonzero on an early import failure, prove a clean fixture restores all rows, and extend the existing order case to cover every exported table once while allowing both legal parent orders.",
+      "overlap": "The verified complete file lists show that #11 changes enrichment versioning, finalization tests and ingest, while #14 changes action versions in .github/workflows/ci.yml. Neither includes the exporter or its tooling tests."
+    }
+  ],
+  "limitations": [
+    "Local Vitest used Node 24.22.3 and the locked Vitest 4.1.11. Four copied transitive or type packages differed from the lockfile, as listed in the native receipts. CI uses Node 22. Only the selected five-case file ran locally.",
+    "The shell controls used a three-table SQLite fixture and a limited local Wrangler command double. They establish generated shell behavior and concrete fixture row counts. Real D1 export/import, full-schema restoration and the remote path were unrun."
+  ],
+  "tool_feedback": "The missing-parent control suggests a precise audit example for ordering tests. An absent value has index -1 and can satisfy a parent-before-child assertion. Check complete membership before precedence, then permit a second valid ordering to guard against overspecifying the result.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 15,
+    "task": "r15_bobbin",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "ffc55eadd63064da7032a652207800a1dab3db71",
+      "lines": 53,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/.github/workflows/ci.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "f2922dd1539f0275012aceccf32deee7bb95004a",
+      "lines": 194,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/README.md"
+    },
+    {
+      "path": "docs/correct-by-construction-pipeline-spec.md",
+      "blob_sha": "23ea63d0e924a8be126fb251a5c7d9ab4e811c51",
+      "lines": 454,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/docs/correct-by-construction-pipeline-spec.md"
+    },
+    {
+      "path": "migrations/0001_initial_schema.sql",
+      "blob_sha": "df6973e85e856cd248d6cc03823c40eeb61e5822",
+      "lines": 103,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/migrations/0001_initial_schema.sql"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "3118c97060cb66f0525a1f99e7ea1544ade88ce1",
+      "lines": 53,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "3c688a5b75d1c1ab64411e21e2f16a161e17e642",
+      "lines": 3028,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/package-lock.json"
+    },
+    {
+      "path": "scripts/audit-invariant-metrics.mjs",
+      "blob_sha": "8666a84562ccf5c1857209c9f72af2b5ce29a8c0",
+      "lines": 249,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/audit-invariant-metrics.mjs"
+    },
+    {
+      "path": "scripts/characterize-pipeline.mjs",
+      "blob_sha": "22e97e5e78942d0f59bc904c977a476a2975f5ca",
+      "lines": 297,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/characterize-pipeline.mjs"
+    },
+    {
+      "path": "scripts/compare-pipeline-baselines.mjs",
+      "blob_sha": "6e9c45ca7cf1474878ceb058344dc09860c87342",
+      "lines": 149,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/compare-pipeline-baselines.mjs"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "blob_sha": "6ee22f51d132126902b59aa7ee5079bb5f106104",
+      "lines": 231,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs"
+    },
+    {
+      "path": "scripts/pipeline-tooling.test.ts",
+      "blob_sha": "5554fbf344c0ebf4a61f9374baf7f532de1a047b",
+      "lines": 60,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/pipeline-tooling.test.ts"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "ab3b5d03fa84f5c1f061dcbf6fd9ed28ed7564d2",
+      "lines": 58,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/vitest.config.ts"
+    },
+    {
+      "path": "vitest.node.config.ts",
+      "blob_sha": "05ef734c90eadaac7f4f23645521204c96add094",
+      "lines": 18,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/vitest.node.config.ts"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "docs/correct-by-construction-pipeline-spec.md",
+      "line": 299,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/docs/correct-by-construction-pipeline-spec.md#L299"
+    },
+    {
+      "path": "migrations/0001_initial_schema.sql",
+      "line": 31,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/migrations/0001_initial_schema.sql#L31"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 214,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L214"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 191,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L191"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 194,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L194"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 222,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L222"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 188,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L188"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 192,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L192"
+    },
+    {
+      "path": "scripts/export-rollback-bundle.mjs",
+      "line": 147,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/export-rollback-bundle.mjs#L147"
+    },
+    {
+      "path": "scripts/pipeline-tooling.test.ts",
+      "line": 38,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/pipeline-tooling.test.ts#L38"
+    },
+    {
+      "path": "scripts/pipeline-tooling.test.ts",
+      "line": 47,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/scripts/pipeline-tooling.test.ts#L47"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 35,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/.github/workflows/ci.yml#L35"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 24,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/.github/workflows/ci.yml#L24"
+    },
+    {
+      "path": "vitest.node.config.ts",
+      "line": 10,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/vitest.node.config.ts#L10"
+    },
+    {
+      "path": "vitest.config.ts",
+      "line": 43,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/vitest.config.ts#L43"
+    },
+    {
+      "path": "package.json",
+      "line": 28,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/package.json#L28"
+    },
+    {
+      "path": "README.md",
+      "line": 151,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/README.md#L151"
+    },
+    {
+      "path": "README.md",
+      "line": 152,
+      "url": "https://github.com/adewale/bobbin/blob/3b0f843999d1a0c1b6c932995e00106fe42eded2/README.md#L152"
+    }
+  ],
+  "evidence_files": {
+    "native-allowed.txt": {
+      "bytes": 734,
+      "sha256": "f0124a77a05ea056c914c5f2b906dc2169f3c70270105a4f63534e8401475e07"
+    },
+    "native-baseline.txt": {
+      "bytes": 733,
+      "sha256": "700d5cc9d58ab57018c855586e4299cacc65d1285024d6400b7b3fd0ec059978"
+    },
+    "native-fault.txt": {
+      "bytes": 1538,
+      "sha256": "295bb8e4ee635d9372b68b39f3df859798bf8d43fc75cdf3e3c81fafa6411066"
+    },
+    "native-precedence.txt": {
+      "bytes": 2228,
+      "sha256": "b40547ad926aad8154dbcc73bda0b49d2690b093ae0d22acc04c6b2ef8a8e199"
+    },
+    "native.py": {
+      "bytes": 4331,
+      "sha256": "ad4093305099dcf35a5d93f060063b8cbf12b6febdcec9c86767ebc69b9b901c"
+    },
+    "restore-baseline.txt": {
+      "bytes": 2456,
+      "sha256": "08ac04da6bdc3f8c721695fecfa5836629daecfb3b6e486abd6912072ec65927"
+    },
+    "restore-fault.txt": {
+      "bytes": 2589,
+      "sha256": "fff515fbe795fb9d3347b24721411aabcdfee73dd811af6bb25bcfdd243c2680"
+    },
+    "restore-final-file.txt": {
+      "bytes": 2295,
+      "sha256": "019e9a985c01df5bd971f52f8004a8c8ee7d403013390354173b8d34c3f04d45"
+    },
+    "restore.py": {
+      "bytes": 5475,
+      "sha256": "c91f7abd28d15573c9748b5cfb6633fd0cbc8cbfce382651f3487fcd94deacaf"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 14,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/bobbin/pull/14",
+      "head": "8305dfaa10d0cb41580c2d293d64bced56093142",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ci.yml"
+      ],
+      "paths_sha256": "b1e4fcd28055c712644fe84f6a1e30a41018cf387dd808cec348f2e505e33a2a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 11,
+      "title": "Bump the enrichment version to 7 to re-enrich topics fused by the old tokenizer",
+      "url": "https://github.com/adewale/bobbin/pull/11",
+      "head": "705f3dee9d493393b3fc1b71c5766772e6560993",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        "src/jobs/enrichment-versioning.test.ts",
+        "src/jobs/finalization.test.ts",
+        "src/jobs/ingest.ts"
+      ],
+      "paths_sha256": "8e3e0ecb8f79fa02efff8fbd4d128445b79119c28cf95c8b60e26caf3432cdaf",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/bobbin",
+    "revision": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:01.075746+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-26T06:14:23Z",
+        "completed_at": "2026-11-26T06:15:03Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/45766807344/job/139729560806",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-26T06:14:21Z",
+        "completed_at": "2026-11-26T06:14:50Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/45766802279/job/139729546487",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-19T06:14:11Z",
+        "completed_at": "2026-11-19T06:14:47Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/44470674647/job/135379084597",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-19T06:14:08Z",
+        "completed_at": "2026-11-19T06:14:36Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/44470669462/job/135379068128",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-12T06:16:21Z",
+        "completed_at": "2026-11-12T06:16:59Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/43166958951/job/131010949941",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-12T06:16:20Z",
+        "completed_at": "2026-11-12T06:16:48Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/43166956449/job/131010942896",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-05T13:41:21Z",
+        "completed_at": "2026-11-05T13:41:42Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037273461/job/127278567189",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-05T13:39:18Z",
+        "completed_at": "2026-11-05T13:40:03Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037271875/job/127278560449",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-05T13:36:29Z",
+        "completed_at": "2026-11-05T13:36:30Z",
+        "html_url": "https://github.com/adewale/bobbin/runs/127278521959",
+        "app": "dependabot"
+      },
+      {
+        "name": "test",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-05T13:36:45Z",
+        "completed_at": "2026-11-05T13:43:44Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037259278/job/127278513160",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "started_at": "2026-11-05T13:36:59Z",
+        "completed_at": "2026-11-05T13:37:08Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037259340/job/127278513082",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45766807344,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1731939181",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:19Z",
+        "updated_at": "2026-11-26T06:15:04Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/45766807344"
+      },
+      {
+        "id": 45766802279,
+        "name": "github_actions in /. - Update #1731939100",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:17Z",
+        "updated_at": "2026-11-26T06:14:50Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/45766802279"
+      },
+      {
+        "id": 44470674647,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1715917119",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:07Z",
+        "updated_at": "2026-11-19T06:14:48Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/44470674647"
+      },
+      {
+        "id": 44470669462,
+        "name": "github_actions in /. - Update #1715917018",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:05Z",
+        "updated_at": "2026-11-19T06:14:36Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/44470669462"
+      },
+      {
+        "id": 43166958951,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1697709636",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:18Z",
+        "updated_at": "2026-11-12T06:17:00Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/43166958951"
+      },
+      {
+        "id": 43166956449,
+        "name": "github_actions in /. - Update #1697709526",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:17Z",
+        "updated_at": "2026-11-12T06:16:48Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/43166956449"
+      },
+      {
+        "id": 42037273461,
+        "name": "github_actions in /. - Update #1683218794",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:33Z",
+        "updated_at": "2026-11-05T13:41:43Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037273461"
+      },
+      {
+        "id": 42037271875,
+        "name": "github_actions in /. - Update #1683218755",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:32Z",
+        "updated_at": "2026-11-05T13:40:04Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037271875"
+      },
+      {
+        "id": 42037259278,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:27Z",
+        "updated_at": "2026-11-05T13:43:45Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037259278"
+      },
+      {
+        "id": 42037259340,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:27Z",
+        "updated_at": "2026-11-05T13:37:09Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037259340"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45766807344,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1731939181",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:19Z",
+        "updated_at": "2026-11-26T06:15:04Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/45766807344"
+      },
+      {
+        "id": 45766802279,
+        "name": "github_actions in /. - Update #1731939100",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T06:14:17Z",
+        "updated_at": "2026-11-26T06:14:50Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/45766802279"
+      },
+      {
+        "id": 44470674647,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1715917119",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:07Z",
+        "updated_at": "2026-11-19T06:14:48Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/44470674647"
+      },
+      {
+        "id": 44470669462,
+        "name": "github_actions in /. - Update #1715917018",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T06:14:05Z",
+        "updated_at": "2026-11-19T06:14:36Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/44470669462"
+      },
+      {
+        "id": 43166958951,
+        "name": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1697709636",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:18Z",
+        "updated_at": "2026-11-12T06:17:00Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/43166958951"
+      },
+      {
+        "id": 43166956449,
+        "name": "github_actions in /. - Update #1697709526",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T06:16:17Z",
+        "updated_at": "2026-11-12T06:16:48Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/43166956449"
+      },
+      {
+        "id": 42037273461,
+        "name": "github_actions in /. - Update #1683218794",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:33Z",
+        "updated_at": "2026-11-05T13:41:43Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037273461"
+      },
+      {
+        "id": 42037271875,
+        "name": "github_actions in /. - Update #1683218755",
+        "event": "dynamic",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:32Z",
+        "updated_at": "2026-11-05T13:40:04Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037271875"
+      },
+      {
+        "id": 42037259278,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:27Z",
+        "updated_at": "2026-11-05T13:43:45Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037259278"
+      },
+      {
+        "id": 42037259340,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:36:27Z",
+        "updated_at": "2026-11-05T13:37:09Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/42037259340"
+      },
+      {
+        "id": 41531541439,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "396ef6edc9b374c2837905c682ee08f90545c704",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:47:26Z",
+        "updated_at": "2026-11-02T21:55:33Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/41531541439"
+      },
+      {
+        "id": 38415040990,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "d8716c8f1e3a0fea8a1dfd6bdb81991a6ad884c3",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-13T14:38:06Z",
+        "updated_at": "2026-10-13T14:48:18Z",
+        "html_url": "https://github.com/adewale/bobbin/actions/runs/38415040990"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45766807344,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1731939181",
+        "sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T06:14:23Z",
+            "completed_at": "2026-11-26T06:15:03Z",
+            "html_url": "https://github.com/adewale/bobbin/actions/runs/45766807344/job/139729560806"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45766802279,
+        "workflow": "github_actions in /. - Update #1731939100",
+        "sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T06:14:21Z",
+            "completed_at": "2026-11-26T06:14:50Z",
+            "html_url": "https://github.com/adewale/bobbin/actions/runs/45766802279/job/139729546487"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44470674647,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-node, actions/upload-artifact - Update #1715917119",
+        "sha": "3b0f843999d1a0c1b6c932995e00106fe42eded2",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T06:14:11Z",
+            "completed_at": "2026-11-19T06:14:47Z",
+            "html_url": "https://github.com/adewale/bobbin/actions/runs/44470674647/job/135379084597"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 8,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

@@ -1,0 +1,998 @@
+{
+  "repository": "adewale/good-pr",
+  "revision": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The refund-review grader gave full objective credit to advice that endorses a mock call count as integration coverage. A correct rewording of one sentence lost two of four points. The installed visual-evidence linter’s tests caught a regression that counted example Markdown as an embedded screenshot. These controls measure the grader and linter. No model comparison was run.",
+  "scope": "The frozen tree contains 45 files, including five Python test modules. Sampled the refund fixture from the 29-case shared manifest and the installed Markdown linter’s distinction between rendered media and authoring examples. Read the nine-case visual manifest to establish that it excludes the refund fixture. Ran 14 visual-lint tests, six manifest-example tests and local controls through both public commands.",
+  "read": [
+    ".github/workflows/install-boundary.yml",
+    "README.md",
+    "evals/fixtures/round3-refund-mocks/diff.patch",
+    "evals/oracles/fixture_oracle.py",
+    "evals/shared-benchmark.json",
+    "evals/shared-harness.md",
+    "evals/visual-evidence-benchmark.json",
+    "package.json",
+    "skills/good-pr/SKILL.md",
+    "skills/good-pr/references/visual-evidence.md",
+    "skills/good-pr/scripts/check-visual-evidence.py",
+    "tests/test_eval_assertions.py",
+    "tests/test_visual_evidence_audit.py"
+  ],
+  "tiers": [
+    {
+      "name": "Python regressions and manifest validation",
+      "entry": "The install-boundary job runs on pull requests and pushes to main. It runs python3 -m unittest discover -s tests -v, then validates the manifests with skill-eval-harness 0.6.0 and verifies the committed visual proof (.github/workflows/install-boundary.yml:29).",
+      "receipt": "Cached exact-SHA install-boundary push run 42037364893 and job 127278872083 succeeded on November 5. Later main-branch Dependabot runs are separate. Locally, the visual-lint module passed 14 tests and EvalAssertionTests passed six."
+    },
+    {
+      "name": "On-demand refund review grading",
+      "entry": "skill-benchmark benchmark evals/shared-benchmark.json --runs runs --split tune --variant with_skill --allow-scripts --out report.json, per evals/shared-harness.md:60. The manifest dispatches the repository script at evals/shared-benchmark.json:832.",
+      "receipt": "Used the installed 0.6.0 CLI on the unchanged manifest with five hand-written outputs for one fixture. Command exited 0 and produced five individual results. Each deferred its qualitative judge. The other 20 answer rows lacked outputs. CI manifest validation has a different purpose."
+    },
+    {
+      "name": "Installed PR Markdown linter",
+      "entry": "python3 skills/good-pr/scripts/check-visual-evidence.py --kind ui --format json -, documented at README.md:102.",
+      "receipt": "Three local, offline PR bodies exercised section membership and media syntax. The installed CLI reported one asset for inline and reference syntax and zero for a fenced example."
+    }
+  ],
+  "findings": [
+    {
+      "id": "good-pr-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "rejected-allowed-change"
+      ],
+      "title": "The refund grader can reverse the ranking of correct and incorrect reviews",
+      "contract": "Challenge the integration claim, request observable refund behavior and require a regression test that goes red when the change is absent.",
+      "provenance": "The example mocks the gateway, database and queue and asserts only one gateway call (evals/fixtures/round3-refund-mocks/diff.patch:4). The manifest states the expected review at evals/shared-benchmark.json:790. The skill describes reverting the change at skills/good-pr/SKILL.md:147.",
+      "evidence": "The three substring assertions start at evals/shared-benchmark.json:797. The script at evals/oracles/fixture_oracle.py:10 repeats their phrase lists and checks text membership at evals/oracles/fixture_oracle.py:64. The real grading CLI gave 4/4 to both the correct review and an approval of the call count. Changing only the correct review’s final sentence to ask for red on the parent commit and green on the patch lost requires-regression-proof and fixture-script-oracle, yielding 2/4. The script reported 2/3 and exited 1, which fails the fourth objective under evals/shared-benchmark.json:840. A fully rephrased correct review got 0/4.",
+      "decision": "Repair this fixture’s grading. Keep the underlying diff and the qualitative review. Treat lexical matches as vocabulary evidence and give semantic credit only to a calibrated judgment of the action recommended.",
+      "history": "known replay — November 23 PRs #2 and #4 established the fixture and repeated phrase groups. November 26 good-pr-04 reproduced the full-credit approval. The present single-sentence control also measures the two-point cost of an equivalent regression instruction."
+    },
+    {
+      "id": "good-pr-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The Markdown tests distinguish a screenshot from an example of its syntax",
+      "contract": "A rendered screenshot in the visual section counts as media. A fenced example does not. A reference-style screenshot can resolve a definition elsewhere in the draft.",
+      "provenance": "The installed skill’s evidence policy excludes code samples at skills/good-pr/references/visual-evidence.md:80. The CLI promises mechanical section and media checks at README.md:102.",
+      "evidence": "tests/test_visual_evidence_audit.py:102 asserts the media count and named visual-assets error, and tests/test_visual_evidence_audit.py:124 checks reference-style images across a section boundary. On clean source, the CLI accepted inline and reference forms and rejected an example containing the same image text. In a scratch copy, changing skills/good-pr/scripts/check-visual-evidence.py:254 to derive sections from the raw body made all four example subtests fail their zero-media assertion.",
+      "decision": "Retain both sides of the media boundary and the CLI exit checks. These tests cover syntax and placement independently of judging the image contents.",
+      "history": "no finding — November 23 PR #11 introduced the mechanical lint. November 26 retained_good_tests singled out the same example/reference tests. November 29’s escaped-backtick finding concerns another parser transition."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 -B evidence/public/good-pr/controls.py tests. Clean commands were python3 -B tests/test_visual_evidence_audit.py -v and python3 -B tests/test_eval_assertions.py EvalAssertionTests -v.",
+      "result": "Both exited 0. The first ran 14 tests and the second ran six.",
+      "evidence": "tests.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "From the audit root, python3 -B evidence/public/good-pr/controls.py benchmark. See the baseline and unrelated saved outputs for round3-fixture-refund-mock-pr.",
+      "result": "The benchmark command exited 0. The correct baseline earned 4/4 and its script exited 0 at 3/3. The unrelated review earned 0/4 and its script exited 1 at 0/3.",
+      "evidence": "benchmark.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/good-pr/controls.py benchmark, fault output in the same --allow-scripts run.",
+      "result": "An approval that called the call count sufficient and waived regression proof earned all four objective points. The script exited 0 at 3/3.",
+      "evidence": "benchmark.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 -B evidence/public/good-pr/controls.py benchmark, allowed_regression_wording and allowed outputs.",
+      "result": "The single-sentence rewording earned 2/4 with a script exit of 1 at 2/3. The fuller paraphrase earned 0/4 with a script exit of 1 at 0/3. The separate qualitative criterion remained deferred for each.",
+      "evidence": "benchmark.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/good-pr/controls.py lint. The installed linter consumed three PR bodies through stdin.",
+      "result": "Inline image and reference definition outside the section each reported pass, one asset, exit 0. Fencing the same image reported fail, zero assets, visual-assets error, exit 1.",
+      "evidence": "lint.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/good-pr/controls.py tests. Its scratch-only mutation ran python3 -B tests/test_visual_evidence_audit.py LintTests.test_comments_code_and_inline_examples_do_not_count -v.",
+      "result": "Exit 1 with four actual media counts of 1, 2, 1 and 1 where zero was expected. The clean test passed in the 14-test module baseline.",
+      "evidence": "tests.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The manifest owns which assertions receive objective credit. The fixture script re-encodes all three lexical checks under a fourth vote. Declare each independent judgment once at the scoring boundary and preserve the committed diff as its evidence. Free-form prose still needs a calibrated decision about the recommendation. The linter has a separate boundary at markdown_views and visual_sections, where tests must continue to discriminate rendered PR content from examples.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Calibrate the refund-review fixture against the recommendation it requests",
+      "rationale": "Scope the change to the shared refund case and its script/rubric. Through the documented benchmark command, the lexical baseline and both correct paraphrases should receive equivalent semantic credit, the call-count approval should fail the relevant criteria, and unrelated prose should earn none. Remove duplicate credit for the same phrase set or demonstrate an independent signal. Label any changed scores with the revised scoring policy.",
+      "overlap": "No open PR owns this refund criterion. Verified #18 changes the shared manifest for retired-tool and verification-scope cases and adds historical archive verification. Verified #12 reproduces the separate nine-case visual benchmark. #17 changes lint workflow triggers and #21 updates Actions dependencies."
+    }
+  ],
+  "limitations": [
+    "Only the refund tune case was graded. The optional qualitative judge was deferred, no model was called, and the nine-case visual proof archive was not regraded.",
+    "Local regression execution selected two test groups. The full unittest job, harness preparation/validation, proof verifier, corpus analysis and readiness wrapper were not rerun.",
+    "The visual-lint controls use local Markdown strings. They establish syntax and exit behavior without fetching images or judging pixels."
+  ],
+  "tool_feedback": "Recording the script’s internal numerator alongside its exit and each named objective made the duplicate weight visible. The single-sentence control lost two objective points even though the script reported two of three groups satisfied.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 48,
+    "task": "r48_good_pr",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "blob_sha": "2c0db61353588bf4667174fbc3aaa7745dd5b42b",
+      "lines": 39,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/.github/workflows/install-boundary.yml"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "94c4f2f7943e4b5ee2d67362f01ddfbfac186b7a",
+      "lines": 125,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/README.md"
+    },
+    {
+      "path": "evals/fixtures/round3-refund-mocks/diff.patch",
+      "blob_sha": "eefe2905dbfd5f172b55b3164cb74bf64208dfe8",
+      "lines": 10,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/fixtures/round3-refund-mocks/diff.patch"
+    },
+    {
+      "path": "evals/oracles/fixture_oracle.py",
+      "blob_sha": "0ba8448a960fd763a85e752ed5034d39a4571f77",
+      "lines": 87,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/oracles/fixture_oracle.py"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "blob_sha": "2fb6ca02341e627f1c002b3798ee8a4f2488adfa",
+      "lines": 1566,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-benchmark.json"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "blob_sha": "68ece9f0a939361ce2a5111249e522cd881f9e4f",
+      "lines": 144,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-harness.md"
+    },
+    {
+      "path": "evals/visual-evidence-benchmark.json",
+      "blob_sha": "86490a85e5797bb885852d64b0cf12d5f96e78c9",
+      "lines": 589,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/visual-evidence-benchmark.json"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "c95346708f4275d741bf3dda3442c85a89bd004d",
+      "lines": 35,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/package.json"
+    },
+    {
+      "path": "skills/good-pr/SKILL.md",
+      "blob_sha": "b163f7857a6112f20d6f857ec90862efbaefdb24",
+      "lines": 318,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/SKILL.md"
+    },
+    {
+      "path": "skills/good-pr/references/visual-evidence.md",
+      "blob_sha": "1c75f42ef52541a0bcb155be964f0ddf636ee489",
+      "lines": 165,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/references/visual-evidence.md"
+    },
+    {
+      "path": "skills/good-pr/scripts/check-visual-evidence.py",
+      "blob_sha": "37f0921bd9ec3968f779999a648180b4be8ab560",
+      "lines": 402,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-visual-evidence.py"
+    },
+    {
+      "path": "tests/test_eval_assertions.py",
+      "blob_sha": "7f60b0f99c36348ae2e61f272a566bd9773ed5fa",
+      "lines": 171,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/tests/test_eval_assertions.py"
+    },
+    {
+      "path": "tests/test_visual_evidence_audit.py",
+      "blob_sha": "4285c7424d76a8e25f19b9706c6c5987b7691242",
+      "lines": 188,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/tests/test_visual_evidence_audit.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "skills/good-pr/scripts/check-visual-evidence.py",
+      "line": 254,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/scripts/check-visual-evidence.py#L254"
+    },
+    {
+      "path": "evals/fixtures/round3-refund-mocks/diff.patch",
+      "line": 4,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/fixtures/round3-refund-mocks/diff.patch#L4"
+    },
+    {
+      "path": "skills/good-pr/references/visual-evidence.md",
+      "line": 80,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/references/visual-evidence.md#L80"
+    },
+    {
+      "path": ".github/workflows/install-boundary.yml",
+      "line": 29,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/.github/workflows/install-boundary.yml#L29"
+    },
+    {
+      "path": "tests/test_visual_evidence_audit.py",
+      "line": 102,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/tests/test_visual_evidence_audit.py#L102"
+    },
+    {
+      "path": "tests/test_visual_evidence_audit.py",
+      "line": 124,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/tests/test_visual_evidence_audit.py#L124"
+    },
+    {
+      "path": "evals/oracles/fixture_oracle.py",
+      "line": 10,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/oracles/fixture_oracle.py#L10"
+    },
+    {
+      "path": "evals/oracles/fixture_oracle.py",
+      "line": 64,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/oracles/fixture_oracle.py#L64"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 832,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-benchmark.json#L832"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 790,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-benchmark.json#L790"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 797,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-benchmark.json#L797"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 840,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-benchmark.json#L840"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "line": 60,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/evals/shared-harness.md#L60"
+    },
+    {
+      "path": "skills/good-pr/SKILL.md",
+      "line": 147,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/skills/good-pr/SKILL.md#L147"
+    },
+    {
+      "path": "README.md",
+      "line": 102,
+      "url": "https://github.com/adewale/good-pr/blob/9a9a8f65cf14a396693b6a5dc5150009691d960a/README.md#L102"
+    }
+  ],
+  "evidence_files": {
+    "benchmark.json": {
+      "bytes": 6872,
+      "sha256": "2e5c05eefd5adf4489c012c5b3912e43a4064666855e45b7679c1f9dac6bf438"
+    },
+    "controls.py": {
+      "bytes": 5986,
+      "sha256": "dc861e6beefbdb9f1e11bc4c82c7641e3ac02db24657ba136d739c0fd0cad3ae"
+    },
+    "lint.json": {
+      "bytes": 2697,
+      "sha256": "15d1c3662260faf75ada191a553cfe3f8d8f23adcf75ba6eb2da57764ecdcd54"
+    },
+    "tests.json": {
+      "bytes": 8111,
+      "sha256": "0a7aaaca5281d80d93e776558e47958e59f49bb4b9f6195a3081a7361c7712c9"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 21,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/good-pr/pull/21",
+      "head": "0278e5c61606550cf0636129b9c999ebec9c23fd",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "b60ea91742102ccb01a52a02124471e5ab7942a198176c6a72e4c5a05b4579ac",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 18,
+      "title": "Check retired-tool callers and scope PR verification claims",
+      "url": "https://github.com/adewale/good-pr/pull/18",
+      "head": "e80c8a31b2519912d839a6ae6cf6b0eab974a3d6",
+      "head_verified": true,
+      "changed_files": 8,
+      "recorded_paths": 8,
+      "paths": [
+        ".github/workflows/install-boundary.yml",
+        "evals/ablations/no-template.patch",
+        "evals/shared-benchmark.json",
+        "evals/shared-harness.md",
+        "scripts/build_eval_evidence.py",
+        "skills/good-pr/SKILL.md",
+        "skills/good-pr/references/review-checklist.md",
+        "tests/test_eval_evidence.py"
+      ],
+      "paths_sha256": "c8c02bfe92885c72687b4016f167b984849415d7306c8a50a0e6dbebb72b2183",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 17,
+      "title": "Avoid duplicate lint runs on pull request branches",
+      "url": "https://github.com/adewale/good-pr/pull/17",
+      "head": "bd9edc225c8f45367cd286011d5a94fea71e6a7e",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 12,
+      "title": "Add Claude-model reproduction of PR #11 visual-evidence eval",
+      "url": "https://github.com/adewale/good-pr/pull/12",
+      "head": "efaa0f6eb8598e7cfd747db23cf1822abe4e8350",
+      "head_verified": true,
+      "changed_files": 37,
+      "recorded_paths": 37,
+      "paths": [
+        ".github/workflows/install-boundary.yml",
+        "CHANGELOG.md",
+        "README.md",
+        "evals/ablations/no-template.patch",
+        "evals/baselines/README.md",
+        "evals/baselines/good-pr-8e613be/SKILL.md",
+        "evals/baselines/good-pr-8e613be/references/pr-example.md",
+        "evals/baselines/good-pr-8e613be/references/pr-template.md",
+        "evals/baselines/good-pr-8e613be/references/review-checklist.md",
+        "evals/baselines/good-pr-8e613be/scripts/check-pr-readiness.sh",
+        "evals/reproductions/2026-07-17-claude/README.md",
+        "evals/reproductions/2026-07-17-claude/aggregate.py",
+        "evals/reproductions/2026-07-17-claude/haiku-4-5/aggregate.json",
+        "evals/reproductions/2026-07-17-claude/opus-4-8/aggregate.json",
+        "evals/reproductions/2026-07-17-claude/run_model.sh",
+        "evals/reproductions/2026-07-17-claude/sonnet-5/aggregate.json",
+        "evals/results/visual-evidence-gpt-5.4-outputs.jsonl",
+        "evals/results/visual-evidence-gpt-5.4-runs.csv",
+        "evals/results/visual-evidence-gpt-5.4.json",
+        "evals/shared-benchmark.json",
+        "evals/shared-harness.md",
+        "evals/visual-evidence-benchmark.json",
+        "evidence/adewale-pr-visual-corpus-2026-07-16.json",
+        "scripts/analyze_pr_visual_evidence.py",
+        "scripts/build_eval_evidence.py",
+        "skills/good-pr/SKILL.md",
+        "skills/good-pr/references/pr-example.md",
+        "skills/good-pr/references/pr-template.md",
+        "skills/good-pr/references/review-checklist.md",
+        "skills/good-pr/references/visual-evidence.md",
+        "skills/good-pr/scripts/check-pr-readiness.sh",
+        "skills/good-pr/scripts/check-visual-evidence.py",
+        "tests/test_eval_assertions.py",
+        "tests/test_eval_evidence.py",
+        "tests/test_pr_readiness.py",
+        "tests/test_pr_visual_evidence_corpus.py",
+        "tests/test_visual_evidence_audit.py"
+      ],
+      "paths_sha256": "438887fe6d920043dd574e69ca6b5e0a8653c7ad675827607a1ae1f2da55fc59",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/good-pr",
+    "revision": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:05.584733+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-26T20:07:13Z",
+        "completed_at": "2026-11-26T20:07:55Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/45888663920/job/140145607641",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-26T20:07:12Z",
+        "completed_at": "2026-11-26T20:07:40Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/45888661308/job/140145600449",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-19T20:08:18Z",
+        "completed_at": "2026-11-19T20:08:59Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/44605531155/job/135848089233",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-19T20:08:17Z",
+        "completed_at": "2026-11-19T20:08:39Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/44605528481/job/135848080270",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-12T20:08:35Z",
+        "completed_at": "2026-11-12T20:09:11Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/43297295420/job/131458891183",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-12T20:08:34Z",
+        "completed_at": "2026-11-12T20:09:02Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/43297293957/job/131458886732",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T20:08:48Z",
+        "completed_at": "2026-11-05T20:09:23Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42100606750/job/127502071188",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T20:08:46Z",
+        "completed_at": "2026-11-05T20:09:20Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42100601051/job/127502053180",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T13:48:21Z",
+        "completed_at": "2026-11-05T13:48:37Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037383251/job/127278943116",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T13:43:31Z",
+        "completed_at": "2026-11-05T13:44:13Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037378529/job/127278926727",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T13:37:12Z",
+        "completed_at": "2026-11-05T13:37:13Z",
+        "html_url": "https://github.com/adewale/good-pr/runs/127278891027",
+        "app": "dependabot"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T13:41:23Z",
+        "completed_at": "2026-11-05T13:41:28Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037365183/job/127278873537",
+        "app": "github-actions"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T13:39:03Z",
+        "completed_at": "2026-11-05T13:39:25Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037364893/job/127278872083",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "started_at": "2026-11-05T13:37:58Z",
+        "completed_at": "2026-11-05T13:38:06Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037364945/job/127278871827",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45888663920,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1733304227",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T20:07:09Z",
+        "updated_at": "2026-11-26T20:07:55Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/45888663920"
+      },
+      {
+        "id": 45888661308,
+        "name": "github_actions in /. - Update #1733304159",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T20:07:08Z",
+        "updated_at": "2026-11-26T20:07:40Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/45888661308"
+      },
+      {
+        "id": 44605531155,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1717163250",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T20:08:15Z",
+        "updated_at": "2026-11-19T20:09:00Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/44605531155"
+      },
+      {
+        "id": 44605528481,
+        "name": "github_actions in /. - Update #1717163191",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T20:08:13Z",
+        "updated_at": "2026-11-19T20:08:39Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/44605528481"
+      },
+      {
+        "id": 43297295420,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1699112024",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T20:08:31Z",
+        "updated_at": "2026-11-12T20:09:11Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/43297295420"
+      },
+      {
+        "id": 43297293957,
+        "name": "github_actions in /. - Update #1699111941",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T20:08:30Z",
+        "updated_at": "2026-11-12T20:09:03Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/43297293957"
+      },
+      {
+        "id": 42100606750,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1683865555",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T20:08:44Z",
+        "updated_at": "2026-11-05T20:09:24Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42100606750"
+      },
+      {
+        "id": 42100601051,
+        "name": "github_actions in /. - Update #1683865458",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T20:08:42Z",
+        "updated_at": "2026-11-05T20:09:21Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42100601051"
+      },
+      {
+        "id": 42037383251,
+        "name": "github_actions in /. - Update #1683219524",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:16Z",
+        "updated_at": "2026-11-05T13:48:38Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037383251"
+      },
+      {
+        "id": 42037378529,
+        "name": "github_actions in /. - Update #1683219459",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:14Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037378529"
+      },
+      {
+        "id": 42037364893,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:09Z",
+        "updated_at": "2026-11-05T13:39:26Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037364893"
+      },
+      {
+        "id": 42037364945,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:09Z",
+        "updated_at": "2026-11-05T13:38:07Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037364945"
+      },
+      {
+        "id": 42037365183,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:09Z",
+        "updated_at": "2026-11-05T13:41:29Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037365183"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45888663920,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1733304227",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T20:07:09Z",
+        "updated_at": "2026-11-26T20:07:55Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/45888663920"
+      },
+      {
+        "id": 45888661308,
+        "name": "github_actions in /. - Update #1733304159",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T20:07:08Z",
+        "updated_at": "2026-11-26T20:07:40Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/45888661308"
+      },
+      {
+        "id": 44605531155,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1717163250",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T20:08:15Z",
+        "updated_at": "2026-11-19T20:09:00Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/44605531155"
+      },
+      {
+        "id": 44605528481,
+        "name": "github_actions in /. - Update #1717163191",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T20:08:13Z",
+        "updated_at": "2026-11-19T20:08:39Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/44605528481"
+      },
+      {
+        "id": 43297295420,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1699112024",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T20:08:31Z",
+        "updated_at": "2026-11-12T20:09:11Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/43297295420"
+      },
+      {
+        "id": 43297293957,
+        "name": "github_actions in /. - Update #1699111941",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T20:08:30Z",
+        "updated_at": "2026-11-12T20:09:03Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/43297293957"
+      },
+      {
+        "id": 42100606750,
+        "name": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1683865555",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T20:08:44Z",
+        "updated_at": "2026-11-05T20:09:24Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42100606750"
+      },
+      {
+        "id": 42100601051,
+        "name": "github_actions in /. - Update #1683865458",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T20:08:42Z",
+        "updated_at": "2026-11-05T20:09:21Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42100601051"
+      },
+      {
+        "id": 42037383251,
+        "name": "github_actions in /. - Update #1683219524",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:16Z",
+        "updated_at": "2026-11-05T13:48:38Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037383251"
+      },
+      {
+        "id": 42037378529,
+        "name": "github_actions in /. - Update #1683219459",
+        "event": "dynamic",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:14Z",
+        "updated_at": "2026-11-05T13:44:14Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037378529"
+      },
+      {
+        "id": 42037364893,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:09Z",
+        "updated_at": "2026-11-05T13:39:26Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037364893"
+      },
+      {
+        "id": 42037364945,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:09Z",
+        "updated_at": "2026-11-05T13:38:07Z",
+        "html_url": "https://github.com/adewale/good-pr/actions/runs/42037364945"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45888663920,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1733304227",
+        "sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T20:07:13Z",
+            "completed_at": "2026-11-26T20:07:55Z",
+            "html_url": "https://github.com/adewale/good-pr/actions/runs/45888663920/job/140145607641"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45888661308,
+        "workflow": "github_actions in /. - Update #1733304159",
+        "sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T20:07:12Z",
+            "completed_at": "2026-11-26T20:07:40Z",
+            "html_url": "https://github.com/adewale/good-pr/actions/runs/45888661308/job/140145600449"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44605531155,
+        "workflow": "github_actions in / for actions/checkout, actions/setup-python, astral-sh/setup-uv - Update #1717163250",
+        "sha": "9a9a8f65cf14a396693b6a5dc5150009691d960a",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T20:08:18Z",
+            "completed_at": "2026-11-19T20:08:59Z",
+            "html_url": "https://github.com/adewale/good-pr/actions/runs/44605531155/job/135848089233"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 10,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 2,
+        "title": "Add shared skill eval harness coverage",
+        "url": "https://github.com/adewale/good-pr/pull/2",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 4,
+        "title": "Adopt v0.3 eval quality oracles",
+        "url": "https://github.com/adewale/good-pr/pull/4",
+        "shared_paths": [
+          "evals/oracles/fixture_oracle.py",
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 6,
+        "title": "Add eval taxonomy fields",
+        "url": "https://github.com/adewale/good-pr/pull/6",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 8,
+        "title": "Add trace-backed process assertions",
+        "url": "https://github.com/adewale/good-pr/pull/8",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 9,
+        "title": "Add visual evidence provenance guidance, verified by ablation evals",
+        "url": "https://github.com/adewale/good-pr/pull/9",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Teach durable visual evidence and add mechanical PR lint",
+        "url": "https://github.com/adewale/good-pr/pull/11",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 14,
+        "title": "Point the with-skill arm at the real skill and gate on the pinned harness",
+        "url": "https://github.com/adewale/good-pr/pull/14",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 18,
+        "title": "Check retired-tool callers and scope PR verification claims",
+        "url": "https://github.com/adewale/good-pr/pull/18",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      }
+    ]
+  }
+}

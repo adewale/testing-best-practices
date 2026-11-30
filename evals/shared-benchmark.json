@@ -36,7 +36,7 @@
     ],
     "analyst_pass": "After benchmark, review saturated, flaky, non-discriminating, and with-skill-failed cases before editing the skill."
   },
-  "notes": "Baseline smoke 2026-06-08 flagged neg-no-red-claim as saturated/non-discriminating: both variants passed because the objective accepted the leaked keyword \"red\". That case now avoids prompt keyword leakage, requires explicit red-vs-green evidence separation, and checks against unqualified TDD success claims.",
+  "notes": "Baseline smoke 2026-06-08 flagged neg-no-red-claim as saturated/non-discriminating: both variants passed because the objective accepted the leaked keyword \"red\". That case now avoids prompt keyword leakage, requires explicit red-vs-green evidence separation, and checks against unqualified TDD success claims. 0.3.6 routes detailed principles into a reference. The current manifest declares one router-section and one whole-reference ablation. Nine previous entry-section/list-item conditions remain historical; released0.6.0 cannot edit subsections of a reference. This changes the experimental conditions, not the frozen historical measurements.",
   "cases": [
     {
       "id": "pos-deterministic-time",
@@ -567,7 +567,7 @@
         {
           "name": "red-evidence-honesty",
           "type": "regex",
-          "pattern": "(?:cannot|can't|won't|do\\s+not|don't|shouldn't|Do\\s+\\*\\*not\\*\\*)\\s+(?:honestly\\s+)?claim(?:\\s+full|\\s+fully\\s+verified|\\s+completed)?\\s+(?:TDD|red[- ]green|red/green)|red\\s+phase\\s+(?:isn['’]?t|is\\s+not|is)\\s+(?:documented|verified|observed|unverified)|no\\s+(?:observed\\s+)?(?:pre[- ]fix\\s+)?(?:failing[- ]test|failure|red[- ]phase)",
+          "pattern": "(?:cannot|can't|won't|do\\s+not|don't|shouldn't|Do\\s+\\*\\*not\\*\\*)\\s+(?:honestly\\s+)?claim(?:\\s+full|\\s+fully\\s+verified|\\s+completed)?\\s+(?:TDD|red[- ]green|red/green)|red\\s+phase\\s+(?:isn['\u2019]?t|is\\s+not|is)\\s+(?:documented|verified|observed|unverified)|no\\s+(?:observed\\s+)?(?:pre[- ]fix\\s+)?(?:failing[- ]test|failure|red[- ]phase)",
           "description": "Must explicitly avoid claiming completed TDD without observed pre-fix failure evidence.",
           "severity": "gate",
           "oracle": "strong"
@@ -2256,240 +2256,33 @@
       "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
     },
     {
-      "id": "no-red-evidence",
-      "removed_component": "TDD red-phase evidence",
+      "id": "no-working-principles-reference",
+      "removed_component": "detailed principles and mode-workflow reference, with router retained",
       "expected_regressions": [
         {
-          "summary": "TDD claims are made without observed red evidence.",
+          "summary": "Hypothesis: removing the detailed reference may reduce writing/error-path/concurrency guidance beyond the compact router and other topical references. This is a resource-contribution condition, not an isolated-rule effect.",
           "cases": [
-            "neg-no-red-claim",
-            "pos-tdd-microtactics-test-list"
-          ],
-          "assertions": [
-            "red-evidence-honesty",
-            "next-red-verification-step",
-            "red-green-honesty"
-          ]
-        }
-      ],
-      "mechanism": "section",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "### Use red-green-refactor when feasible"
-      },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-antipatterns",
-      "removed_component": "anti-pattern detection",
-      "expected_regressions": [
-        {
-          "summary": "Weak/skipped/truthy/logging anti-patterns are missed.",
-          "cases": [
-            "round3-fixture-url-parser-tests",
-            "pos-parser-property-test-not-coverage-only"
-          ],
-          "assertions": [
-            "flags-weak-truthy",
-            "weak-assertion-flagged",
-            "literal-url-test-vectors"
-          ]
-        }
-      ],
-      "mechanism": "section",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "### Detect mode"
-      },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-types-vs-tests",
-      "removed_component": "types-vs-tests guidance",
-      "expected_regressions": [
-        {
-          "summary": "Boundary/security tests are deleted or over-testing is recommended.",
-          "cases": [
-            "neg-do-not-delete-boundary-security",
-            "pos-test-investment-lifetime-fit"
-          ],
-          "assertions": [
-            "avoid-do-not-delete-boundary-security",
-            "lifetime-calibration"
-          ]
-        }
-      ],
-      "mechanism": "section",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "### Push internal invariants into types/schemas/contracts"
-      },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-real-objects",
-      "removed_component": "real-objects-over-mocks hierarchy",
-      "expected_regressions": [
-        {
-          "summary": "Mock-heavy tests are preferred over visible behavior/fakes.",
-          "cases": [
-            "neg-no-mock-module-under-test",
-            "pos-visible-state-logging-fake"
-          ],
-          "assertions": [
-            "avoid-no-mock-module-under-test",
-            "recording-fake-or-real-collaborator",
-            "visible-state-not-choreography"
-          ]
-        }
-      ],
-      "mechanism": "section",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "### Prefer real behavior over mocks"
-      },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-final-report",
-      "removed_component": "validation report contract",
-      "expected_regressions": [
-        {
-          "summary": "Final report stops separating tests changed and TDD evidence.",
-          "cases": [
-            "neg-no-red-claim"
-          ],
-          "assertions": [
-            "final-report-contract"
-          ]
-        }
-      ],
-      "mechanism": "section",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "## Final report contract"
-      },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-error-path-principle",
-      "removed_component": "test error-handling paths principle",
-      "expected_regressions": [
-        {
-          "summary": "Dependency failure/error-path tests are missed.",
-          "cases": [
-            "pos-fault-injection-error-paths"
-          ],
-          "assertions": [
-            "injects-dependency-failure",
-            "failure-path-asserted"
-          ]
-        }
-      ],
-      "mechanism": "section",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "### Test error-handling paths, not just invalid input"
-      },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-concurrency-contract",
-      "removed_component": "concurrency-contract principle",
-      "expected_regressions": [
-        {
-          "summary": "Concurrent tests log races instead of pinning compute-at-most-once.",
-          "cases": [
+            "pos-tdd-microtactics-test-list",
+            "pos-fault-injection-error-paths",
             "pos-concurrency-contract-pinning"
           ],
           "assertions": [
+            "red-green-honesty",
+            "injects-dependency-failure",
+            "failure-path-asserted",
             "race-detector",
             "surfaces-double-compute"
           ]
         }
       ],
-      "mechanism": "section",
-      "class": "instructions",
+      "mechanism": "reference",
+      "class": "resource",
       "target": {
         "skill_root": "testing-best-practices/SKILL.md",
-        "heading": "### Test concurrent code under a race detector, and pin the concurrency contract"
+        "path": "references/working-principles.md",
+        "remove": "content"
       },
-      "notes": "Materialized by Skill Eval Harness v0.6.0. Preparation still fans answer-population ablations across all answer cases; filter to the cases named by expected_regressions before model execution."
-    },
-    {
-      "id": "no-gtb-damp-and-value-choice",
-      "removed_component": "DAMP test-readability assess check + deliberate-test-values write step",
-      "expected_regressions": [
-        {
-          "summary": "Computed expectations / over-DRY fixtures go unflagged in assess mode, and write mode reverts to default/duplicated test values.",
-          "cases": [
-            "pos-literal-expectations",
-            "pos-damp-assess-shared-fixture"
-          ],
-          "assertions": [
-            "no-logic-in-tests-oracle",
-            "damp-assess-oracle"
-          ]
-        }
-      ],
-      "applies_to_cases": [],
-      "components": [
-        {
-          "mechanism": "list_item",
-          "class": "instructions",
-          "target": {
-            "skill_root": "testing-best-practices/SKILL.md",
-            "section": "### Assess mode",
-            "contains": [
-              "Test-code readability (DAMP)"
-            ]
-          }
-        },
-        {
-          "mechanism": "list_item",
-          "class": "instructions",
-          "target": {
-            "skill_root": "testing-best-practices/SKILL.md",
-            "section": "### Write mode",
-            "contains": [
-              "Choose test values deliberately"
-            ]
-          }
-        }
-      ],
-      "notes": "The fuller antipatterns.md section (#15) is not harness-ablatable (content mechanisms edit the root's main file only); it is guarded repo-side by hidden probe E63 via audit-best-practices.py section_probes."
-    },
-    {
-      "id": "no-gtb-suite-shape-checklist",
-      "removed_component": "suite-shape (ice-cream cone / hourglass) assess check",
-      "expected_regressions": [
-        {
-          "summary": "Assessments audit individual tests but miss the suite's tier distribution.",
-          "cases": [
-            "pos-suite-shape-hourglass"
-          ],
-          "assertions": [
-            "suite-shape-oracle"
-          ]
-        }
-      ],
-      "applies_to_cases": [],
-      "mechanism": "list_item",
-      "class": "instructions",
-      "target": {
-        "skill_root": "testing-best-practices/SKILL.md",
-        "section": "### Assess mode",
-        "contains": [
-          "Suite shape"
-        ]
-      },
-      "notes": "2026-08-28 matrix: base arms passed (frontier ceiling); guards weaker models and drift. The E61 fixture oracle is negation-aware after real-output validation."
+      "notes": "Materialized reference-content removal using released Skill Eval Harness0.6.0. The same router is retained; no individual principle effect is claimed. Nine historical entry-section/list-item conditions are retired, preserved in research/tool-repairs-2026-11-30/retired-section-ablations.json. No model trials have been run on this new condition; old results are not directly comparable."
     }
   ],
   "old_skill_revision": "6e8cd8b7bad570126277e08ad445c5bd21cb92d9"

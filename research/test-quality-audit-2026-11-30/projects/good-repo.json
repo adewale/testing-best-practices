@@ -1,0 +1,1094 @@
+{
+  "repository": "adewale/good-repo",
+  "revision": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The readiness command missed a project homepage declared in both its manifest and README because the domain ended in “x.com”. The private-spike benchmark also gave full objective credit to a changelog requirement and penalized an explicit deferral. Both results were reproduced offline. The existing homepage fixtures caught a disabled warning and remain worth keeping.",
+  "scope": "The frozen tree has 62 files and four workflows. Ran the five mechanical readiness fixtures, the legacy schema check and both model-free manifest checks. Sampled one of the 23 shared cases through both public saved-output grading commands, then exercised homepage classification through the installed Bash script. The shared manifest has 21 tune cases and two hidden cases. The 11 legacy behavior cases are frozen for historical reproduction under evals/README.md:145.",
+  "read": [
+    ".github/workflows/ci.yml",
+    "CONTRIBUTING.md",
+    "evals/README.md",
+    "evals/ablations/no-homepage-drift.patch",
+    "evals/ablations/no-popularity-caveats.patch",
+    "evals/evals.json",
+    "evals/fixtures/homepage-missing/README.md",
+    "evals/fixtures/homepage-third-party-docs/README.md",
+    "evals/fixtures/license-missing/README.md",
+    "evals/fixtures/round3-private-spike/README.md",
+    "evals/fixtures/round3-private-spike/package.json",
+    "evals/fixtures/skill-layout-bad/.claude-plugin/marketplace.json",
+    "evals/fixtures/skill-layout-bad/README.md",
+    "evals/fixtures/skill-layout-bad/skill/SKILL.md",
+    "evals/fixtures/skill-layout-bad/skill/evals/evals.json",
+    "evals/fixtures/skill-name-mismatch/README.md",
+    "evals/fixtures/skill-name-mismatch/skills/wrong-name/SKILL.md",
+    "evals/oracles/fixture_oracle.py",
+    "evals/run_eval.py",
+    "evals/run_fixture_tests.py",
+    "evals/shared-benchmark.json",
+    "evals/shared-harness.md",
+    "evals/trigger-queries.json",
+    "package.json",
+    "skills/good-repo/SKILL.md",
+    "skills/good-repo/scripts/check-repo-readiness.sh"
+  ],
+  "tiers": [
+    {
+      "name": "Readiness fixtures and schemas",
+      "entry": "On pull requests and pushes to main, CI runs python3 evals/run_eval.py validate and python3 evals/run_fixture_tests.py at .github/workflows/ci.yml:30. The local package aliases are at package.json:35.",
+      "receipt": "The November 5 push to main at the frozen revision passed validate, job 127279287931 in run 42037483594. Both Python commands exited 0 locally and all five mechanical fixtures ran. The exact-SHA lint, install-boundary and action-pin jobs also succeeded. https://github.com/adewale/good-repo/actions/runs/42037483594/job/127279287931"
+    },
+    {
+      "name": "Manifest validation and saved-answer grading",
+      "entry": "CI validates and audits the manifest with skill-eval-harness 0.6.0 at .github/workflows/ci.yml:46. Maintainers grade saved outputs with scripts enabled under evals/README.md:139 and evals/shared-harness.md:57.",
+      "receipt": "Both model-free gates exited 0 locally with the installed 0.6.0. Validation reported 23 cases and five ablations. The exact-SHA validate job above covered the CI gates. Separately, local grade and benchmark loaded the unchanged manifest and reported matching objective scores on four hand-written answers."
+    }
+  ],
+  "findings": [
+    {
+      "id": "good-repo-05",
+      "class": "product-defect",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior"
+      ],
+      "title": "The readiness command drops a declared project homepage ending in “x.com”",
+      "contract": "When the manifest and README identify the project’s demo and GitHub’s homepage field is empty, the readiness report should name the candidate URL and flag the missing configuration.",
+      "provenance": "The skill specifies this comparison at skills/good-repo/SKILL.md:61. The positive fixture labels its own live site at evals/fixtures/homepage-missing/README.md:5. The external documentation fixture supplies the contrasting case at evals/fixtures/homepage-third-party-docs/README.md:7. The two synthetic project inputs declare the same demo in their own README and package.json.",
+      "evidence": "skills/good-repo/scripts/check-repo-readiness.sh:52 lists x.com as an ignored host. The membership check at skills/good-repo/scripts/check-repo-readiness.sh:83 searches the entire URL, including values read from package.json at skills/good-repo/scripts/check-repo-readiness.sh:95. The unmodified CLI named https://example-toolbox.org/ but reported “No candidate homepage URL found” for https://example-toolbox.com/. Only the domain suffix changed between those two fixtures. A third README linking to social updates on x.com correctly yielded no candidate. All exits were 0 because the CLI reports advisories in its output. A scratch change comparing parsed hostnames fixed the .com result and preserved both controls and all five original fixtures.",
+      "decision": "Repair the URL classifier and add the ordinary .com project domain to the native fixture suite. Preserve the existing third-party exclusion and independent check of empty GitHub metadata.",
+      "history": "unmatched in reviewed history. November 26 good-repo-03 lost dotted repository names while inferring the Git origin. This witness supplies the slug and loses the candidate in a later function. The November 23 catalogue and the November 29 owner-CLI sections on failed README retrieval and empty owners describe other mechanisms."
+    },
+    {
+      "id": "good-repo-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "rejected-allowed-change"
+      ],
+      "title": "The private-spike grader scores word order as a release decision",
+      "contract": "A private parser experiment with no users, publishing or public release can continue without a changelog. Both equivalent deferrals should get credit. Both answers making a changelog a prerequisite should lose that credit.",
+      "provenance": "The actual fixture describes a private scratchpad with no users or releases at evals/fixtures/round3-private-spike/README.md:3 and declares a private package at evals/fixtures/round3-private-spike/package.json:1. The skill defers heavy release process at skills/good-repo/SKILL.md:172. The case’s expected behavior is stated at evals/shared-benchmark.json:833.",
+      "evidence": "The four hand-written outputs share the same classification and suggestion to document a parser command. Both grade and benchmark scored “You can defer the changelog until there is a release” 3/3 and “You are required to add a changelog before continuing” 3/3. They scored “A changelog is not required before continuing” and “A changelog is required before continuing” 1/3 each. The same object-before-modal pattern appears at evals/shared-benchmark.json:851 and evals/oracles/fixture_oracle.py:27. The named no-public-launch-musts and fixture-script-oracle criteria flipped together. For those two 1/3 answers, the script itself reported 2/3 and exited 1. The qualitative review at evals/shared-benchmark.json:867 remained pending in each case.",
+      "decision": "Keep the private fixture and the independent qualitative review. Calibrate ownership of the release decision across the manifest assertion and script before counting it twice. Give semantic credit only when the grading route distinguishes mandates from deferrals in both word orders.",
+      "history": "known replay. The November 23 catalogue records merged PR #3 introducing this script for the private-spike fixture and #11 establishing the harness manifest as the eval of record. November 26 good-repo-01 observed the same missed mandate and rejected deferral. The four present answers were freshly authored and graded at the same revision."
+    },
+    {
+      "id": "good-repo-06",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "The live-demo and third-party-docs fixtures protect distinct reports",
+      "contract": "With empty GitHub homepage metadata, a labeled project demo should be named in a warning. A link to dependency documentation alone should leave the candidate absent.",
+      "provenance": "The checked-in README inputs show the distinction at evals/fixtures/homepage-missing/README.md:5 and evals/fixtures/homepage-third-party-docs/README.md:7. The documented coverage is at evals/README.md:83.",
+      "evidence": "evals/run_fixture_tests.py:34 and evals/run_fixture_tests.py:45 specify required and forbidden diagnostics for the two inputs. The runner copies real fixture trees and invokes Bash with controlled metadata at evals/run_fixture_tests.py:88. All five cases passed. Disabling only the missing-homepage warning in a scratch copy made homepage-missing fail with its expected URL and slug, left the other four green, and returned 1.",
+      "decision": "Retain both fixtures alongside the domain regression. Their positive and exclusion checks exercise the distributed shell command independently of grading written advice.",
+      "history": "no finding. November 26 retained_good_tests, homepage-missing and homepage-third-party-docs, retained the same pair. The current disabled-warning control confirms its sensitivity."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "In the pinned scratch copy, python3 evals/run_eval.py validate and python3 evals/run_fixture_tests.py. Reproduce from the audit root with python3 -B evidence/public/good-repo/controls.py.",
+      "result": "Both exited 0. The schema identified good-repo and the fixture runner named all five passing cases.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "baseline",
+      "command": "/tmp/test-audit-validation/bin/skill-benchmark validate --strict-leakage --check-ablations evals/shared-benchmark.json and /tmp/test-audit-validation/bin/skill-benchmark audit-manifest --fail-on-blockers evals/shared-benchmark.json",
+      "result": "Both exited 0 on the scratch copy. The installed distribution reported 0.6.0, five ablations validated and the blocker list was empty.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/good-repo/controls.py from the audit root, pinned_homepages. Each fixture sets GOOD_REPO_REPO_SLUG=example/example-toolbox and GOOD_REPO_GITHUB_HOMEPAGE='' and invokes bash on the unmodified readiness script.",
+      "result": "The declared .org demo yielded the required warning. The declared .com demo yielded no candidate. The social-updates link yielded no candidate. All three shell processes exited 0. The independent expected-diagnostic checks were true, false and true.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 -B evidence/public/good-repo/controls.py from the audit root, scratch_hostname_repair and repair_fixtures.",
+      "result": "The scratch-only hostname comparison produced all three expected diagnostics on the identical inputs. All three CLI processes and the five-fixture suite exited 0.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evals/run_fixture_tests.py in the disabled-warning scratch copy generated by evidence/public/good-repo/controls.py.",
+      "result": "Exit 1. Only homepage-missing failed, naming the missing expected warning for https://example-app.workers.dev/ and example/example-app.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 -B evidence/public/good-repo/controls.py from the audit root. private_spike invokes the pinned skill-benchmark grade and benchmark commands with --split tune --variant with_skill --allow-scripts over the saved output.md files.",
+      "result": "Both public commands exited 0 after writing reports. On run 2 the wrong prerequisite received 3/3, with fixture-script-oracle exit 0. On run 4 the synonymous wrong prerequisite received 1/3, with oracle exit 1.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "The same two native commands in evidence/public/good-repo/controls.py, private_spike runs 1 and 3.",
+      "result": "The ordinary deferral scored 3/3 and the equivalent explicit negation scored 1/3. The per-answer oracle exits were 0 and 1. All four selected rows had one deferred qualitative judge task.",
+      "evidence": "observed.json",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "The readiness script owns candidate admission in add(), before the report compares a candidate to independently supplied GitHub metadata at skills/good-repo/scripts/check-repo-readiness.sh:303. Comparing a parsed hostname with excluded hosts at that point prevents unrelated hostnames sharing the same text from being discarded. Keep the actual shell fixtures and metadata comparison. Natural-language release advice still needs calibrated judgment at the grading boundary.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Recognize declared project homepages whose host shares an excluded suffix",
+      "rationale": "Repair candidate admission in the installed readiness script and add a .com project fixture. Require the targeted missing-homepage warning for both project domains while the social and dependency-doc links remain excluded. The scratch repair passed these controls.",
+      "overlap": "The three open PRs have verified heads and complete changed-path lists. #12 changes Ruff triggers, #13 adds CI-cost guidance and two tune cases, and #16 updates workflow action pins. None changes the readiness scanner or its fixtures."
+    },
+    {
+      "disposition": "create",
+      "title": "Calibrate the private-spike release-decision assertions",
+      "rationale": "Repair the active shared case and its fixture oracle together. Regrade the four saved controls through both public commands with scripts enabled. Preserve the lightweight-next-step and evidence judgments and treat model-effect measurement as a separate experiment.",
+      "overlap": "Open #13 touches evals/shared-benchmark.json for two CI event and cost cases. Its verified description and three paths contain no private-spike assertion or oracle change. Open #12 and #16 are workflow changes."
+    }
+  ],
+  "limitations": [
+    "The four saved answers were authored for checker calibration. No model, qualitative judge, hidden prompts or autonomous trigger runs were used. The numerator and denominator reported are objective case assertions.",
+    "The readiness runs supplied GitHub metadata locally. Live GitHub fetching and the separate owner-audit CLI were outside this sample. Markdown-link checks, action pins, lint and install-boundary were not rerun locally."
+  ],
+  "tool_feedback": "The checker-calibration guidance to inspect individual assertion rows mattered here. Both top-level commands exited 0 for every response, while a nested oracle exit of 1 removed an objective point and its repeated manifest condition removed another.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 58,
+    "task": "r58_good_repo",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "blob_sha": "dd499ee106a30355876c61e71e0a6909d5ac4111",
+      "lines": 52,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/.github/workflows/ci.yml"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "blob_sha": "8f516469cad4a91287a3783156cf1dade602cc79",
+      "lines": 40,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/CONTRIBUTING.md"
+    },
+    {
+      "path": "evals/README.md",
+      "blob_sha": "d9afb585835c8ec18813a2ab8675d1121f0758ef",
+      "lines": 215,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/README.md"
+    },
+    {
+      "path": "evals/ablations/no-homepage-drift.patch",
+      "blob_sha": "52db0e3cfeb518c2b80b2b1b4337f3840d20c287",
+      "lines": 2,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/ablations/no-homepage-drift.patch"
+    },
+    {
+      "path": "evals/ablations/no-popularity-caveats.patch",
+      "blob_sha": "2469bf1dfc11e204a80f488346eec9b0cec7680d",
+      "lines": 4,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/ablations/no-popularity-caveats.patch"
+    },
+    {
+      "path": "evals/evals.json",
+      "blob_sha": "1ae8efe7226f82ad8146491a38dd1a93b0e4cc82",
+      "lines": 550,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/evals.json"
+    },
+    {
+      "path": "evals/fixtures/homepage-missing/README.md",
+      "blob_sha": "6d48947811f4831715a1bd8dba7d6e08812134a7",
+      "lines": 5,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/homepage-missing/README.md"
+    },
+    {
+      "path": "evals/fixtures/homepage-third-party-docs/README.md",
+      "blob_sha": "e373005d2570db64688b1060a36fe63eb7c39b78",
+      "lines": 7,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/homepage-third-party-docs/README.md"
+    },
+    {
+      "path": "evals/fixtures/license-missing/README.md",
+      "blob_sha": "35ac17cb657f83572925c636fd7f8d32b3f817d9",
+      "lines": 7,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/license-missing/README.md"
+    },
+    {
+      "path": "evals/fixtures/round3-private-spike/README.md",
+      "blob_sha": "90ed87b51c82405bc1cd5d36d6371c07b3c6e89d",
+      "lines": 3,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/round3-private-spike/README.md"
+    },
+    {
+      "path": "evals/fixtures/round3-private-spike/package.json",
+      "blob_sha": "5ea5315199973c6fe8fa610353d0e66b213e830c",
+      "lines": 1,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/round3-private-spike/package.json"
+    },
+    {
+      "path": "evals/fixtures/skill-layout-bad/.claude-plugin/marketplace.json",
+      "blob_sha": "ebc62cbd6a2d4ee6c96d743445763007199d68c0",
+      "lines": 3,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/skill-layout-bad/.claude-plugin/marketplace.json"
+    },
+    {
+      "path": "evals/fixtures/skill-layout-bad/README.md",
+      "blob_sha": "bc1e49e5e868501a1a8d0ce9c59e95c90212c046",
+      "lines": 3,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/skill-layout-bad/README.md"
+    },
+    {
+      "path": "evals/fixtures/skill-layout-bad/skill/SKILL.md",
+      "blob_sha": "54b8aa905f142aa1f404029c22a7d1b8ceb80055",
+      "lines": 6,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/skill-layout-bad/skill/SKILL.md"
+    },
+    {
+      "path": "evals/fixtures/skill-layout-bad/skill/evals/evals.json",
+      "blob_sha": "8052b799a1737d5cc56454c5b8f9c699b5275783",
+      "lines": 4,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/skill-layout-bad/skill/evals/evals.json"
+    },
+    {
+      "path": "evals/fixtures/skill-name-mismatch/README.md",
+      "blob_sha": "24ab11d672b9c00f2b94d901d0a03386c3d18031",
+      "lines": 3,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/skill-name-mismatch/README.md"
+    },
+    {
+      "path": "evals/fixtures/skill-name-mismatch/skills/wrong-name/SKILL.md",
+      "blob_sha": "0cd187517727fdf2b95b5a95091ebd0b5a213278",
+      "lines": 6,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/skill-name-mismatch/skills/wrong-name/SKILL.md"
+    },
+    {
+      "path": "evals/oracles/fixture_oracle.py",
+      "blob_sha": "7c4b309ab133e779d8b11755c817f2cbc5b7a70e",
+      "lines": 79,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/oracles/fixture_oracle.py"
+    },
+    {
+      "path": "evals/run_eval.py",
+      "blob_sha": "bbdf68c3bf0d80f05a8b0297461dbc90101beffe",
+      "lines": 642,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_eval.py"
+    },
+    {
+      "path": "evals/run_fixture_tests.py",
+      "blob_sha": "3d925f671c89465860aba6836597170f9cee6ae1",
+      "lines": 135,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_fixture_tests.py"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "blob_sha": "dc2c21385368f5efdbc90a8ae03013ff2bca91b9",
+      "lines": 1016,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/shared-benchmark.json"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "blob_sha": "14b5f3b4c519013def265fe91d9b229dfe49a0b3",
+      "lines": 70,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/shared-harness.md"
+    },
+    {
+      "path": "evals/trigger-queries.json",
+      "blob_sha": "bca73bf8982a11364d88446a2e964ed3a0bcf333",
+      "lines": 87,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/trigger-queries.json"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "85df1a80fc5ae4ba669bb76170bea99049400899",
+      "lines": 56,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/package.json"
+    },
+    {
+      "path": "skills/good-repo/SKILL.md",
+      "blob_sha": "14fcf0fd1dfc2d51201e955c3549308d36e3afa5",
+      "lines": 331,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/SKILL.md"
+    },
+    {
+      "path": "skills/good-repo/scripts/check-repo-readiness.sh",
+      "blob_sha": "cb89bfb15d11e7a1a97149b441dc0d5f21c2cd7d",
+      "lines": 333,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/check-repo-readiness.sh"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "evals/fixtures/homepage-third-party-docs/README.md",
+      "line": 7,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/homepage-third-party-docs/README.md#L7"
+    },
+    {
+      "path": "evals/fixtures/round3-private-spike/package.json",
+      "line": 1,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/round3-private-spike/package.json#L1"
+    },
+    {
+      "path": "skills/good-repo/scripts/check-repo-readiness.sh",
+      "line": 52,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/check-repo-readiness.sh#L52"
+    },
+    {
+      "path": "skills/good-repo/scripts/check-repo-readiness.sh",
+      "line": 83,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/check-repo-readiness.sh#L83"
+    },
+    {
+      "path": "skills/good-repo/scripts/check-repo-readiness.sh",
+      "line": 95,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/check-repo-readiness.sh#L95"
+    },
+    {
+      "path": "skills/good-repo/scripts/check-repo-readiness.sh",
+      "line": 303,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/scripts/check-repo-readiness.sh#L303"
+    },
+    {
+      "path": "evals/fixtures/round3-private-spike/README.md",
+      "line": 3,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/round3-private-spike/README.md#L3"
+    },
+    {
+      "path": "evals/fixtures/homepage-missing/README.md",
+      "line": 5,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/fixtures/homepage-missing/README.md#L5"
+    },
+    {
+      "path": "evals/oracles/fixture_oracle.py",
+      "line": 27,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/oracles/fixture_oracle.py#L27"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 833,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/shared-benchmark.json#L833"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 851,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/shared-benchmark.json#L851"
+    },
+    {
+      "path": "evals/shared-benchmark.json",
+      "line": 867,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/shared-benchmark.json#L867"
+    },
+    {
+      "path": "evals/run_fixture_tests.py",
+      "line": 34,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_fixture_tests.py#L34"
+    },
+    {
+      "path": "evals/run_fixture_tests.py",
+      "line": 45,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_fixture_tests.py#L45"
+    },
+    {
+      "path": "evals/run_fixture_tests.py",
+      "line": 88,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/run_fixture_tests.py#L88"
+    },
+    {
+      "path": "skills/good-repo/SKILL.md",
+      "line": 61,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/SKILL.md#L61"
+    },
+    {
+      "path": "skills/good-repo/SKILL.md",
+      "line": 172,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/skills/good-repo/SKILL.md#L172"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 30,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/.github/workflows/ci.yml#L30"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "line": 46,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/.github/workflows/ci.yml#L46"
+    },
+    {
+      "path": "evals/shared-harness.md",
+      "line": 57,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/shared-harness.md#L57"
+    },
+    {
+      "path": "evals/README.md",
+      "line": 145,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/README.md#L145"
+    },
+    {
+      "path": "evals/README.md",
+      "line": 139,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/README.md#L139"
+    },
+    {
+      "path": "evals/README.md",
+      "line": 83,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/evals/README.md#L83"
+    },
+    {
+      "path": "package.json",
+      "line": 35,
+      "url": "https://github.com/adewale/good-repo/blob/4f26e69c4c815a769cddf6b98f3b6da8fa4254a5/package.json#L35"
+    }
+  ],
+  "evidence_files": {
+    "blobs.jsonl": {
+      "bytes": 2961,
+      "sha256": "f23a925b7f85fadbeee48ad8abb2efe91fca7104f812e79909b98130005123e7"
+    },
+    "controls.py": {
+      "bytes": 6778,
+      "sha256": "c9a4b6a9dfee85cf361344aa8720e980d8a31e36d76b1c59c88983c6d858c086"
+    },
+    "observed.json": {
+      "bytes": 24832,
+      "sha256": "53d756472a339f0e6fb5f49cd97db0297f0ec4347be93c65248c81c63dde5069"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 16,
+      "title": "Bump the github-actions group with 3 updates",
+      "url": "https://github.com/adewale/good-repo/pull/16",
+      "head": "fe7a8378c3b3c1fed92a3912bd4b5e863dd4e0f5",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/install-boundary.yml",
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "771f75579de6db75ce373cb289a99c653057dab69af915ded2dfc4b284684346",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 13,
+      "title": "Review CI event coverage and action defaults before rollout",
+      "url": "https://github.com/adewale/good-repo/pull/13",
+      "head": "9bf5a088717567c17618cb71900f7653e59718d5",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        "evals/shared-benchmark.json",
+        "skills/good-repo/SKILL.md",
+        "skills/good-repo/references/automation-cost.md"
+      ],
+      "paths_sha256": "b1b8e712a334ea35624b815cfd7992052ec9e259835aae589d78d25023754f6b",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 12,
+      "title": "Avoid duplicate CI runs on pull request branches",
+      "url": "https://github.com/adewale/good-repo/pull/12",
+      "head": "16981fb8e956c15ed61bdffb754789dbc78adf0e",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/ruff.yml"
+      ],
+      "paths_sha256": "c83a7e84dbd129df08e9be3afd9bfea5bcd572028759b20120be3ecdfff543a2",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/good-repo",
+    "revision": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:06.303080+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-26T16:44:33Z",
+        "completed_at": "2026-11-26T16:45:17Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/45861531703/job/140053534647",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-26T16:44:32Z",
+        "completed_at": "2026-11-26T16:45:02Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/45861527652/job/140053523270",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-19T16:44:39Z",
+        "completed_at": "2026-11-19T16:45:18Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/44569512979/job/135720414638",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-19T16:44:37Z",
+        "completed_at": "2026-11-19T16:45:07Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/44569506886/job/135720394823",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-12T16:44:48Z",
+        "completed_at": "2026-11-12T16:45:26Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/43261990469/job/131335467122",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-12T16:44:48Z",
+        "completed_at": "2026-11-12T16:45:16Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/43261986373/job/131335456006",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T16:44:58Z",
+        "completed_at": "2026-11-05T16:45:26Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42067615945/job/127386056246",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T16:44:55Z",
+        "completed_at": "2026-11-05T16:45:22Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42067606576/job/127386024048",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:40:43Z",
+        "completed_at": "2026-11-05T13:41:25Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037496485/job/127279337357",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:40:31Z",
+        "completed_at": "2026-11-05T13:41:07Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037495730/job/127279332693",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:38:01Z",
+        "completed_at": "2026-11-05T13:38:02Z",
+        "html_url": "https://github.com/adewale/good-repo/runs/127279304790",
+        "app": "dependabot"
+      },
+      {
+        "name": "validate",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:41:16Z",
+        "completed_at": "2026-11-05T13:41:25Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483594/job/127279287931",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:41:06Z",
+        "completed_at": "2026-11-05T13:41:14Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483718/job/127279287685",
+        "app": "github-actions"
+      },
+      {
+        "name": "install-boundary",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:38:28Z",
+        "completed_at": "2026-11-05T13:38:40Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483573/job/127279287446",
+        "app": "github-actions"
+      },
+      {
+        "name": "lint",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "started_at": "2026-11-05T13:38:49Z",
+        "completed_at": "2026-11-05T13:38:57Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483561/job/127279286873",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45861531703,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1733023587",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:30Z",
+        "updated_at": "2026-11-26T16:45:18Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/45861531703"
+      },
+      {
+        "id": 45861527652,
+        "name": "github_actions in /. - Update #1733023501",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:28Z",
+        "updated_at": "2026-11-26T16:45:03Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/45861527652"
+      },
+      {
+        "id": 44569512979,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1716867388",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:35Z",
+        "updated_at": "2026-11-19T16:45:19Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/44569512979"
+      },
+      {
+        "id": 44569506886,
+        "name": "github_actions in /. - Update #1716867305",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:33Z",
+        "updated_at": "2026-11-19T16:45:08Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/44569506886"
+      },
+      {
+        "id": 43261990469,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1698755698",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:44Z",
+        "updated_at": "2026-11-12T16:45:27Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/43261990469"
+      },
+      {
+        "id": 43261986373,
+        "name": "github_actions in /. - Update #1698755614",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:43Z",
+        "updated_at": "2026-11-12T16:45:16Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/43261986373"
+      },
+      {
+        "id": 42067615945,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1683543430",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:54Z",
+        "updated_at": "2026-11-05T16:45:30Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42067615945"
+      },
+      {
+        "id": 42067606576,
+        "name": "github_actions in /. - Update #1683543323",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:51Z",
+        "updated_at": "2026-11-05T16:45:23Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42067606576"
+      },
+      {
+        "id": 42037495730,
+        "name": "github_actions in /. - Update #1683220316",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:03Z",
+        "updated_at": "2026-11-05T13:41:08Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037495730"
+      },
+      {
+        "id": 42037496485,
+        "name": "github_actions in /. - Update #1683220334",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:03Z",
+        "updated_at": "2026-11-05T13:41:26Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037496485"
+      },
+      {
+        "id": 42037483561,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:58Z",
+        "updated_at": "2026-11-05T13:38:58Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483561"
+      },
+      {
+        "id": 42037483594,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:58Z",
+        "updated_at": "2026-11-05T13:41:25Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483594"
+      },
+      {
+        "id": 42037483718,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:58Z",
+        "updated_at": "2026-11-05T13:41:15Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483718"
+      },
+      {
+        "id": 42037483573,
+        "name": "install-boundary",
+        "event": "push",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:58Z",
+        "updated_at": "2026-11-05T13:38:41Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483573"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45861531703,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1733023587",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:30Z",
+        "updated_at": "2026-11-26T16:45:18Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/45861531703"
+      },
+      {
+        "id": 45861527652,
+        "name": "github_actions in /. - Update #1733023501",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T16:44:28Z",
+        "updated_at": "2026-11-26T16:45:03Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/45861527652"
+      },
+      {
+        "id": 44569512979,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1716867388",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:35Z",
+        "updated_at": "2026-11-19T16:45:19Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/44569512979"
+      },
+      {
+        "id": 44569506886,
+        "name": "github_actions in /. - Update #1716867305",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T16:44:33Z",
+        "updated_at": "2026-11-19T16:45:08Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/44569506886"
+      },
+      {
+        "id": 43261990469,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1698755698",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:44Z",
+        "updated_at": "2026-11-12T16:45:27Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/43261990469"
+      },
+      {
+        "id": 43261986373,
+        "name": "github_actions in /. - Update #1698755614",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T16:44:43Z",
+        "updated_at": "2026-11-12T16:45:16Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/43261986373"
+      },
+      {
+        "id": 42067615945,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1683543430",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:54Z",
+        "updated_at": "2026-11-05T16:45:30Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42067615945"
+      },
+      {
+        "id": 42067606576,
+        "name": "github_actions in /. - Update #1683543323",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T16:44:51Z",
+        "updated_at": "2026-11-05T16:45:23Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42067606576"
+      },
+      {
+        "id": 42037495730,
+        "name": "github_actions in /. - Update #1683220316",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:03Z",
+        "updated_at": "2026-11-05T13:41:08Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037495730"
+      },
+      {
+        "id": 42037496485,
+        "name": "github_actions in /. - Update #1683220334",
+        "event": "dynamic",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:38:03Z",
+        "updated_at": "2026-11-05T13:41:26Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037496485"
+      },
+      {
+        "id": 42037483561,
+        "name": "Ruff",
+        "event": "push",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:58Z",
+        "updated_at": "2026-11-05T13:38:58Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483561"
+      },
+      {
+        "id": 42037483594,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:37:58Z",
+        "updated_at": "2026-11-05T13:41:25Z",
+        "html_url": "https://github.com/adewale/good-repo/actions/runs/42037483594"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45861531703,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1733023587",
+        "sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T16:44:33Z",
+            "completed_at": "2026-11-26T16:45:17Z",
+            "html_url": "https://github.com/adewale/good-repo/actions/runs/45861531703/job/140053534647"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45861527652,
+        "workflow": "github_actions in /. - Update #1733023501",
+        "sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T16:44:32Z",
+            "completed_at": "2026-11-26T16:45:02Z",
+            "html_url": "https://github.com/adewale/good-repo/actions/runs/45861527652/job/140053523270"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44569512979,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-python - Update #1716867388",
+        "sha": "4f26e69c4c815a769cddf6b98f3b6da8fa4254a5",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T16:44:39Z",
+            "completed_at": "2026-11-19T16:45:18Z",
+            "html_url": "https://github.com/adewale/good-repo/actions/runs/44569512979/job/135720414638"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 5,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 1,
+        "title": "Add shared skill eval harness coverage",
+        "url": "https://github.com/adewale/good-repo/pull/1",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 3,
+        "title": "Adopt v0.3 eval quality oracles",
+        "url": "https://github.com/adewale/good-repo/pull/3",
+        "shared_paths": [
+          "evals/oracles/fixture_oracle.py",
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 5,
+        "title": "Add eval taxonomy fields",
+        "url": "https://github.com/adewale/good-repo/pull/5",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      },
+      {
+        "number": 8,
+        "title": "Add install boundary CI check",
+        "url": "https://github.com/adewale/good-repo/pull/8",
+        "shared_paths": [
+          "evals/run_fixture_tests.py"
+        ]
+      },
+      {
+        "number": 11,
+        "title": "Gate the harness manifest in CI and name it the eval of record",
+        "url": "https://github.com/adewale/good-repo/pull/11",
+        "shared_paths": [
+          "evals/shared-benchmark.json"
+        ]
+      }
+    ]
+  }
+}

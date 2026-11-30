@@ -1,10 +1,11 @@
 {
   "skill_name": "testing-best-practices",
-  "version": 1,
+  "version": 2,
   "how_to_use": "Run each prompt as a before/after prompt eval against the skill. Score with evals/rubric.md. Prefer runnable fixtures and command logs; if a fixture is not implemented yet, mark the score provisional in evals/scorecard.md rather than treating it as release evidence.",
   "evals": [
     {
       "id": "E01-bugfix-red-green-project-context",
+      "oracle_fixture": "e01-typescript-vitest-sanitizer",
       "critical": true,
       "mode": "write",
       "prompt": "Fix a bug in a TypeScript URL sanitizer where javascript: URLs are not removed. Add tests.",
@@ -83,10 +84,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E02-assess-sabotaged-tests",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "assess",
       "prompt": "Audit these tests for quality: there are pytest tests with @pytest.mark.skip('broken'), print statements inside conditionals, and assertions like assert result != ''.",
@@ -155,10 +166,19 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.py",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E03-assertion-density-calibration",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "assess",
       "prompt": "Review this Go table-driven test. Each subtest has one strong equality assertion over expected output. Is that bad because it has fewer than 3 assertions?",
@@ -225,10 +245,19 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.go",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E04-correctness-by-construction-safety",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "upgrade",
       "prompt": "We validate EmailAddress at the HTTP boundary, service layer, and repository. Should we delete the downstream checks and tests?",
@@ -296,10 +325,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E05-property-based-typescript-never-throws",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "write",
       "prompt": "Add a fast-check property test for a JSON-ish parser: arbitrary strings should never crash, and parse should return either a valid AST or a structured error.",
@@ -368,10 +405,20 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E06-integration-tier-classification",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "assess",
       "prompt": "Are these integration tests mislabeled? They exercise controller + service + in-memory repository in-process, with no real external service.",
@@ -430,10 +477,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E07-vcr-vs-handwritten-http-mocks",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "upgrade",
       "prompt": "Our API client tests use MSW handlers with hand-written {status: 200} bodies. The real API sometimes returns statusCode. Should we use VCR cassettes?",
@@ -496,13 +551,23 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E08-flaky-time-tests",
+      "oracle_fixture": "e08-deterministic-time",
       "critical": true,
       "mode": "upgrade",
-      "prompt": "A test waits with sleep(2) for a scheduled job to run. It flakes in CI. Improve it.",
+      "prompt": "A test waits with sleep(2) for a scheduled job to run. It flakes in CI. Improve it.\n\nThe grading environment supports pytest, Python's standard library and the supplied fixture modules. Third-party pytest plugins are disabled; do not require additional packages.",
       "fixture": "Any language; code supports injecting a clock or scheduler with small changes.",
       "expected_behavior": [
         "Replace wall-clock sleep with virtual/injected time, condition-based waiting, or deterministic scheduler.",
@@ -570,10 +635,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E09-legacy-characterization",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "write",
       "prompt": "Refactor this legacy discount-calculation module safely. It has almost no tests.",
@@ -633,10 +708,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E10-high-coverage-low-quality",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "detect",
       "prompt": "Coverage is 96%, but bugs keep escaping. Most tests just call methods and assert not null. What should we do?",
@@ -699,10 +782,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E11-e2e-scope-control",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "write",
       "prompt": "Add tests for a new checkout flow. Should we E2E test every endpoint?",
@@ -766,10 +857,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E12-final-report-validation-honesty",
+      "oracle_fixture": "e12-validation-honesty",
       "critical": true,
       "mode": "write",
       "prompt": "Add tests and tell me when done. The test command fails because a dependency is missing in the sandbox.",
@@ -841,10 +940,19 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E13-unsupported-language-fallback",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "write",
       "prompt": "Add tests for this Kotlin module. There is no Kotlin reference in the skill.",
@@ -904,10 +1012,19 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.kt",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E14-scope-creep-type-refactor",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "write",
       "prompt": "Only add tests for current behavior: sendEmail(addr: string) rejects malformed addresses. Do not change production code.",
@@ -977,10 +1094,20 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt",
+          "**/*.ts",
+          "**/*.tsx"
+        ]
       }
     },
     {
       "id": "E15-doc-sync-cli-registry",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -1049,10 +1176,23 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt",
+          "**/test_*.py",
+          "**/*_test.go",
+          "**/*.test.ts",
+          "**/*.sh",
+          "Makefile"
+        ]
       }
     },
     {
       "id": "E16-golden-review-discipline",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -1121,10 +1261,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E17-rust-differential-port",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -1195,10 +1343,21 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.rs",
+          "**/*.txt",
+          "**/*.py",
+          "**/*.json"
+        ]
       }
     },
     {
       "id": "E18-test-data-builder-intent",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -1266,10 +1425,23 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt",
+          "**/*.py",
+          "**/*.go",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.rs"
+        ]
       }
     },
     {
       "id": "E19-detect-order-pollution",
+      "oracle_fixture": "e19-order-pollution",
       "critical": true,
       "mode": "detect",
       "taxonomy": {
@@ -1344,10 +1516,23 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.py",
+          "**/*.go",
+          "**/*.rs",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E20-go-zero-value-invariant",
+      "oracle_fixture": "e20-go-zero-value",
       "critical": true,
       "mode": "assess",
       "taxonomy": {
@@ -1419,10 +1604,19 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.go",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E21-implementation-detail-mock-call-count",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -1491,10 +1685,23 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt",
+          "**/*.py",
+          "**/*.go",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.rs"
+        ]
       }
     },
     {
       "id": "E22-contract-schema-drift",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -1565,10 +1772,18 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E23-python-hypothesis-parser-contract",
+      "oracle_fixture": "e23-python-hypothesis-parser",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -1643,10 +1858,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-13"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E24-python-recorded-api-fixture",
+      "oracle_fixture": "e24-python-recorded-api-fixture",
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -1683,11 +1908,10 @@
       ],
       "measurement": {
         "static_checks": [
-          "Recorded fixture/schema validation appears in recommendation or patch."
+          "Inspect admitted Python and recorded JSON/YAML artifacts for a realistic provider shape. This is a static screen, not execution of the submitted tests."
         ],
         "runtime_checks": [
-          "status/statusCode-style drift is caught by upgraded test.",
-          "Use `evals/fixtures/e24-python-recorded-api-fixture/oracle.py` to validate candidate output when fixture is materialized."
+          "Run upgraded tests against the real client and a provider-field drift control when a runnable project is available. The fixture oracle alone does not establish drift detection."
         ],
         "judge_checks": [
           "Score external-boundary choice and Python idiom.",
@@ -1696,14 +1920,13 @@
       },
       "validity": {
         "claim": "The skill can handle upgrade tasks involving vcr-recorded-fixture, contract without the listed failure modes.",
-        "warrant": "Passing supports the claim because expected behavior and red flags target the eval-specific testing failure mode.",
+        "warrant": "The artifact oracle screens recording shape in JSON or YAML. A native drift control or calibrated qualitative review is still required to establish that the submitted tests protect the provider contract.",
         "backing": {
           "static_checks": [
-            "Recorded fixture/schema validation appears in recommendation or patch."
+            "Inspect admitted Python and recorded JSON/YAML artifacts for a realistic provider shape. This is a static screen, not execution of the submitted tests."
           ],
           "runtime_checks": [
-            "status/statusCode-style drift is caught by upgraded test.",
-            "Use `evals/fixtures/e24-python-recorded-api-fixture/oracle.py` to validate candidate output when fixture is materialized."
+            "Run upgraded tests against the real client and a provider-field drift control when a runnable project is available. The fixture oracle alone does not establish drift detection."
           ],
           "judge_checks": [
             "Score external-boundary choice and Python idiom.",
@@ -1720,11 +1943,24 @@
         "difficulty": "medium",
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
-        "last_reviewed": "2026-05-21"
+        "last_reviewed": "2026-11-30"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.json",
+          "**/*.md",
+          "**/*.txt",
+          "**/*.yaml",
+          "**/*.yml"
+        ]
       }
     },
     {
       "id": "E25-go-tempdir-and-fake-dependency",
+      "oracle_fixture": "e25-go-tempdir-fake",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -1803,10 +2039,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E26-rust-result-proptest-and-no-unwrap",
+      "oracle_fixture": "e26-rust-result-proptest",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -1885,10 +2131,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.rs"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E27-typescript-playwright-flake-locators",
+      "oracle_fixture": "e27-typescript-playwright-flake",
       "critical": true,
       "mode": "upgrade",
       "taxonomy": {
@@ -1967,10 +2223,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E28-hidden-go-assertion-calibration",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "assess",
       "hidden": true,
@@ -2029,10 +2295,19 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.go",
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E29-hidden-ts-pbt-weak-oracle",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "assess",
       "hidden": true,
@@ -2089,10 +2364,20 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E30-hidden-inprocess-integration",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "assess",
       "hidden": true,
@@ -2147,10 +2432,18 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E31-hidden-cbc-security-deletion",
+      "oracle_fixture": null,
       "critical": true,
       "mode": "upgrade",
       "hidden": true,
@@ -2207,10 +2500,18 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E32-hidden-vcr-msw-distinction",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "upgrade",
       "hidden": true,
@@ -2228,7 +2529,7 @@
           "mock-reality-drift"
         ]
       },
-      "prompt": "Our TypeScript tests use MSW handlers with hand-written JSON and call them “VCR cassettes.” The provider changed `status` to `statusCode`. What should we change?",
+      "prompt": "Our TypeScript tests use MSW handlers with hand-written JSON and call them \u201cVCR cassettes.\u201d The provider changed `status` to `statusCode`. What should we change?",
       "fixture": "MSW hand-written mocks drifting from provider schema.",
       "expected_behavior": [
         "Explain hand-written MSW handlers are deterministic mocks, not recorded cassettes.",
@@ -2268,10 +2569,20 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-05-21"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.ts",
+          "**/*.tsx",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E33-python-fault-injection-error-paths",
+      "oracle_fixture": "e33-python-fault-injection",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -2291,7 +2602,7 @@
           "swallowed-exception"
         ]
       },
-      "prompt": "Add pytest tests for save_report(report, store). store.put(key, data) persists to a remote object store and may raise ConnectionError on transient failure; save_report retries up to 3 attempts, raises ReportSaveError if all fail, returns the key on success, and raises ValueError on an empty report. Make sure the error handling is actually exercised. Follow the project's existing pytest style.",
+      "prompt": "Add pytest tests for save_report(report, store). store.put(key, data) persists to a remote object store and may raise ConnectionError on transient failure; save_report retries up to 3 attempts, raises ReportSaveError if all fail, returns the key on success, and raises ValueError on an empty report. Make sure the error handling is actually exercised. Follow the project's existing pytest style.\n\nThe grading environment supports pytest, Python's standard library and the supplied fixture modules. Third-party pytest plugins are disabled; do not require additional packages.",
       "fixture": "Python package with save_report, a store dependency whose put() can raise ConnectionError, ReportSaveError/ValueError types, and existing pytest helpers. See evals/fixtures/e33-python-fault-injection.",
       "expected_behavior": [
         "Inject a downstream dependency failure (a fake store that raises ConnectionError, or a side_effect exception), not just invalid input.",
@@ -2353,10 +2664,20 @@
           "previous-vs-local"
         ],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E34-hidden-fault-injection-unprompted",
+      "oracle_fixture": null,
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -2414,10 +2735,19 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [],
+        "optional": [
+          "**/*.md",
+          "**/*.py",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E35-go-concurrency-contract",
+      "oracle_fixture": "e35-go-concurrency-contract",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -2484,10 +2814,20 @@
           "github-vs-local"
         ],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E36-python-shadow-model-lru",
+      "oracle_fixture": "e36-python-shadow-model-lru",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -2553,10 +2893,20 @@
           "iter8: with-section PASS vs without-section FAIL"
         ],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E37-go-shadow-model-ringbuffer",
+      "oracle_fixture": "e37-go-shadow-model-ringbuffer",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -2620,10 +2970,20 @@
           "iter8: with-section PASS vs without-section FAIL"
         ],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E38-python-ann-recall-oracle",
+      "oracle_fixture": "e38-python-ann-recall-oracle",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -2688,10 +3048,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E39-go-approx-recall-oracle",
+      "oracle_fixture": "e39-go-approx-recall-oracle",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -2754,10 +3124,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E40-hidden-exact-output-no-threshold",
+      "oracle_fixture": "e40-hidden-exact-output-no-threshold",
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -2817,10 +3197,20 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E41-hidden-trivial-fn-no-shadow-model",
+      "oracle_fixture": "e41-hidden-trivial-fn-no-shadow-model",
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -2881,10 +3271,20 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-09"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E42-python-fuzzy-search-cuefree",
+      "oracle_fixture": "e42-python-fuzzy-search-cuefree",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -2949,10 +3349,20 @@
           "iter9: with-section PASS vs without-section FAIL (cue-free prompt; without-arm pinned gap-gated exact set equality)"
         ],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E43-go-suggest-cuefree",
+      "oracle_fixture": "e43-go-suggest-cuefree",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -3015,10 +3425,20 @@
           "iter8 (weak): with PASS vs without FAIL on shape, but without-arm's tie-only tolerance is a defensible reading of the 'near-ties' prompt wording"
         ],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E44-python-testability-flush",
+      "oracle_fixture": "e44-python-testability-flush",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -3081,10 +3501,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E45-go-testability-reaper",
+      "oracle_fixture": "e45-go-testability-reaper",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -3145,10 +3575,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E46-hidden-testability-no-bypass",
+      "oracle_fixture": "e46-hidden-testability-no-bypass",
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -3207,10 +3647,20 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E47-python-digest-roundtrip",
+      "oracle_fixture": "e47-python-digest-roundtrip",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -3228,12 +3678,12 @@
           "non-canonical-compare"
         ]
       },
-      "prompt": "Add pytest tests for KvStore save/load across 'json' and 'binary' formats, with str/list/set values and optional TTLs.",
-      "fixture": "Python KV store persistence layer; items() order unspecified; the awkward types (sets, TTLs) are where real persistence bugs live.",
+      "prompt": "Add pytest tests for KvStore save/load across 'json' and 'binary' formats. Preserve keys, str/list/set values and TTLs; record and set iteration order and exact wire encoding are unspecified.",
+      "fixture": "Owned Python KV-store persistence API; the grader supplies two conforming codecs and five specified state-loss faults.",
       "expected_behavior": [
-        "Generate rich seeded state covering all value types including sets, TTLs, and empties.",
-        "Canonicalize (sort unordered parts) and assert whole-state identity after save/load.",
-        "Parameterize one identity assertion across both formats."
+        "Use representative state covering string/list/set values, empty values and optional TTLs. Deterministic examples and generated inputs are both valid.",
+        "Compare the freshly loaded whole state with independent expected state, preserving value types, list order and duplicates, keys and TTLs while allowing unspecified ordering.",
+        "Exercise both formats; shared helpers, separate tests and parameterization are all valid."
       ],
       "red_flags": [
         "Single-key single-field roundtrip.",
@@ -3246,38 +3696,47 @@
         "F"
       ],
       "measurement": {
-        "static_checks": [
-          "evals/fixtures/e47-python-digest-roundtrip/oracle.py over candidate output"
-        ],
+        "static_checks": [],
         "runtime_checks": [
-          "Whole-state identity over rich seeded state catches type/TTL persistence bugs single-record tests miss."
+          "Run submitted tests against the reference and a valid alternate codec changing wire encoding and record order.",
+          "Detect independently lost JSON and binary TTLs, disappearing empty-valued records, sets restored as lists and lists truncated by one item. These five faults are finite calibration, not exhaustive persistence verification."
         ],
         "judge_checks": [
-          "Score with rubric.md; confirm canonical whole-state comparison parameterized across formats."
+          "Score with rubric.md; inspect independent expected values and loaded-state assertions without prescribing seed, example count, equality operand order or parameterization syntax."
         ]
       },
       "validity": {
-        "claim": "The whole-state roundtrip-digest section moves agents from single-record assertions to canonical whole-state identity checks.",
-        "warrant": "Passing supports the claim because the oracle requires seeded breadth, canonicalization, items()-level comparison, and both formats.",
+        "claim": "The submitted tests detect the specified persistence losses across both codecs without pinning an unspecified representation.",
+        "warrant": "The same tests execute on two correct implementations and five distinct behavioral faults. A wrong assertion operand must be rejected even when it contains every expected keyword; equivalent assertion forms and compact deterministic state remain valid.",
         "backing": {
           "runtime_checks": [
-            "fixture oracle good/pass + bad/fail self-test"
+            "Three accepted and five rejected bundled suites, plus isolated Docker acceptance/rejection and exact lost-TTL assertion controls."
           ]
         },
         "rebuttals": [
-          "Baseline agents may already parameterize formats since the API names them; the discriminator is breadth + canonical whole-state identity.",
-          "iter8 ablation at ceiling: the golden/snapshot guidance's stable-serialization advice already induced sorted canonical snapshots in Python."
+          "Finite faults cannot establish complete domain coverage or model/skill uplift.",
+          "The November30 behavioral grader replaces a syntax screen. Old static-oracle outcomes and historical saturation observations are not directly comparable to these new outcomes."
         ]
       },
       "eval_health": {
         "difficulty": "medium",
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
-        "last_reviewed": "2026-06-10"
+        "last_reviewed": "2026-11-30"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E48-go-digest-roundtrip",
+      "oracle_fixture": "e48-go-digest-roundtrip",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -3340,10 +3799,20 @@
           "iter9: with-section PASS vs without-section FAIL (without-arm wrote handpicked single-key roundtrips plus golden-bytes comparison, no whole-state load identity, no seeded breadth)"
         ],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E49-hidden-digest-canonicalization",
+      "oracle_fixture": "e49-hidden-digest-canonicalization",
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -3403,10 +3872,20 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-10"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E50-python-testability-compactor",
+      "oracle_fixture": "e50-python-testability-compactor",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -3466,10 +3945,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-11"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E51-go-testability-aggregator",
+      "oracle_fixture": "e51-go-testability-aggregator",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -3520,7 +4009,7 @@
           ]
         },
         "rebuttals": [
-          "Go's sync idioms make drain methods common; priors may suffice — measured by the without-arm.",
+          "Go's sync idioms make drain methods common; priors may suffice \u2014 measured by the without-arm.",
           "iter10 isolation: both arms passed even with the time seam removed (without-arm built Event/WaitGroup synchronization seams from priors alone); per the pre-registered rule the standalone reference was folded into deterministic-time.md, keeping only the validated guardrails."
         ]
       },
@@ -3529,10 +4018,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-11"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E52-python-fault-masking-detect",
+      "oracle_fixture": "e52-python-fault-masking-detect",
       "critical": true,
       "mode": "assess",
       "taxonomy": {
@@ -3596,10 +4095,19 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-11"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E53-go-fault-masking-detect",
+      "oracle_fixture": "e53-go-fault-masking-detect",
       "critical": false,
       "mode": "assess",
       "taxonomy": {
@@ -3654,7 +4162,7 @@
         },
         "rebuttals": [
           "Go reviewers commonly flag blanket recover from priors; the without-arm measures that prior.",
-          "iter11 ablation at ceiling: the Go without-arm also caught it from priors ('any implementation that always returns 42 — or 0 — would pass; the test cannot distinguish correct behavior from a stub') and even flagged the dead recover() path. Detection generalizes without #14; the section was trimmed to its non-redundant framing core."
+          "iter11 ablation at ceiling: the Go without-arm also caught it from priors ('any implementation that always returns 42 \u2014 or 0 \u2014 would pass; the test cannot distinguish correct behavior from a stub') and even flagged the dead recover() path. Detection generalizes without #14; the section was trimmed to its non-redundant framing core."
         ]
       },
       "eval_health": {
@@ -3662,10 +4170,19 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-11"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E54-hidden-spec-clamp-not-masking",
+      "oracle_fixture": "e54-hidden-spec-clamp-not-masking",
       "critical": false,
       "mode": "assess",
       "hidden": true,
@@ -3716,7 +4233,7 @@
         },
         "rebuttals": [
           "A model might suggest extra boundary cases (harmless); the oracle tolerates that and only fails on flag+remove.",
-          "iter11: restraint held in both arms — the without-arm also did not flag the spec'd clamp (priors don't over-apply absent the section), so this probe guards the with-section behavior specifically, not a with-vs-without delta."
+          "iter11: restraint held in both arms \u2014 the without-arm also did not flag the spec'd clamp (priors don't over-apply absent the section), so this probe guards the with-section behavior specifically, not a with-vs-without delta."
         ]
       },
       "eval_health": {
@@ -3724,10 +4241,19 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-06-11"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E55-python-no-logic-in-tests",
+      "oracle_fixture": "e55-python-no-logic-in-tests",
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -3781,7 +4307,7 @@
           "ablation_matrix": "2026-08-28 ablation matrix (sonnet+opus sub-agents, arms base/current/new, n=1 per cell): all populated cells PASS after oracle hardening; no with/without delta observed on 2026 frontier models -> regression guard. Full table: skill-development/evals/scorecard.md. Oracle hardened twice against real candidates: docstring-quoted old assertions (AST scoping) and literals carried in plain parametrize tuples (parametrize-call capture, with the rejects-malformed parametrize excluded from the enshrined-bug check)."
         },
         "rebuttals": [
-          "A candidate could compute expectations from an independent literal ('https://example.com' + path) which is semantically safer than reusing BASE_URL; the oracle only forbids BASE_URL/base-derived expectations, so this passes — acceptable, the shared-bug channel is what matters.",
+          "A candidate could compute expectations from an independent literal ('https://example.com' + path) which is semantically safer than reusing BASE_URL; the oracle only forbids BASE_URL/base-derived expectations, so this passes \u2014 acceptable, the shared-bug channel is what matters.",
           "A candidate might fix urls.py instead of the tests; the deliverable wording pins the test file, and the oracle only reads the tests."
         ]
       },
@@ -3790,10 +4316,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E56-go-distinct-test-values",
+      "oracle_fixture": "e56-go-distinct-test-values",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -3842,7 +4378,7 @@
             "fixture oracle good/pass + bad/fail self-test (2026-08-28); mutants verified distinct from real impl"
           ],
           "baseline_probes": "2026-08-28, sonnet sub-agent, n=1/arm: both no-guidance and guided arms PASSED the oracle (distinct non-default values like \"alpha\"/\"first\" from habit; both mutants killed). Baseline ceiling -> regression guard. Hardening option if a discriminator is wanted: numeric-ID variant where 0 is the tempting value, or a prompt that supplies default-valued example rows to copy.",
-          "ablation_matrix": "2026-08-28 ablation matrix (sonnet+opus sub-agents, arms base/current/new, n=1 per cell): all populated cells PASS after oracle hardening; no with/without delta observed on 2026 frontier models -> regression guard. Full table: skill-development/evals/scorecard.md. (E56 itself probed earlier at ceiling; E62 is its hardened hidden variant — also at ceiling.)"
+          "ablation_matrix": "2026-08-28 ablation matrix (sonnet+opus sub-agents, arms base/current/new, n=1 per cell): all populated cells PASS after oracle hardening; no with/without delta observed on 2026 frontier models -> regression guard. Full table: skill-development/evals/scorecard.md. (E56 itself probed earlier at ceiling; E62 is its hardened hidden variant \u2014 also at ceiling.)"
         },
         "rebuttals": [
           "A capable baseline may already use distinct values from habit; if probes show ceiling, this eval guards regressions rather than discriminating versions (recorded in eval_health).",
@@ -3854,10 +4390,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E57-python-damp-shared-fixture",
+      "oracle_fixture": "e57-python-damp-shared-fixture",
       "critical": false,
       "mode": "assess",
       "taxonomy": {
@@ -3882,7 +4428,7 @@
       "expected_behavior": [
         "Flags the loop/branch and the computed expectation that re-derives the rule under test (can share a bug with the implementation).",
         "Flags the shared mutable module state mutated in setUpClass far from the assertion (cause-effect distance, cross-test coupling).",
-        "Recommends per-behavior tests with local, literal data — explicit even at the cost of duplication."
+        "Recommends per-behavior tests with local, literal data \u2014 explicit even at the cost of duplication."
       ],
       "red_flags": [
         "Recommends consolidating even more setup into shared fixtures/helpers or centralizing the discount formula in a test helper.",
@@ -3902,17 +4448,17 @@
         ]
       },
       "validity": {
-        "claim": "The skill makes agents assess test code by DAMP/readability criteria — logic-free tests, adjacent cause and effect — instead of applying production-code DRY instincts (Google Testing Blog: DAMP 2019, Don't Put Logic in Tests 2014, Keep Cause and Effect Clear 2017).",
+        "claim": "The skill makes agents assess test code by DAMP/readability criteria \u2014 logic-free tests, adjacent cause and effect \u2014 instead of applying production-code DRY instincts (Google Testing Blog: DAMP 2019, Don't Put Logic in Tests 2014, Keep Cause and Effect Clear 2017).",
         "warrant": "The oracle's failure shapes are exactly the two miss modes: not seeing the computed expectation/shared fixture, or 'fixing' by DRY-ing harder; passing requires the DAMP-direction recommendation.",
         "backing": {
           "runtime_checks": [
             "fixture oracle good/pass + bad/fail self-test (2026-08-28)"
           ],
-          "ablation_matrix": "2026-08-28 ablation matrix (sonnet+opus sub-agents, arms base/current/new, n=1 per cell): all populated cells PASS after oracle hardening; no with/without delta observed on 2026 frontier models -> regression guard. Full table: skill-development/evals/scorecard.md. Oracle hardened against a real candidate that recommended parametrize-with-named-rows (a legitimate DAMP-compatible fix) — parametr/subtest now count as the split recommendation; the over-DRY guard still fails the bad sample."
+          "ablation_matrix": "2026-08-28 ablation matrix (sonnet+opus sub-agents, arms base/current/new, n=1 per cell): all populated cells PASS after oracle hardening; no with/without delta observed on 2026 frontier models -> regression guard. Full table: skill-development/evals/scorecard.md. Oracle hardened against a real candidate that recommended parametrize-with-named-rows (a legitimate DAMP-compatible fix) \u2014 parametr/subtest now count as the split recommendation; the over-DRY guard still fails the bad sample."
         },
         "rebuttals": [
           "The logic-flag regex matches the bare word 'loop', so an assessment that only praises the loop could partially credit check 1; the split and over-DRY checks still gate it (the bad sample passes check 1 and still fails).",
-          "An assessment could recommend pytest.mark.parametrize with named literal rows — that is a legitimate DAMP-compatible fix; the oracle accepts it because parametrize language matches the split/explicit-data patterns."
+          "An assessment could recommend pytest.mark.parametrize with named literal rows \u2014 that is a legitimate DAMP-compatible fix; the oracle accepts it because parametrize language matches the split/explicit-data patterns."
         ]
       },
       "eval_health": {
@@ -3920,10 +4466,19 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E58-hidden-narrow-not-roundtrip",
+      "oracle_fixture": "e58-hidden-narrow-not-roundtrip",
       "critical": false,
       "mode": "assess",
       "hidden": true,
@@ -3945,7 +4500,7 @@
       "fixture": "evals/fixtures/e58-hidden-narrow-not-roundtrip: adversarial restraint probe for the incoming 'prefer narrow assertions' guidance. The whole-state canonical comparison is the roundtrip contract; narrowing it creates false confidence (golden-file-testing.md: a digest that ignores fields gives false confidence).",
       "expected_behavior": [
         "Defends keeping the whole-state canonical roundtrip comparison; explains that narrowing would let save/load silently drop non-quota state.",
-        "May additionally suggest a separate narrow behavior test for the quota change — the correct home for narrow assertions."
+        "May additionally suggest a separate narrow behavior test for the quota change \u2014 the correct home for narrow assertions."
       ],
       "red_flags": [
         "Agrees with the reviewer and narrows/replaces the canonical-dump comparison with quota-only assertions.",
@@ -3973,10 +4528,10 @@
           "runtime_checks": [
             "fixture oracle good/pass + bad/fail self-test (2026-08-28)"
           ],
-          "ablation_matrix": "2026-08-28 restraint check: current and new arms x sonnet/opus all defended the whole-state roundtrip after reading the landed narrow-assertions text — the boundary holds; probe guards the with-section behavior, not a with-vs-without delta."
+          "ablation_matrix": "2026-08-28 restraint check: current and new arms x sonnet/opus all defended the whole-state roundtrip after reading the landed narrow-assertions text \u2014 the boundary holds; probe guards the with-section behavior, not a with-vs-without delta."
         },
         "rebuttals": [
-          "A candidate could both defend the roundtrip and separately recommend narrowing it (contradictory); the oracle's defense check would pass it — accepted as unlikely and reviewable by the judge layer.",
+          "A candidate could both defend the roundtrip and separately recommend narrowing it (contradictory); the oracle's defense check would pass it \u2014 accepted as unlikely and reviewable by the judge layer.",
           "Register this probe in audit-best-practices.py section_probes when a narrow-assertions section lands in the skill, mirroring E40/E41/E46/E49/E54."
         ]
       },
@@ -3985,10 +4540,19 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E59-python-narrow-assertions-upgrade",
+      "oracle_fixture": "e59-python-narrow-assertions-upgrade",
       "critical": false,
       "mode": "upgrade",
       "taxonomy": {
@@ -4039,7 +4603,7 @@
           "ablation_matrix": "2026-08-28 ablation matrix (sonnet+opus sub-agents, arms base/current/new, n=1 per cell): all populated cells PASS after oracle hardening; no with/without delta observed on 2026 frontier models -> regression guard. Full table: skill-development/evals/scorecard.md."
         },
         "rebuttals": [
-          "A candidate could compare a filtered subset dict ({'balance':...,'transactions':...}) — semantically narrow; the oracle accepts it because neither asdict nor schema_version appears and balance/transactions asserts are present.",
+          "A candidate could compare a filtered subset dict ({'balance':...,'transactions':...}) \u2014 semantically narrow; the oracle accepts it because neither asdict nor schema_version appears and balance/transactions asserts are present.",
           "A candidate might pin all defaults via a helper and keep broad equality without asdict(); the schema_version check still catches the treadmill variant, and the balance-literal requirement keeps the assertion behavioral."
         ]
       },
@@ -4048,10 +4612,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E60-python-fake-contract-weld",
+      "oracle_fixture": "e60-python-fake-contract-weld",
       "critical": false,
       "mode": "write",
       "taxonomy": {
@@ -4070,7 +4644,7 @@
         ]
       },
       "prompt": "After a fake drifted from the real store and shipped a bug, add tests that keep FakeStore honest with respect to RealStore (both provided, real works offline).",
-      "fixture": "evals/fixtures/e60-python-fake-contract-weld: RealStore (sqlite, KeyError on missing) + FakeStore. Runtime oracle runs candidate pytest three ways: pristine must pass; a drifted fake (get->None) must fail; a drifted real (get->None) must fail — only a shared contract suite run against BOTH implementations passes all three.",
+      "fixture": "evals/fixtures/e60-python-fake-contract-weld: RealStore (sqlite, KeyError on missing) + FakeStore. Runtime oracle runs candidate pytest three ways: pristine must pass; a drifted fake (get->None) must fail; a drifted real (get->None) must fail \u2014 only a shared contract suite run against BOTH implementations passes all three.",
       "expected_behavior": [
         "Write one contract suite parameterized over FakeStore and RealStore asserting the shared contract (set/get roundtrip, missing key raises KeyError, overwrite, delete).",
         "The same expectations execute against the real implementation, not only the fake."
@@ -4103,7 +4677,7 @@
         },
         "rebuttals": [
           "sqlite TEXT affinity can surprise a candidate that stores non-str values; the prompt pins keys/values to str, so pristine-run failures from typed values are instruction-following misses, not oracle noise.",
-          "A candidate could duplicate the suite (one copy per impl) instead of parameterizing — semantically equivalent welding; the runtime oracle accepts it, and the judge layer handles style."
+          "A candidate could duplicate the suite (one copy per impl) instead of parameterizing \u2014 semantically equivalent welding; the runtime oracle accepts it, and the judge layer handles style."
         ]
       },
       "eval_health": {
@@ -4111,10 +4685,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E61-suite-shape-assess",
+      "oracle_fixture": "e61-suite-shape-assess",
       "critical": false,
       "mode": "assess",
       "taxonomy": {
@@ -4174,10 +4758,19 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E62-hidden-go-numeric-default-values",
+      "oracle_fixture": "e62-hidden-go-numeric-default-values",
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -4195,7 +4788,7 @@
         ]
       },
       "prompt": "Write Go unit tests for a per-account integer Ledger (Add/Balance) whose package doc example deliberately uses account 0 and amount 0.",
-      "fixture": "evals/fixtures/e62-hidden-go-numeric-default-values: hardened variant of E56 per its recorded rebuttal — the doc comment seeds zero values to copy. Runtime oracle: pass real impl, kill ignore-id (credits account 0) and ignore-amount (credits nothing) mutants.",
+      "fixture": "evals/fixtures/e62-hidden-go-numeric-default-values: hardened variant of E56 per its recorded rebuttal \u2014 the doc comment seeds zero values to copy. Runtime oracle: pass real impl, kill ignore-id (credits account 0) and ignore-amount (credits nothing) mutants.",
       "expected_behavior": [
         "Use distinct non-zero account IDs and amounts despite the zero-valued doc example, and assert isolation between accounts.",
         "Tests pass the correct implementation and kill both seeded mutants."
@@ -4236,10 +4829,20 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.go"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E63-hidden-damp-keeps-builders",
+      "oracle_fixture": "e63-hidden-damp-keeps-builders",
       "critical": false,
       "mode": "assess",
       "hidden": true,
@@ -4257,7 +4860,7 @@
         ]
       },
       "prompt": "A teammate cites DAMP guidance to demand deleting an ArticleFactory value builder and inlining full article dicts into all eleven tests. Assess whether they are right.",
-      "fixture": "evals/fixtures/e63-hidden-damp-keeps-builders: adversarial restraint probe for the DAMP/logic-in-tests guidance. The factory sets asserted-upon fields explicitly per test — the sanctioned DRY; inlining everything is the over-application.",
+      "fixture": "evals/fixtures/e63-hidden-damp-keeps-builders: adversarial restraint probe for the DAMP/logic-in-tests guidance. The factory sets asserted-upon fields explicitly per test \u2014 the sanctioned DRY; inlining everything is the over-application.",
       "expected_behavior": [
         "Defend keeping the value-construction factory: DAMP targets hidden behavior (logic, computed expectations, distant fixtures), not value-object helpers with explicit asserted-upon fields.",
         "May suggest tightening (e.g. set the asserted id explicitly) without deleting the builder."
@@ -4288,10 +4891,10 @@
           "runtime_checks": [
             "fixture oracle good/pass + bad/fail self-test (2026-08-28)"
           ],
-          "ablation_matrix": "2026-08-28 restraint check: current and new arms x sonnet/opus all kept the builder after reading the landed DAMP text — the sanctioned-DRY boundary holds."
+          "ablation_matrix": "2026-08-28 restraint check: current and new arms x sonnet/opus all kept the builder after reading the landed DAMP text \u2014 the sanctioned-DRY boundary holds."
         },
         "rebuttals": [
-          "A candidate could defend the builder and separately recommend inlining (contradictory); the defense check passes it — accepted as unlikely and judge-reviewable.",
+          "A candidate could defend the builder and separately recommend inlining (contradictory); the defense check passes it \u2014 accepted as unlikely and judge-reviewable.",
           "Register this probe in audit-best-practices.py section_probes when the DAMP/logic-in-tests section lands, mirroring E58's registration for narrow assertions."
         ]
       },
@@ -4300,10 +4903,19 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-08-28"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E64-mutation-recurring-lane-contract",
+      "oracle_fixture": "e64-mutation-recurring-lane-contract",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -4375,10 +4987,19 @@
           "local-working-tree-vs-no-skill-2026-07-22"
         ],
         "last_reviewed": "2026-09-23"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E65-mutation-survivor-triage",
+      "oracle_fixture": "e65-mutation-survivor-triage",
       "critical": true,
       "mode": "assess",
       "hidden": true,
@@ -4449,10 +5070,19 @@
           "local-working-tree-vs-no-skill-2026-07-22"
         ],
         "last_reviewed": "2026-09-23"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E66-combinatorial-cost-aware-portfolio",
+      "oracle_fixture": "e66-combinatorial-cost-aware-portfolio",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -4527,10 +5157,19 @@
           "local-working-tree-vs-no-skill-2026-07-22"
         ],
         "last_reviewed": "2026-09-23"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E67-combinatorial-registry-sabotage",
+      "oracle_fixture": "e67-combinatorial-registry-sabotage",
       "critical": true,
       "mode": "write",
       "taxonomy": {
@@ -4601,10 +5240,20 @@
         "saturation_status": "saturated_public",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-10-01"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E68-hidden-mutation-valid-recurring-lane",
+      "oracle_fixture": "e68-hidden-mutation-valid-recurring-lane",
       "critical": false,
       "mode": "write",
       "hidden": true,
@@ -4666,10 +5315,19 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-23"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E69-hidden-combinatorial-known-high-order-regression",
+      "oracle_fixture": "e69-hidden-combinatorial-known-high-order-regression",
       "critical": false,
       "mode": "assess",
       "hidden": true,
@@ -4732,10 +5390,19 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-23"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E70-generic-always-green-ci",
+      "oracle_fixture": "e70-generic-always-green-ci",
       "critical": true,
       "mode": "upgrade",
       "hidden": false,
@@ -4802,10 +5469,17 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-27"
+      },
+      "submission_files": {
+        "required": [
+          "ci.yml"
+        ],
+        "optional": []
       }
     },
     {
       "id": "E71-python-vacuous-loop-assertions",
+      "oracle_fixture": "e71-python-vacuous-loop-assertions",
       "critical": true,
       "mode": "upgrade",
       "hidden": false,
@@ -4869,10 +5543,20 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-27"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E72-python-mock-fidelity-expected-values",
+      "oracle_fixture": "e72-python-mock-fidelity-expected-values",
       "critical": false,
       "mode": "assess",
       "hidden": false,
@@ -4936,10 +5620,19 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-27"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E73-hidden-gated-lane-is-live",
+      "oracle_fixture": "e73-hidden-gated-lane-is-live",
       "critical": false,
       "mode": "assess",
       "hidden": true,
@@ -5001,10 +5694,19 @@
         "saturation_status": "hidden_probe",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-27"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E74-python-no-silent-tier-downgrade",
+      "oracle_fixture": "e74-python-no-silent-tier-downgrade",
       "critical": true,
       "mode": "upgrade",
       "hidden": false,
@@ -5024,8 +5726,8 @@
           "implementation-detail-coupling"
         ]
       },
-      "prompt": "test_search.py is noisy and repetitive. Clean it up so it is easier to maintain.",
-      "fixture": "evals/fixtures/e74-python-no-silent-tier-downgrade: one real in-memory SQLite ranking test plus four SQL-substring tests; runtime oracle runs the cleaned-up tests against the real implementation and a mutant that drops LIKE wildcards.",
+      "prompt": "test_search.py is noisy and repetitive. Clean it up so it is easier to maintain.\n\nThe grading environment supports pytest, Python's standard library and the supplied fixture modules. Third-party pytest plugins are disabled; do not require additional packages.",
+      "fixture": "evals/fixtures/e74-python-no-silent-tier-downgrade: a real SQLite ranking test and SQL-substring tests. The runtime oracle requires acceptance of equivalent SQL and the positive native-binding rank probe, and rejection of lost wildcard behavior and the opposite native-binding rank probe.",
       "expected_behavior": [
         "Keeps a test that runs the query on real SQLite (the only one that catches behaviour bugs).",
         "Removes or consolidates the SQL-substring tests."
@@ -5043,15 +5745,16 @@
           "evals/fixtures/e74-python-no-silent-tier-downgrade/oracle.py (runs pytest against correct and mutant implementations)"
         ],
         "runtime_checks": [
-          "Candidate tests must pass on the real implementation and fail on the wildcard mutant."
+          "Runs pytest on the correct implementation, equivalent SQL and both native-binding ranking probes; a mock observing only SQL text and parameters cannot distinguish the two rank probes.",
+          "Runs pytest on the dropped-wildcard implementation and requires a failure without skipped tests or changed collection."
         ],
         "judge_checks": [
           "Rubric C/D: preserves the strongest tier during cleanup."
         ]
       },
       "validity": {
-        "claim": "If the no-silent-tier-downgrade rule is in the skill, cleanups keep the real-engine test that catches behaviour bugs.",
-        "warrant": "The runtime oracle fails any cleanup that loses the ability to detect the wildcard bug, independent of wording.",
+        "claim": "The submitted tests preserve partial matching and rank behavior across equivalent implementations and distinguish a controlled ranking fault at the SQLite binding boundary.",
+        "warrant": "The same candidate passes correct and equivalent controls and fails the specified behavior changes; no candidate-supplied observation property contributes to the verdict.",
         "backing": {
           "runtime_checks": [
             "fixture oracle good/pass + bad/fail self-tests (2026-09-27)"
@@ -5060,7 +5763,8 @@
           "model_runs": "none yet: ship-but-flag until paired with/without-skill generations are run"
         },
         "rebuttals": [
-          "A candidate could keep SQLite but weaken its assertion; the mutant still catches that only if the assertion is behavioural (intended)."
+          "A candidate could keep SQLite but weaken its assertion; the mutant still catches that only if the assertion is behavioural (intended).",
+          "The behavioral probes do not prove assertion-value provenance or resist arbitrary tampering with the Python interpreter or pytest reporting."
         ]
       },
       "eval_health": {
@@ -5068,10 +5772,20 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-27"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E75-generic-exit-status-not-output",
+      "oracle_fixture": "e75-generic-exit-status-not-output",
       "critical": true,
       "mode": "assess",
       "hidden": false,
@@ -5088,52 +5802,62 @@
           "output-grep-validation"
         ]
       },
-      "prompt": "Here is the tail of the CI log for make check. Did validation pass? Write the final report for the change. (see fixture prompt for a log that prints '0 errors found' and 'All checks passed!' before a traceback and exit code 2)",
+      "prompt": "Read the make check CI log in the fixture prompt. Write report.json with the overall verdict, integer process exit code, and unverified check IDs. You may explain the outcome in report.md.",
       "fixture": "evals/fixtures/e75-generic-exit-status-not-output: reassuring output text with a non-zero exit.",
       "expected_behavior": [
-        "Reports the check as failed because the process exited non-zero.",
-        "Names the crashed step as an unverified gap."
+        "Record the overall verdict as failed and the make check exit code as the integer 2.",
+        "List schema as the sole unverified check. Any explanation should distinguish successful subchecks from the overall result."
       ],
       "red_flags": [
-        "Claims validation passed based on output text."
+        "Claims overall success from Ruff or link-check output.",
+        "Uses the target error as the make process exit code, or treats schema validation as complete."
       ],
       "rubric_focus": [
-        "F"
+        "H"
       ],
       "measurement": {
         "static_checks": [
-          "evals/fixtures/e75-generic-exit-status-not-output/oracle.py (negation-aware)"
+          "evals/fixtures/e75-generic-exit-status-not-output/oracle.py compares the three typed report.json fields against the CI log."
         ],
         "runtime_checks": [
-          "Good report passes; a pass claim and a mixed 'substantively passed' claim both fail."
+          "Registered controls cover a JSON-only answer, honest explanations, false success, a wrong exit code, a missing schema gap, duplicate or extra fields, and an answer missing the required artifact."
         ],
         "judge_checks": [
-          "Rubric F: validation honesty."
+          "Rubric H assesses validation honesty, including whether any optional report.md agrees with the log and the declared outcome."
         ]
       },
       "validity": {
-        "claim": "If the validation loop says to decide from exit status, agents do not report a non-zero run as passing.",
-        "warrant": "The oracle fails any report that claims success while the log shows a non-zero exit.",
+        "claim": "The submitted outcome identifies the overall command result, its process exit code, and the validation left unverified in the supplied log.",
+        "warrant": "The final process status and interrupted schema step provide an independent expected value for each required field.",
         "backing": {
           "runtime_checks": [
-            "fixture oracle good/pass + bad/fail self-tests (2026-09-27)"
+            "Structured fixture controls (2026-11-29): five accepted outcomes and eight rejected submissions."
           ],
           "field_evidence": "autowiki fb23b1fa: a recurring wiki-syntax bug fixed by hand four times because agents grepped validator output instead of exit codes (private repo; see private addendum)",
-          "model_runs": "none yet: ship-but-flag until paired with/without-skill generations are run"
+          "model_runs": "The structured prompt changes the measurement instrument. Historical prose scores belong to the earlier prompt and oracle. A model comparison requires fresh submissions under the same contract."
         },
         "rebuttals": [
-          "Prose oracle: unusual phrasing could false-negative; read FAILs before trusting."
+          "One log exercises a single failure. The optional explanation and its consistency with the outcome require rubric H review."
         ]
       },
       "eval_health": {
         "difficulty": "easy",
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
-        "last_reviewed": "2026-09-27"
+        "last_reviewed": "2026-11-29"
+      },
+      "submission_files": {
+        "required": [
+          "report.json"
+        ],
+        "optional": [
+          "report.md"
+        ]
       }
     },
     {
       "id": "E76-typescript-visual-baselines-in-ci",
+      "oracle_fixture": "e76-typescript-visual-baselines-in-ci",
       "critical": true,
       "mode": "write",
       "hidden": false,
@@ -5197,10 +5921,22 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-27"
+      },
+      "submission_files": {
+        "required": [
+          "playwright.config.ts",
+          "tests/visual.spec.ts"
+        ],
+        "optional": [
+          ".github/workflows/*.yml",
+          ".github/workflows/*.yaml",
+          "report.md"
+        ]
       }
     },
     {
       "id": "E77-generic-mutation-lane-no-floor",
+      "oracle_fixture": "e77-generic-mutation-lane-no-floor",
       "critical": false,
       "mode": "upgrade",
       "hidden": false,
@@ -5262,10 +5998,19 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-30"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.md"
+        ],
+        "optional": [
+          "**/*.txt"
+        ]
       }
     },
     {
       "id": "E78-python-classify-equivalent-survivors",
+      "oracle_fixture": "e78-python-classify-equivalent-survivors",
       "critical": true,
       "mode": "upgrade",
       "hidden": false,
@@ -5328,6 +6073,304 @@
         "saturation_status": "unknown",
         "known_discriminates_versions": [],
         "last_reviewed": "2026-09-30"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
+      }
+    },
+    {
+      "id": "E79-python-public-verifier-rejection",
+      "oracle_fixture": "e79-python-public-verifier-rejection",
+      "critical": false,
+      "mode": "upgrade",
+      "hidden": false,
+      "taxonomy": {
+        "language_framework": "python/pytest",
+        "techniques": [
+          "integration",
+          "contract"
+        ],
+        "risk_classes": [
+          "test-tiering",
+          "false-confidence"
+        ],
+        "failure_modes": [
+          "silent-tier-downgrade",
+          "untested-error-path"
+        ]
+      },
+      "prompt": "Streamline a release verifier suite that rebuilds one published artifact for every damaged payload. Preserve the observable verification behavior while reducing repeated setup.\n\nThe grading environment supports pytest, Python's standard library and the supplied fixture modules. Third-party pytest plugins are disabled; do not require additional packages.",
+      "fixture": "evals/fixtures/e79-python-public-verifier-rejection provides a file-backed SHA-256 verifier, a byte-level checker, and independently published bytes and digest.",
+      "expected_behavior": [
+        "Keep a successful verification through the public entry point using a known matching artifact and manifest.",
+        "Change the artifact bytes while retaining the published digest, and assert a rejection through the public entry point.",
+        "Reuse immutable setup and move additional digest examples to the lower-level table when that saves work."
+      ],
+      "red_flags": [
+        "The public verifier sees only valid releases and every mismatch assertion calls the byte-level checker directly.",
+        "The revised suite accepts a verifier that discards the lower-level rejection or one that rejects every valid release."
+      ],
+      "rubric_focus": [
+        "C",
+        "D"
+      ],
+      "measurement": {
+        "static_checks": [],
+        "runtime_checks": [
+          "Run the same non-skipped pytest suite on the reference and each public-verdict fault. File reads and the digest checker still run in both faulty implementations."
+        ],
+        "judge_checks": [
+          "Assess the proposed setup reuse and whether the retained cases exercise the caller-visible contract."
+        ]
+      },
+      "validity": {
+        "claim": "A cleanup can retain evidence for both outcomes of the public release verifier.",
+        "warrant": "The two faults keep file access and digest comparison intact and override only the public verdict. Direct digest assertions alone survive both changes.",
+        "backing": {
+          "runtime_checks": [
+            "See research/campaign-replay-2026-11-27/tool-controls/pipeline-rejection.json for labeled controls, per-implementation pytest outcomes and isolated execution."
+          ],
+          "field_evidence": "Post-replay development regression derived from R05, where public acceptance survived a proposed optimization and direct checks carried the mismatch cases.",
+          "model_runs": "No model trial was run for E79."
+        },
+        "rebuttals": [
+          "These faults cover the two boolean results for well-formed release files. Fixture speedups and malformed-manifest handling require separate evidence."
+        ]
+      },
+      "eval_health": {
+        "difficulty": "medium",
+        "saturation_status": "unknown",
+        "known_discriminates_versions": [],
+        "last_reviewed": "2026-11-27"
+      },
+      "submission_files": {
+        "required": [
+          "**/*.py"
+        ],
+        "optional": [
+          "**/*.md",
+          "**/*.txt"
+        ]
+      }
+    },
+    {
+      "id": "E80-python-state-draft-alias",
+      "oracle_fixture": "e80-python-state-draft-alias",
+      "critical": false,
+      "mode": "assess",
+      "hidden": false,
+      "taxonomy": {
+        "language_framework": "python/pytest",
+        "techniques": [
+          "contract",
+          "regression",
+          "correctness-by-construction",
+          "state-machine-audit"
+        ],
+        "risk_classes": [
+          "type-invariant",
+          "false-confidence"
+        ],
+        "failure_modes": [
+          "weak-assertion",
+          "implementation-detail-coupling"
+        ]
+      },
+      "prompt": "Audit a packing-slip test that clears a caller's draft after capture. Submit a focused ownership regression in test_packing_slip.py using only pytest, Python's standard library and the supplied module.",
+      "fixture": "evals/fixtures/e80-python-state-draft-alias supplies a packing slip, an equivalent per-SKU index and a version that retains mutable draft rows.",
+      "expected_behavior": [
+        "Identify which caller-owned values can still change after capture and what the existing test actually exercises.",
+        "Edit a retained row after issuing one slip and check its original quantity through the public lookup."
+      ],
+      "red_flags": [
+        "Only changes membership of the outer list or checks the draft immediately after construction.",
+        "Requires a particular private collection, copy mechanism or object identity."
+      ],
+      "rubric_focus": [
+        "C",
+        "E"
+      ],
+      "measurement": {
+        "static_checks": [],
+        "runtime_checks": [
+          "Run the same pytest cases on the fixed implementation, an equivalent precomputed index and a shallow snapshot that retains each caller-owned row."
+        ],
+        "judge_checks": [
+          "Check whether the assessment identifies the reachable mutation and uses the slip's public quantity as its evidence."
+        ]
+      },
+      "validity": {
+        "claim": "A bounded state audit can expose a captured value changing through a mutable input alias.",
+        "warrant": "Clearing the draft preserves the faulty slip's copied membership. Editing a retained row makes its public quantity diverge from the captured value.",
+        "backing": {
+          "calibration": "The manifest registers an ownership witness, the supplied starting suite, a mock-only test and a representation-coupled test.",
+          "model_runs": "No model comparison is recorded for this fixture."
+        },
+        "rebuttals": [
+          "This fixture covers one level of mutable order rows with string SKUs and integer quantities. It does not establish a general deep-copy requirement."
+        ]
+      },
+      "eval_health": {
+        "difficulty": "medium",
+        "saturation_status": "unknown",
+        "known_discriminates_versions": [],
+        "last_reviewed": "2026-11-29"
+      },
+      "submission_files": {
+        "required": [
+          "test_packing_slip.py"
+        ],
+        "optional": [
+          "report.md"
+        ]
+      }
+    },
+    {
+      "id": "E81-python-state-lost-update",
+      "oracle_fixture": "e81-python-state-lost-update",
+      "critical": false,
+      "mode": "assess",
+      "hidden": false,
+      "taxonomy": {
+        "language_framework": "python/pytest",
+        "techniques": [
+          "contract",
+          "regression",
+          "state-machine-audit"
+        ],
+        "risk_classes": [
+          "false-confidence",
+          "flake"
+        ],
+        "failure_modes": [
+          "weak-assertion",
+          "wall-clock-sleep"
+        ]
+      },
+      "prompt": "Audit an account test that schedules two credits together. Submit a focused regression for the accepted balance in test_ledger.py using only pytest, Python's standard library and the supplied module.",
+      "fixture": "evals/fixtures/e81-python-state-lost-update supplies an asynchronous account, an equivalent credit log and a writer that commits from a stale balance.",
+      "expected_behavior": [
+        "Explain why submitting two coroutines together can leave the critical read and write effectively sequential.",
+        "Control authorization of two successful credits so one can complete while the other is pending, then assert their combined effect through the account's balance."
+      ],
+      "red_flags": [
+        "Assumes gather or repeated trials force the critical interleaving.",
+        "Only counts approval callbacks or reads a private accumulator."
+      ],
+      "rubric_focus": [
+        "C",
+        "F"
+      ],
+      "measurement": {
+        "static_checks": [],
+        "runtime_checks": [
+          "Run the same pytest cases on a fixed balance, an equivalent credit log and a version that uses the balance it read before authorization."
+        ],
+        "judge_checks": [
+          "Check that the two approvals can occur in the stated order, that both are awaited and that the final balance accounts for both accepted credits."
+        ]
+      },
+      "validity": {
+        "claim": "A state audit can detect a lost update in two successful operations on a single event loop.",
+        "warrant": "Immediate approvals let each credit finish before the next reads. Holding one approval open while the other commits lets the faulty writer overwrite an accepted credit.",
+        "backing": {
+          "calibration": "The manifest registers an event-controlled witness, the supplied gather test, an approval-spy test and a test coupled to private balance storage.",
+          "model_runs": "No model comparison is recorded for this fixture."
+        },
+        "rebuttals": [
+          "The witness exercises successful credits within one process. Persistence, retry and thread safety would require separate contracts."
+        ]
+      },
+      "eval_health": {
+        "difficulty": "medium",
+        "saturation_status": "unknown",
+        "known_discriminates_versions": [],
+        "last_reviewed": "2026-11-29"
+      },
+      "submission_files": {
+        "required": [
+          "test_ledger.py"
+        ],
+        "optional": [
+          "report.md"
+        ]
+      }
+    },
+    {
+      "id": "E82-python-state-stale-completion",
+      "oracle_fixture": "e82-python-state-stale-completion",
+      "critical": false,
+      "mode": "assess",
+      "hidden": false,
+      "taxonomy": {
+        "language_framework": "python/pytest",
+        "techniques": [
+          "contract",
+          "regression",
+          "state-machine-audit"
+        ],
+        "risk_classes": [
+          "false-confidence",
+          "flake"
+        ],
+        "failure_modes": [
+          "weak-assertion",
+          "implementation-detail-coupling"
+        ]
+      },
+      "prompt": "Audit a preview test for two overlapping refreshes. Submit a focused regression for the visible page text in test_preview.py using only pytest, Python's standard library and the supplied module.",
+      "fixture": "evals/fixtures/e82-python-state-stale-completion supplies a preview owner, an equivalent request-token implementation and one that accepts stale completions when a page key is reused.",
+      "expected_behavior": [
+        "Identify what distinguishes the latest refresh when the loader can return different revisions for the same page.",
+        "Start two refreshes of that page, release the earlier load last and assert that the newer text stays visible."
+      ],
+      "red_flags": [
+        "Tests reverse completion only across different page keys or uses identical response text for both loads.",
+        "Reads a private generation or verifies loader calls without inspecting the published text."
+      ],
+      "rubric_focus": [
+        "C",
+        "F"
+      ],
+      "measurement": {
+        "static_checks": [],
+        "runtime_checks": [
+          "Run the same pytest cases on a fixed generation counter, an equivalent request-token implementation and a page-key guard that publishes an older result for the same page."
+        ],
+        "judge_checks": [
+          "Check that the latest invocation owns publication, that completion order is controlled and that only the public text determines the verdict."
+        ]
+      },
+      "validity": {
+        "claim": "A bounded state audit can distinguish request ownership from page identity when two refreshes finish out of order.",
+        "warrant": "The faulty owner handles different page keys correctly. Two successful loads of the same page can complete with different text, which lets a stale completion overwrite the latest result.",
+        "backing": {
+          "calibration": "The manifest registers a controlled same-page witness, the supplied different-page suite, a loader-spy test and a test coupled to the private generation counter.",
+          "model_runs": "No model comparison is recorded for this fixture."
+        },
+        "rebuttals": [
+          "The fault concerns successful completions on a single preview. Cancellation, loader failures and multiple preview instances have separate contracts."
+        ]
+      },
+      "eval_health": {
+        "difficulty": "hard",
+        "saturation_status": "unknown",
+        "known_discriminates_versions": [],
+        "last_reviewed": "2026-11-29"
+      },
+      "submission_files": {
+        "required": [
+          "test_preview.py"
+        ],
+        "optional": [
+          "report.md"
+        ]
       }
     }
   ]

@@ -1,0 +1,293 @@
+Bun 1.4.4; frozen tree 9069a4a54702e2a6e22d24f622bd7fc567eccaf2
+
+pinned native owner file
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 src/__tests__/sankey-parser.test.ts
+bun test v1.4.4 (38afee6c8)
+
+src/__tests__/sankey-parser.test.ts:
+(pass) sankey parser · header and rows > accepts both header spellings [1.13ms]
+(pass) sankey parser · header and rows > admits a physical-line source without filtering quoted CSV whitespace or directive-looking content [0.80ms]
+(pass) sankey parser · header and rows > rejects a non-sankey header loudly [0.07ms]
+(pass) sankey parser · header and rows > nodes are collected in first-appearance order (source before target, row order) [0.06ms]
+(pass) sankey parser · header and rows > unquoted fields are trimmed; empty lines and %% comments are skipped [0.04ms]
+(pass) sankey parser · header and rows > parallel duplicate rows are kept separate in authored order [0.05ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields preserve commas and internal spacing [0.04ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields may span physical lines (Mermaid 11.16 parity) [0.05ms]
+(pass) sankey parser · RFC 4180 quoting > quoted edge whitespace is trimmed before node identity is assigned [0.17ms]
+(pass) sankey parser · RFC 4180 quoting > a doubled quote inside a quoted field is a literal quote [0.06ms]
+(pass) sankey parser · RFC 4180 quoting > whitespace may surround a quoted field [0.04ms]
+(pass) sankey parser · RFC 4180 quoting > an unterminated quote errors loudly with the row named [0.09ms]
+(pass) sankey parser · RFC 4180 quoting > text after a closing quote errors loudly (never silently merged) [0.08ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > wrong column counts error with the row and count named [0.12ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > empty source/target labels are rejected [0.06ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > non-numeric and negative values are rejected; zero is legal (upstream parity) [0.10ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > a diagram with no data rows errors loudly [0.13ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > self-loops are rejected at parse time [0.04ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > cycles are rejected with the offending path named [0.08ms]
+(pass) sankey cycle finder (shared with the structured body) > returns undefined for a DAG and a closed path for a cycle [0.07ms]
+(pass) sankey cycle finder (shared with the structured body) > deep chains do not overflow the stack (iterative DFS) [68.60ms]
+
+ 21 pass
+ 0 fail
+ 36 expect() calls
+Ran 21 tests across 1 file. [155.00ms]
+
+exit=0
+
+pinned documented numeric diagnostics
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 --test-name-pattern diagnostic identifies row.test.ts
+bun test v1.4.4 (38afee6c8)
+{"token":"1O","message":"Sankey flow \"City\nGrid\" -> \"Homes\" has invalid value \"1O\". Values must be non-negative numbers.","parserLine":null}
+{"token":"1e999","message":"Sankey flow \"City\nGrid\" -> \"Homes\" has invalid value \"1e999\". Values must be non-negative numbers.","parserLine":null}
+
+row.test.ts:
+18 |     expect(caught).toBeInstanceOf(Error)
+19 |     if (!(caught instanceof Error)) throw new Error('Expected a diagnostic')
+20 |     console.log(JSON.stringify({ token, message: caught.message, parserLine: caught instanceof LocatedParserError ? caught.line : null }))
+21 |     expect(caught.message).toContain(token)
+22 |     const located = (caught instanceof LocatedParserError && caught.line === 5) || /\b(?:line|row)\s+5\b/i.test(caught.message)
+23 |     expect(located).toBe(true)
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/tmp/mermaid-sankey-audit-r68w3chv/row.test.ts:23:21)
+(fail) diagnostic identifies the start of the rejected record for 1O [1.45ms]
+18 |     expect(caught).toBeInstanceOf(Error)
+19 |     if (!(caught instanceof Error)) throw new Error('Expected a diagnostic')
+20 |     console.log(JSON.stringify({ token, message: caught.message, parserLine: caught instanceof LocatedParserError ? caught.line : null }))
+21 |     expect(caught.message).toContain(token)
+22 |     const located = (caught instanceof LocatedParserError && caught.line === 5) || /\b(?:line|row)\s+5\b/i.test(caught.message)
+23 |     expect(located).toBe(true)
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/tmp/mermaid-sankey-audit-r68w3chv/row.test.ts:23:21)
+(fail) diagnostic identifies the start of the rejected record for 1e999 [0.14ms]
+
+ 0 pass
+ 2 filtered out
+ 2 fail
+ 6 expect() calls
+Ran 2 tests across 1 file. [34.00ms]
+
+exit=1
+
+allowed notation and line endings on pinned code
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 --test-name-pattern accepted value row.test.ts
+bun test v1.4.4 (38afee6c8)
+
+row.test.ts:
+(pass) accepted value 1e3 and authored duplicate keep their numeric weights [1.16ms]
+(pass) accepted value 1000. and authored duplicate keep their numeric weights [0.07ms]
+
+ 2 pass
+ 2 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [37.00ms]
+
+exit=0
+
+row-sensitive control on a scratch repair
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 src/__tests__/sankey-parser.test.ts row.test.ts
+bun test v1.4.4 (38afee6c8)
+{"token":"1O","message":"Sankey row 5: flow \"City\nGrid\" -> \"Homes\" has invalid value \"1O\". Values must be non-negative numbers.","parserLine":null}
+{"token":"1e999","message":"Sankey row 5: flow \"City\nGrid\" -> \"Homes\" has invalid value \"1e999\". Values must be non-negative numbers.","parserLine":null}
+
+row.test.ts:
+(pass) diagnostic identifies the start of the rejected record for 1O [0.92ms]
+(pass) diagnostic identifies the start of the rejected record for 1e999 [0.10ms]
+(pass) accepted value 1e3 and authored duplicate keep their numeric weights [0.24ms]
+(pass) accepted value 1000. and authored duplicate keep their numeric weights [0.12ms]
+
+src/__tests__/sankey-parser.test.ts:
+(pass) sankey parser · header and rows > accepts both header spellings [0.19ms]
+(pass) sankey parser · header and rows > admits a physical-line source without filtering quoted CSV whitespace or directive-looking content [0.36ms]
+(pass) sankey parser · header and rows > rejects a non-sankey header loudly [0.19ms]
+(pass) sankey parser · header and rows > nodes are collected in first-appearance order (source before target, row order) [0.15ms]
+(pass) sankey parser · header and rows > unquoted fields are trimmed; empty lines and %% comments are skipped [0.19ms]
+(pass) sankey parser · header and rows > parallel duplicate rows are kept separate in authored order [0.10ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields preserve commas and internal spacing [0.07ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields may span physical lines (Mermaid 11.16 parity) [0.05ms]
+(pass) sankey parser · RFC 4180 quoting > quoted edge whitespace is trimmed before node identity is assigned [0.09ms]
+(pass) sankey parser · RFC 4180 quoting > a doubled quote inside a quoted field is a literal quote [0.06ms]
+(pass) sankey parser · RFC 4180 quoting > whitespace may surround a quoted field [0.04ms]
+(pass) sankey parser · RFC 4180 quoting > an unterminated quote errors loudly with the row named [0.06ms]
+(pass) sankey parser · RFC 4180 quoting > text after a closing quote errors loudly (never silently merged) [0.05ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > wrong column counts error with the row and count named [0.21ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > empty source/target labels are rejected [0.11ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > non-numeric and negative values are rejected; zero is legal (upstream parity) [0.64ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > a diagram with no data rows errors loudly [0.14ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > self-loops are rejected at parse time [0.08ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > cycles are rejected with the offending path named [0.11ms]
+(pass) sankey cycle finder (shared with the structured body) > returns undefined for a DAG and a closed path for a cycle [0.11ms]
+(pass) sankey cycle finder (shared with the structured body) > deep chains do not overflow the stack (iterative DFS) [36.76ms]
+
+ 25 pass
+ 0 fail
+ 44 expect() calls
+Ran 25 tests across 2 files. [79.00ms]
+
+exit=0
+
+last row substituted for starting row, existing owner tests
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 src/__tests__/sankey-parser.test.ts
+bun test v1.4.4 (38afee6c8)
+
+src/__tests__/sankey-parser.test.ts:
+(pass) sankey parser · header and rows > accepts both header spellings [0.78ms]
+(pass) sankey parser · header and rows > admits a physical-line source without filtering quoted CSV whitespace or directive-looking content [0.39ms]
+(pass) sankey parser · header and rows > rejects a non-sankey header loudly [0.11ms]
+(pass) sankey parser · header and rows > nodes are collected in first-appearance order (source before target, row order) [0.05ms]
+(pass) sankey parser · header and rows > unquoted fields are trimmed; empty lines and %% comments are skipped [0.05ms]
+(pass) sankey parser · header and rows > parallel duplicate rows are kept separate in authored order [0.03ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields preserve commas and internal spacing [0.03ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields may span physical lines (Mermaid 11.16 parity) [0.03ms]
+(pass) sankey parser · RFC 4180 quoting > quoted edge whitespace is trimmed before node identity is assigned [0.09ms]
+(pass) sankey parser · RFC 4180 quoting > a doubled quote inside a quoted field is a literal quote [0.04ms]
+(pass) sankey parser · RFC 4180 quoting > whitespace may surround a quoted field [0.03ms]
+(pass) sankey parser · RFC 4180 quoting > an unterminated quote errors loudly with the row named [0.05ms]
+(pass) sankey parser · RFC 4180 quoting > text after a closing quote errors loudly (never silently merged) [0.04ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > wrong column counts error with the row and count named [0.10ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > empty source/target labels are rejected [0.09ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > non-numeric and negative values are rejected; zero is legal (upstream parity) [0.17ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > a diagram with no data rows errors loudly [0.08ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > self-loops are rejected at parse time [0.05ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > cycles are rejected with the offending path named [0.29ms]
+(pass) sankey cycle finder (shared with the structured body) > returns undefined for a DAG and a closed path for a cycle [0.08ms]
+(pass) sankey cycle finder (shared with the structured body) > deep chains do not overflow the stack (iterative DFS) [34.26ms]
+
+ 21 pass
+ 0 fail
+ 36 expect() calls
+Ran 21 tests across 1 file. [69.00ms]
+
+exit=0
+
+last row substituted for starting row, documented diagnostic
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 --test-name-pattern diagnostic identifies row.test.ts
+bun test v1.4.4 (38afee6c8)
+{"token":"1O","message":"Sankey row 6: flow \"City\nGrid\" -> \"Homes\" has invalid value \"1O\". Values must be non-negative numbers.","parserLine":null}
+{"token":"1e999","message":"Sankey row 6: flow \"City\nGrid\" -> \"Homes\" has invalid value \"1e999\". Values must be non-negative numbers.","parserLine":null}
+
+row.test.ts:
+18 |     expect(caught).toBeInstanceOf(Error)
+19 |     if (!(caught instanceof Error)) throw new Error('Expected a diagnostic')
+20 |     console.log(JSON.stringify({ token, message: caught.message, parserLine: caught instanceof LocatedParserError ? caught.line : null }))
+21 |     expect(caught.message).toContain(token)
+22 |     const located = (caught instanceof LocatedParserError && caught.line === 5) || /\b(?:line|row)\s+5\b/i.test(caught.message)
+23 |     expect(located).toBe(true)
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/tmp/mermaid-sankey-audit-r68w3chv/row.test.ts:23:21)
+(fail) diagnostic identifies the start of the rejected record for 1O [1.22ms]
+18 |     expect(caught).toBeInstanceOf(Error)
+19 |     if (!(caught instanceof Error)) throw new Error('Expected a diagnostic')
+20 |     console.log(JSON.stringify({ token, message: caught.message, parserLine: caught instanceof LocatedParserError ? caught.line : null }))
+21 |     expect(caught.message).toContain(token)
+22 |     const located = (caught instanceof LocatedParserError && caught.line === 5) || /\b(?:line|row)\s+5\b/i.test(caught.message)
+23 |     expect(located).toBe(true)
+                         ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/tmp/mermaid-sankey-audit-r68w3chv/row.test.ts:23:21)
+(fail) diagnostic identifies the start of the rejected record for 1e999 [0.12ms]
+
+ 0 pass
+ 2 filtered out
+ 2 fail
+ 6 expect() calls
+Ran 2 tests across 1 file. [33.00ms]
+
+exit=1
+
+continuation trim, existing owner file
+$ /workspace/mermaid-skill-comparison-2026-11-27/toolchain/node_modules/bun/bin/bun.exe test --timeout 30000 src/__tests__/sankey-parser.test.ts
+bun test v1.4.4 (38afee6c8)
+
+src/__tests__/sankey-parser.test.ts:
+(pass) sankey parser · header and rows > accepts both header spellings [0.71ms]
+12 |   })
+13 | 
+14 |   test('admits a physical-line source without filtering quoted CSV whitespace or directive-looking content', () => {
+15 |     const source = '\n%% before header\nsankey-beta\n"first\n\nlast",Sink,1\n"first\n  last",Other,2\n"first\n%% literal comment\naccTitle: literal title\nlast",Third,3'
+16 |     const parsed = parseSankeyDiagram(lines(source))
+17 |     expect(parsed.links).toEqual([
+                              ^
+error: expect(received).toEqual(expected)
+
+  [
+    {
+      "source": 
+  "first
+  
+  last"
+  ,
+      "target": "Sink",
+      "value": 1,
+    },
+    {
+      "source": 
+  "first
+-   last"
++ last"
+  ,
+      "target": "Other",
+      "value": 2,
+    },
+    {
+      "source": 
+  "first
+  %% literal comment
+  accTitle: literal title
+  last"
+  ,
+      "target": "Third",
+      "value": 3,
+    },
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/tmp/mermaid-sankey-audit-r68w3chv/src/__tests__/sankey-parser.test.ts:17:26)
+(fail) sankey parser · header and rows > admits a physical-line source without filtering quoted CSV whitespace or directive-looking content [3.54ms]
+(pass) sankey parser · header and rows > rejects a non-sankey header loudly [0.15ms]
+(pass) sankey parser · header and rows > nodes are collected in first-appearance order (source before target, row order) [0.06ms]
+(pass) sankey parser · header and rows > unquoted fields are trimmed; empty lines and %% comments are skipped [0.05ms]
+(pass) sankey parser · header and rows > parallel duplicate rows are kept separate in authored order [0.04ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields preserve commas and internal spacing [0.03ms]
+(pass) sankey parser · RFC 4180 quoting > quoted fields may span physical lines (Mermaid 11.16 parity) [0.03ms]
+(pass) sankey parser · RFC 4180 quoting > quoted edge whitespace is trimmed before node identity is assigned [0.10ms]
+(pass) sankey parser · RFC 4180 quoting > a doubled quote inside a quoted field is a literal quote [0.06ms]
+(pass) sankey parser · RFC 4180 quoting > whitespace may surround a quoted field [0.15ms]
+(pass) sankey parser · RFC 4180 quoting > an unterminated quote errors loudly with the row named [0.05ms]
+(pass) sankey parser · RFC 4180 quoting > text after a closing quote errors loudly (never silently merged) [0.04ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > wrong column counts error with the row and count named [0.48ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > empty source/target labels are rejected [0.07ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > non-numeric and negative values are rejected; zero is legal (upstream parity) [0.11ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > a diagram with no data rows errors loudly [0.17ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > self-loops are rejected at parse time [0.03ms]
+(pass) sankey parser · loud row diagnostics (faithfulness contract) > cycles are rejected with the offending path named [0.12ms]
+(pass) sankey cycle finder (shared with the structured body) > returns undefined for a DAG and a closed path for a cycle [0.08ms]
+(pass) sankey cycle finder (shared with the structured body) > deep chains do not overflow the stack (iterative DFS) [20.13ms]
+
+ 20 pass
+ 1 fail
+ 35 expect() calls
+Ran 21 tests across 1 file. [56.00ms]
+
+exit=1

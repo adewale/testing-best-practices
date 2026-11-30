@@ -1,0 +1,358 @@
+{
+  "repository": "adewale/web2kindle",
+  "revision": "1ffc9e48b3620ec3ef7d50169842369fdeec61c8",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "The pinned renderer preserved both pages of a local article. A scratch change that printed only page one still passed the project's type-and-bundle check. One offline regression at BrowserController.renderAndCache would catch that loss. The current build check independently rejected a mistyped KV option.",
+  "scope": "All 31 blobs in the non-archived, non-fork main tree were verified. The configured Worker entry and its cache-miss caller lead to the PDF renderer. The review sampled article content in the cached PDF, traced the extension and attachment paths, and inspected the starter ZIP. The live package has no behavioral test command. The ZIP contains two Hello World snapshots for its own starter Worker. Project links point upstream in README.md:51 and README.md:78. Merged local PR #1 and the exact-revision Worker build establish maintenance in this repository.",
+  "read": [
+    "README.md",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "wrangler.json",
+    "worker-configuration.d.ts",
+    "src/index.ts",
+    "src/workflow.ts",
+    "src/browser.ts",
+    "src/email.ts",
+    "src/types.d.ts",
+    "public/manifest.json",
+    "public/extension.html",
+    "public/extension.js",
+    "extension.sh",
+    "web2kindle-starter.zip"
+  ],
+  "tiers": [
+    {
+      "name": "Worker build and local validation",
+      "entry": "package.json:9 runs tsc --noEmit && wrangler deploy --dry-run through npm run check. README.md:59 describes the scope. wrangler.json:8 selects src/index.ts.",
+      "receipt": "Cloudflare's Workers Builds: web2kindle completed successfully at the frozen SHA on October 11. The cached API result contains zero exact-SHA Actions runs and zero recent main Actions runs. It does not disclose the external build steps. Locally, the documented check exited 0 on baseline, the truncated-PDF change and equivalent paper dimensions."
+    },
+    {
+      "name": "Offline article-to-PDF control",
+      "entry": "The audit harness invokes the exported BrowserController.renderAndCache, the method called by src/workflow.ts:22 on a cache miss. Real local Chromium prints the HTML fixture. Poppler reads the bytes captured at the controller's KV write.",
+      "receipt": "The focused audit probe exited 0 on the frozen source, 1 on the first-page-only change, and 0 on equivalent dimensions. This is an audit control. The application does not currently enroll it."
+    },
+    {
+      "name": "Packaged starter",
+      "entry": "web2kindle-starter.zip contains a separate package with a vitest script. Its test/index.spec.ts lines 18 and 23 both expect Hello World! from its bundled src/index.ts line 3.",
+      "receipt": "Inspected the archive without running it. The application package at package.json:5 and its source selection at tsconfig.json:45 do not invoke those examples."
+    }
+  ],
+  "findings": [
+    {
+      "id": "web2kindle-01",
+      "class": "test-gap",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "missed-fault",
+        "positive-control"
+      ],
+      "title": "The build accepts a PDF containing only the article's first page",
+      "contract": "The PDF written for a requested article preserves readable content through the end of the article.",
+      "provenance": "README.md:7 describes transforming a web article into an ebook. README.md:24 promises readable formatting and README.md:43 describes sending the formatted document. The offline article has independently chosen opening and closing sentences, separated by an explicit print page break.",
+      "evidence": "src/browser.ts:35 navigates the page, src/browser.ts:38 prints it and src/browser.ts:44 writes the bytes under the requested URL. Poppler found both the morning train reaching York and the evening train reaching Bath in the pinned two-page PDF. Adding pageRanges '1' in an isolated copy produced one readable page, lost the Bath sentence and passed npm run check. The content check failed with 'missing closing sentence from the rendered article'. Expressing Letter as 8.5 by 11 inches kept both sentences and passed.",
+      "decision": "Add a two-page article regression at the existing renderer entry point. Assert the fixture's text in the cached PDF. Allow equivalent layout options and PDF serialization. Keep the successful behavior in the frozen renderer.",
+      "history": "unmatched in reviewed history. November 23 PRs #1 and #2 and November 26 web2kindle-02 exercised cache key selection. The earlier renderer supplied known bytes. November 26 web2kindle-01 covered mail refusal and web2kindle-03 covered request logging. The November 29 'Checks and limits' section explicitly excluded PDF rendering. Those results do not cover pages lost while printing."
+    },
+    {
+      "id": "web2kindle-02",
+      "class": "retain",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ],
+      "title": "Retain the independent Worker type and bundle check",
+      "contract": "Changes to Worker code must type-check against the configured binding interfaces and bundle for the configured Worker.",
+      "provenance": "README.md:59 documents both checks. package.json:9 runs them in sequence. worker-configuration.d.ts:4 declares ARTICLE_CACHE as a KVNamespace.",
+      "evidence": "The pinned package completed both check stages. Changing only the expirationTtl at src/browser.ts:45 from a number to the string 'one week' made npm run check exit 2. TypeScript reported TS2322 at the changed field. The original numeric value passed.",
+      "decision": "Keep npm run check and its documentation. Preserve its ability to reject invalid Worker binding arguments alongside the proposed runtime assertion.",
+      "history": "no finding. November 23 merged PR #1 introduced the honest check after removing scaffold expectations from the app. The November 26 'retained_checks' section kept its type and bundle coverage."
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "From the audit root: python3 evidence/public/web2kindle/replay.py sources/web2kindle /tmp/web2kindle-assessment-7mty_s85/node_modules. The baseline runs npm run check and node evidence/public/web2kindle/render.cjs (absolute harness path) from the fresh project copy.",
+      "result": "Both processes exited 0. Chrome 156.0.8078.79 and Poppler produced and decoded two 612 by 792 point pages. The opening and closing sentences were present.",
+      "evidence": "observed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "The same replay's first-page-only fault runs npm run check and node render.cjs against the same HTML after adding pageRanges '1' to the PDF options in scratch.",
+      "result": "npm run check exited 0. The renderer probe exited 1 for the missing closing sentence. Poppler decoded one page with the opening sentence intact.",
+      "evidence": "observed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "The same replay's equivalent dimensions case runs npm run check and node render.cjs with width 8.5in and height 11in in place of the Letter format name.",
+      "result": "Both processes exited 0. Poppler decoded the same two sentences on two 612 by 792 point pages.",
+      "evidence": "observed.log",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "The same replay's wrong KV option type case changes only expirationTtl to a string and runs npm run check.",
+      "result": "The check exited 2 at src/browser.ts:45 with TS2322, string is not assignable to number. The replay verified the expected outcomes and restored the scratch source.",
+      "evidence": "observed.log",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "BrowserController.renderAndCache owns the print options and publishes the browser's returned bytes. A typed KV option already excludes a string lifetime. A byte buffer or PDF type can still contain a readable first page with the rest missing. Checking semantic content after the write supplies the independent proof. The cache-key decision in src/workflow.ts:16 and downstream attachment delivery have different owners.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Check that a rendered article retains its last page",
+      "rationale": "Add one repeatable offline renderer test with a short two-page article and independently expected text from each end. Read the cached PDF through a PDF reader. A first-page preview setting should fail, and equivalent page dimensions should pass. Use the existing renderer entry and keep the separate Worker build.",
+      "overlap": "No open PRs in the frozen inventory. Merged #1 replaced the root scaffold, and closed #2's cache-key fix landed through #1. Neither change added a renderer-content regression."
+    }
+  ],
+  "limitations": [
+    "The harness exercises the existing connected-browser branch with the locked Puppeteer package, a local Chromium process and a two-page localhost fixture intercepted in-process. The KV write is an in-memory recorder and an existing alarm is supplied. Remote browser acquisition, Durable Object and KV service semantics, and arbitrary web layouts are outside this control.",
+    "The extension UI, extension packaging, live article retrieval, email delivery and Kindle rendering were unexecuted. The external Workers Builds check reports a conclusion without individual command logs in the frozen receipt."
+  ],
+  "tool_feedback": "A recursive tree can hide a test suite inside a starter ZIP. Checking the archive's own package command and Worker distinguished its two valid Hello World assertions from the active application's test inventory.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 65,
+    "task": "r65_web2kindle",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": "README.md",
+      "blob_sha": "da9c8846d11397d4708eedd77270e15c11fd8b62",
+      "lines": 99,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "3b8d872306dac58b5ce0f8843593b87d563c5ae7",
+      "lines": 25,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/package.json"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "e88d1475893fc07f3f1d1a7a86cc2b48ab5cad04",
+      "lines": 2972,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/package-lock.json"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "33bdb791ab94bb71abae486ee875b99103835f56",
+      "lines": 46,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/tsconfig.json"
+    },
+    {
+      "path": "wrangler.json",
+      "blob_sha": "6097ff41a882f01083171e83898b64445007d617",
+      "lines": 83,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/wrangler.json"
+    },
+    {
+      "path": "worker-configuration.d.ts",
+      "blob_sha": "2aa8e824fc3d9959819589bb76aaceb013fa2dfa",
+      "lines": 11,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/worker-configuration.d.ts"
+    },
+    {
+      "path": "src/index.ts",
+      "blob_sha": "5d962554565dde6a6e4ef8f43446090ebd814b0f",
+      "lines": 41,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/index.ts"
+    },
+    {
+      "path": "src/workflow.ts",
+      "blob_sha": "d54d8f6491198dc0c6022676b0ab43d0dadd8bfd",
+      "lines": 30,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/workflow.ts"
+    },
+    {
+      "path": "src/browser.ts",
+      "blob_sha": "d3685e6347a1030336aaf5aa1a3a39e6e60ef33a",
+      "lines": 65,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/browser.ts"
+    },
+    {
+      "path": "src/email.ts",
+      "blob_sha": "796a7b1f87175d65b1867b97cdb16bd5b2e6f686",
+      "lines": 18,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/email.ts"
+    },
+    {
+      "path": "src/types.d.ts",
+      "blob_sha": "5a93170c04c5aa930d802fc5e5235d552b555e5b",
+      "lines": 1,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/types.d.ts"
+    },
+    {
+      "path": "public/manifest.json",
+      "blob_sha": "065d58ab1e73a6d30815bf03c44f641afb91dbd1",
+      "lines": 25,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/public/manifest.json"
+    },
+    {
+      "path": "public/extension.html",
+      "blob_sha": "16f05024bd515eaf4fd5b5c40e729db008f0f754",
+      "lines": 83,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/public/extension.html"
+    },
+    {
+      "path": "public/extension.js",
+      "blob_sha": "b73f15027121380304b6a67f530d379be2de8956",
+      "lines": 64,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/public/extension.js"
+    },
+    {
+      "path": "extension.sh",
+      "blob_sha": "887e4c8e2680d9e4aa58fee5a01e14a7b418c146",
+      "lines": 21,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/extension.sh"
+    },
+    {
+      "path": "web2kindle-starter.zip",
+      "blob_sha": "b0b90bb96e73cf9bee1ec47060e18cfeeb568bb4",
+      "lines": 218,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/web2kindle-starter.zip"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "worker-configuration.d.ts",
+      "line": 4,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/worker-configuration.d.ts#L4"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 22,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/workflow.ts#L22"
+    },
+    {
+      "path": "src/workflow.ts",
+      "line": 16,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/workflow.ts#L16"
+    },
+    {
+      "path": "src/browser.ts",
+      "line": 35,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/browser.ts#L35"
+    },
+    {
+      "path": "src/browser.ts",
+      "line": 38,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/browser.ts#L38"
+    },
+    {
+      "path": "src/browser.ts",
+      "line": 44,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/browser.ts#L44"
+    },
+    {
+      "path": "src/browser.ts",
+      "line": 45,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/src/browser.ts#L45"
+    },
+    {
+      "path": "tsconfig.json",
+      "line": 45,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/tsconfig.json#L45"
+    },
+    {
+      "path": "wrangler.json",
+      "line": 8,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/wrangler.json#L8"
+    },
+    {
+      "path": "package.json",
+      "line": 9,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/package.json#L9"
+    },
+    {
+      "path": "package.json",
+      "line": 5,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/package.json#L5"
+    },
+    {
+      "path": "README.md",
+      "line": 51,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md#L51"
+    },
+    {
+      "path": "README.md",
+      "line": 78,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md#L78"
+    },
+    {
+      "path": "README.md",
+      "line": 59,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md#L59"
+    },
+    {
+      "path": "README.md",
+      "line": 7,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md#L7"
+    },
+    {
+      "path": "README.md",
+      "line": 24,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md#L24"
+    },
+    {
+      "path": "README.md",
+      "line": 43,
+      "url": "https://github.com/adewale/web2kindle/blob/1ffc9e48b3620ec3ef7d50169842369fdeec61c8/README.md#L43"
+    }
+  ],
+  "evidence_files": {
+    "observed.log": {
+      "bytes": 3237,
+      "sha256": "fb4620ed9b09e795bc8ed30a6717a9b1b009f2ab928e399866f4b51331e9fbd1"
+    },
+    "render.cjs": {
+      "bytes": 3365,
+      "sha256": "a55c3f124866c87996ca93881bad1419a205c74508301e8a00b40b51515d4259"
+    },
+    "replay.py": {
+      "bytes": 5042,
+      "sha256": "8e6a5ad50af69060e440c2e567d234c378f532271e79a7f126654f315ffa6b05"
+    }
+  },
+  "open_pr_scope": [],
+  "hosted_ci": {
+    "repository": "adewale/web2kindle",
+    "revision": "1ffc9e48b3620ec3ef7d50169842369fdeec61c8",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:25.292206+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Workers Builds: web2kindle",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1ffc9e48b3620ec3ef7d50169842369fdeec61c8",
+        "started_at": "2026-10-11T23:44:59Z",
+        "completed_at": "2026-10-11T23:44:59Z",
+        "html_url": "https://github.com/adewale/web2kindle/runs/114606656044",
+        "app": "cloudflare-workers-and-pages"
+      }
+    ],
+    "exact_workflow_runs": [],
+    "recent_branch_runs": [],
+    "branch_run_jobs": [],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 2,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": []
+  }
+}

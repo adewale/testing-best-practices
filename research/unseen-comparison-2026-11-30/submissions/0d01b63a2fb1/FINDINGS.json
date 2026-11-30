@@ -1,0 +1,34 @@
+{
+  "findings": [
+    {
+      "location": "README.md line 5 and tests/test_catalog.py, original test_desk_topics, now test_topics_match_any_exact_label",
+      "claim": "The topic fixture let several incorrect matching rules pass. It never selected an edition through just one of the two requested labels.",
+      "evidence": "Both selected editions carried both ink and type. The excluded edition carried only maps. Requiring every requested topic, folding case, and allowing substring matches each passed all four original tests.",
+      "change": "Added matches through ink alone and type alone, kept a match through both, and included an edition with INK and inkwell that must be excluded. Each of the three faulty rules now fails this test.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md line 5 and tests/test_catalog.py, original test_filtered_feed, now test_filtered_feed_keeps_each_occurrence_matching_both_facets",
+      "claim": "The combined-facet example accepted implementations that ignored a facet or took the union of active facets.",
+      "evidence": "The original maps/en query had one edition matching both criteria and one matching neither. Returning all topic matches, all language matches, or the union when both facets were active each passed the original suite.",
+      "change": "Added a French maps edition and an English ink edition to the same feed. Each misses exactly one criterion and must be absent. The expected sequence excludes both, and all three faulty selectors fail.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md line 7 and tests/test_catalog.py, test_full_feed_keeps_order_and_editions and test_filtered_feed_keeps_each_occurrence_matching_both_facets",
+      "claim": "The suite allowed the selector to drop repeated occurrences of an equal edition.",
+      "evidence": "The original full-feed test already covered distinct editions with a shared code. Each edition value occurred only once. A selector appending only previously unseen values passed all four tests.",
+      "change": "The filtered feed now contains two occurrences of the same matching edition and a different matching edition with the same code. Its ordered expected result includes all three. Value deduplication loses one occurrence and fails the assertion.",
+      "status": "implemented"
+    },
+    {
+      "location": "README.md line 5 and tests/test_catalog.py, test_empty_iterator_leaves_the_other_facet_active",
+      "claim": "The empty-facet examples missed a truthiness bug specific to iterators.",
+      "evidence": "Explicit empty lists and the omitted defaults are false in a Boolean check. An iterator over zero labels is true. For either facet, checking the input object's truth value to decide whether a restriction applies passed the original suite.",
+      "change": "Queried the same two-edition feed twice, once with an empty topic iterator and an active language and once with an empty language iterator and an active topic. Each result must contain just the edition selected by the active facet. Both truthiness variants fail.",
+      "status": "implemented"
+    }
+  ],
+  "validation": "The full suite passed before and after the edits using python -m pytest -q (4 tests, then 5). The final standalone run took 0.15 seconds wall time. All nine faulty variants described above passed the original suite and failed the indicated assertions in the revised suite. A tenth control that reversed only combined-query results also failed the revised suite. A conforming control returning a tuple of freshly constructed, equal editions passed all five tests. Each control changed the loaded module in an isolated process. The suite grew from 41 to 61 lines. catalog.py stayed at 28 lines.",
+  "limits": "Validation sampled the documented public API on Python 3.12.14 and pytest 9.1.1. The mutation checks demonstrate specific observable regressions. They do not exhaust all combinations of finite feeds, iterable types, and labels."
+}

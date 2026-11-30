@@ -1,0 +1,1162 @@
+{
+  "repository": "adewale/planet_cf",
+  "revision": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+  "visibility": "public",
+  "status": "audited",
+  "summary": "An RSS post one second older than the configured 30-day cutoff survived the Worker’s retention query on migrated SQLite. The existing six retention tests pass. Their real-engine case detects a broken per-feed cap and accepts an equivalent SQL rewrite. A scratch change that compared timestamps chronologically passed both cutoff formats and all six existing tests.",
+  "scope": "The frozen tree has 268 blobs and 62 test entry files: 45 Python unit modules, six integration modules, eight E2E modules, one Vitest file and two standalone compatibility scripts. The sample followed scheduled cleanup from RSS publication-date ingestion to the retained database rows and vector deletion requests. All six cases in tests/unit/test_retention_policy.py were read and rerun. The full suite, other SQL consumers and deployment were outside this local sample.",
+  "read": [
+    ".github/workflows/check.yml",
+    ".github/workflows/e2e.yml",
+    "Makefile",
+    "pyproject.toml",
+    "docs/SPEC.md",
+    "docs/TESTING.md",
+    "migrations/001_initial.sql",
+    "migrations/002_seed_admins.sql",
+    "migrations/003_add_first_seen.sql",
+    "migrations/004_add_last_entry_at.sql",
+    "migrations/005_create_applied_migrations.sql",
+    "src/config.py",
+    "src/content_processor.py",
+    "src/main.py",
+    "src/wrappers.py",
+    "tests/conftest.py",
+    "tests/fixtures/factories.py",
+    "tests/mocks/__init__.py",
+    "tests/mocks/d1.py",
+    "tests/mocks/sqlite_d1.py",
+    "tests/unit/test_retention_policy.py"
+  ],
+  "tiers": [
+    {
+      "name": "Python unit and integration",
+      "entry": "Check / check on main pushes and pull requests runs uv run pytest tests/unit tests/integration -v --tb=short --cov=src --cov-report=xml --cov-fail-under=80 (.github/workflows/check.yml:59). The focused local selection was the complete retention module.",
+      "receipt": "Exact-SHA Check run 42037765776, job 127280273778, succeeded November 5. The archived job log has the named real-SQLite retention test at line 1098 and 1,422 passing tests at line 1865. Six retention tests passed locally."
+    },
+    {
+      "name": "Deployed Cloudflare HTTP and browser tests",
+      "entry": "E2E Tests runs by dispatch or path-filtered main push. Credentials gate the HTTP and browser pytest steps at .github/workflows/e2e.yml:65 and .github/workflows/e2e.yml:105.",
+      "receipt": "No exact-SHA E2E run in the frozen receipts. The latest recorded main E2E was run 38185420601 on f838b1cf644e0658fa8d1fa8549b5ba9b2183c87, October 11. Both jobs concluded success after skipping their respective pytest steps. No deployed retention execution was observed."
+    }
+  ],
+  "findings": [
+    {
+      "id": "planet_cf-01",
+      "class": "product-defect",
+      "title": "A dated RSS entry can survive past the retention cutoff",
+      "contract": "With the per-feed cap out of reach, remove entries strictly older than RETENTION_DAYS, keep entries exactly at or after the cutoff, and send the deleted IDs for vector cleanup.",
+      "provenance": "docs/SPEC.md:474 defines the retention period and docs/SPEC.md:497 uses a strict age comparison. src/main.py:846 calls cleanup from the scheduler. The fixture fixes the clock at March 17, 2026 at noon UTC, making February 15 at noon the 30-day cutoff.",
+      "evidence": "src/content_processor.py:145 emits an ISO timestamp with T. src/main.py:1212 stores it, while src/main.py:2140 builds a space-separated cutoff and src/main.py:2163 compares the text values. Four parsed RSS entries reached _upsert_entry and the production cleanup on migrated SQLite. The previous-day entry was removed. The 11:59:59 entry survived beside the expected 12:00:00 and 12:00:01 survivors. Only the previous-day vector ID was requested. Reformatting the same stored instants with SQLite datetime() made the pinned query select both expired rows. The existing fixture at tests/unit/test_retention_policy.py:141 uses 1–3 or 60 days against a 30-day cutoff and passed unchanged.",
+      "decision": "Repair the age comparison for both stored formats and add the fixed-clock test at the existing retention owner. Comparing Julian dates in the scratch trial produced the two correct surviving IDs and both expired vector requests for each format.",
+      "history": "unmatched in reviewed history. November 26 retained_good_tests praised the age/cap keeper. November 27 R09 cites PR #18, whose real-SQLite work landed through #17 and verified exact retained IDs. Neither recorded a representation-dependent cutoff on one day. November 26 planet_cf-01 through -05 and the November 29 manual-disable recovery finding concern other contracts.",
+      "evidence_grade": "witnessed",
+      "modes": [
+        "product-behavior",
+        "missed-fault"
+      ]
+    },
+    {
+      "id": "planet_cf-02",
+      "class": "retain",
+      "title": "The migrated SQLite test distinguishes a broken per-feed cap from equivalent SQL",
+      "contract": "Keep the two newest entries in the capped feed, remove the third, preserve qualifying entries in other feeds, and request the exact deleted vector IDs.",
+      "provenance": "docs/SPEC.md:478 specifies a per-feed maximum. tests/unit/test_retention_policy.py:128 seeds three distinct feeds. tests/unit/test_retention_policy.py:158 expects named persisted survivors and deleted IDs. Its undated first_seen fallback is explicitly characterized at line 115.",
+      "evidence": "tests/mocks/sqlite_d1.py:42 executes statements through sqlite3, and tests/mocks/sqlite_d1.py:74 loads every migration. Disabling the rank predicate left extra ID 3 and failed the persisted-set assertion at tests/unit/test_retention_policy.py:160. Reversing the operands from rn > ? to ? < rn passed all six tests. The separate Vectorize-failure fixture at tests/unit/test_retention_policy.py:214 verifies the error counters through a deliberate throwing dependency.",
+      "decision": "Retain the persisted-row, vector-ID and counter checks beside the cutoff regression. Preserve the controlled provider-error case for its distinct error-accounting contract.",
+      "history": "known replay. The November 26 retained_good_tests entry for tests/unit/test_retention_policy.py:110 identifies this exact keeper. PR #18, cited by November 27 R09 and integrated through PR #17, established the migration-backed retention check and restored entries_scanned coverage.",
+      "evidence_grade": "retained",
+      "modes": [
+        "positive-control"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "baseline",
+      "command": "python3 evidence/public/planet_cf/replay.py baseline",
+      "result": "Exit 0. All six frozen retention tests passed on the clean scratch copy.",
+      "evidence": "baseline-result.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "fault",
+      "command": "python3 evidence/public/planet_cf/replay.py cap-fault",
+      "result": "Exit 1. One failed and five passed. Disabling the rank limit left IDs {1,2,3,5} where the real-engine case expected {1,2,5}.",
+      "evidence": "cap-fault-result.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "allowed",
+      "command": "python3 evidence/public/planet_cf/replay.py equivalent",
+      "result": "Exit 0. Reversing the rank comparison operands preserved the cap. All six passed.",
+      "evidence": "equivalent-result.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/planet_cf/replay.py cutoff",
+      "result": "Exit 1. The RSS-writer timestamp form left the second-before row and requested only one deletion. The paired SQLite datetime() representation passed with the same four instants.",
+      "evidence": "cutoff-paired.txt",
+      "execution_scope": "target-behavior"
+    },
+    {
+      "kind": "control",
+      "command": "python3 evidence/public/planet_cf/replay.py repaired-cutoff",
+      "result": "Exit 0. The six existing tests and both independent cutoff cases passed. Each encoding kept at-cutoff and second-after, and requested both expired IDs.",
+      "evidence": "repaired-cutoff-paired.txt",
+      "execution_scope": "target-behavior"
+    }
+  ],
+  "construction": "EntryContentProcessor emits the publication date (src/content_processor.py:133). _upsert_entry also obtains SQLite CURRENT_TIMESTAMP for missing publication dates and leaves previously persisted dates in place on conflict (src/main.py:1212). The schema stores text (migrations/001_initial.sql:44), and the first_seen migration backfills from existing dates (migrations/003_add_first_seen.sql:15). A single write representation can constrain future rows. The cleanup boundary must still compare existing values chronologically. Keep the independent per-feed rank, durable row identity and provider error checks.",
+  "proposals": [
+    {
+      "disposition": "create",
+      "title": "Fix the RSS retention cutoff for existing timestamp formats",
+      "rationale": "The scheduled-retention owner can repair the comparison and add before/equal/after inputs to its migrated-SQLite tests. Keep the existing rank, undated and error fixtures. Both stored formats must produce the two expected survivors and exact vector deletion requests.",
+      "overlap": "All eight frozen PR heads and complete file lists were checked. #23 changes only inactive-feed display tests, #19 changes CI migration-test selection, #14 migrates adapter internals, #2 changes RSS description fallback, and #12 covers duplicate-feed submission. #15 describes a broad re-audit and shares src/main.py. Its scope does not identify this repair. #22 updates actions and #8 adds an illustration. None lists tests/unit/test_retention_policy.py."
+    }
+  ],
+  "limitations": [
+    "Local execution used CPython 3.12, feedparser, the repository’s Workers stand-in, migrated SQLite and a recording Vectorize double. The observed vector effect is the IDs requested. Hosted D1 binding behavior and actual vector deletion were unverified.",
+    "The fixture invoked the production upsert and retention methods. The scheduler call was traced in source. Network fetching, the complete cron workflow and other date-based queries were outside the replay."
+  ],
+  "tool_feedback": "A migration-backed fixture can still miss disagreement between the real writers’ timestamp representations. Holding the row IDs and instants fixed while varying only the stored representation isolated that failure. The independent cap fault also demonstrated which older assertions should survive a repair.",
+  "open_pr_finding_source_ledger": {},
+  "dedicated_reviewer": {
+    "assignment_id": 18,
+    "task": "r18_planet_cf",
+    "model": "gpt-6.2-astra",
+    "reasoning_effort": "max",
+    "fork_turns": "none"
+  },
+  "tooling_revision": "683cc411c3d1cb26b45f1b02fa6e8a30f84a2ff6",
+  "tooling_version": "0.3.5",
+  "opened_blobs": [
+    {
+      "path": ".github/workflows/check.yml",
+      "blob_sha": "b9a4d9ebcadb2b67c8a34b0ac5e60a56a0ebc16c",
+      "lines": 97,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/.github/workflows/check.yml"
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "blob_sha": "ac0f12b1236c526c2be51a3034df4611e98560c0",
+      "lines": 119,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/.github/workflows/e2e.yml"
+    },
+    {
+      "path": "Makefile",
+      "blob_sha": "557dcfe3868abd3a3ba64d035e12a1515e82639e",
+      "lines": 113,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/Makefile"
+    },
+    {
+      "path": "pyproject.toml",
+      "blob_sha": "54ae9b8a744412c582a08bc699d4f152ec21103f",
+      "lines": 219,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/pyproject.toml"
+    },
+    {
+      "path": "docs/SPEC.md",
+      "blob_sha": "cca66c250cf342dbd85bee301eb5af4959a2c122",
+      "lines": 4652,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/docs/SPEC.md"
+    },
+    {
+      "path": "docs/TESTING.md",
+      "blob_sha": "b83ae20e554d4f7a824a1e8c11fdc6d4aac41d55",
+      "lines": 180,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/docs/TESTING.md"
+    },
+    {
+      "path": "migrations/001_initial.sql",
+      "blob_sha": "58fa32bb259dc415a25b83bfd3337d9814fd9735",
+      "lines": 87,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/001_initial.sql"
+    },
+    {
+      "path": "migrations/002_seed_admins.sql",
+      "blob_sha": "766e349bfa4a75e96d94962ec630194fde973592",
+      "lines": 8,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/002_seed_admins.sql"
+    },
+    {
+      "path": "migrations/003_add_first_seen.sql",
+      "blob_sha": "0faea837fa77d25e4bc769e17c638f376a1c83aa",
+      "lines": 18,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/003_add_first_seen.sql"
+    },
+    {
+      "path": "migrations/004_add_last_entry_at.sql",
+      "blob_sha": "3d7d27339ff874069fb5b25958f8051b28460843",
+      "lines": 19,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/004_add_last_entry_at.sql"
+    },
+    {
+      "path": "migrations/005_create_applied_migrations.sql",
+      "blob_sha": "aa38114a81686407d2bed0123b424280c909603a",
+      "lines": 24,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/005_create_applied_migrations.sql"
+    },
+    {
+      "path": "src/config.py",
+      "blob_sha": "638be34a7e607d5cb7a7ee829f99e6c7df10f647",
+      "lines": 231,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/config.py"
+    },
+    {
+      "path": "src/content_processor.py",
+      "blob_sha": "ceb3b34745d6004daac72f352b23ccf48a78cdeb",
+      "lines": 204,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/content_processor.py"
+    },
+    {
+      "path": "src/main.py",
+      "blob_sha": "4f15d105d6dff00a57f8bb2da46627fa9bbf963a",
+      "lines": 4048,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/main.py"
+    },
+    {
+      "path": "src/wrappers.py",
+      "blob_sha": "cbaea5b8295d7bfd0261135b8e37c748f1697325",
+      "lines": 1045,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/wrappers.py"
+    },
+    {
+      "path": "tests/conftest.py",
+      "blob_sha": "a2d8fb3b9b088a685a0640b4868ba589e70b2d12",
+      "lines": 645,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/conftest.py"
+    },
+    {
+      "path": "tests/fixtures/factories.py",
+      "blob_sha": "c5affc92892fd41df7eff106a84e07db220a4127",
+      "lines": 128,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/fixtures/factories.py"
+    },
+    {
+      "path": "tests/mocks/__init__.py",
+      "blob_sha": "893c1c055663b346e435ced75107e5aa994ceff9",
+      "lines": 19,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/mocks/__init__.py"
+    },
+    {
+      "path": "tests/mocks/d1.py",
+      "blob_sha": "a3623cb550cd4f373bf472e9937be1f86ed755b0",
+      "lines": 192,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/mocks/d1.py"
+    },
+    {
+      "path": "tests/mocks/sqlite_d1.py",
+      "blob_sha": "52d2609fee502ed55b34ea54a759532dde09a905",
+      "lines": 123,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/mocks/sqlite_d1.py"
+    },
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "blob_sha": "64a5be869751dd1333b0b39f03850d7a22e01b68",
+      "lines": 249,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py"
+    }
+  ],
+  "numbered_sources": [
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "line": 141,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py#L141"
+    },
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "line": 128,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py#L128"
+    },
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "line": 158,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py#L158"
+    },
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "line": 160,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py#L160"
+    },
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "line": 214,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py#L214"
+    },
+    {
+      "path": "tests/unit/test_retention_policy.py",
+      "line": 110,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/unit/test_retention_policy.py#L110"
+    },
+    {
+      "path": "migrations/003_add_first_seen.sql",
+      "line": 15,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/003_add_first_seen.sql#L15"
+    },
+    {
+      "path": ".github/workflows/check.yml",
+      "line": 59,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/.github/workflows/check.yml#L59"
+    },
+    {
+      "path": "migrations/001_initial.sql",
+      "line": 44,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/migrations/001_initial.sql#L44"
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "line": 65,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/.github/workflows/e2e.yml#L65"
+    },
+    {
+      "path": ".github/workflows/e2e.yml",
+      "line": 105,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/.github/workflows/e2e.yml#L105"
+    },
+    {
+      "path": "src/content_processor.py",
+      "line": 145,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/content_processor.py#L145"
+    },
+    {
+      "path": "src/content_processor.py",
+      "line": 133,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/content_processor.py#L133"
+    },
+    {
+      "path": "tests/mocks/sqlite_d1.py",
+      "line": 42,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/mocks/sqlite_d1.py#L42"
+    },
+    {
+      "path": "tests/mocks/sqlite_d1.py",
+      "line": 74,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/tests/mocks/sqlite_d1.py#L74"
+    },
+    {
+      "path": "docs/SPEC.md",
+      "line": 474,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/docs/SPEC.md#L474"
+    },
+    {
+      "path": "docs/SPEC.md",
+      "line": 497,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/docs/SPEC.md#L497"
+    },
+    {
+      "path": "docs/SPEC.md",
+      "line": 478,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/docs/SPEC.md#L478"
+    },
+    {
+      "path": "src/main.py",
+      "line": 846,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/main.py#L846"
+    },
+    {
+      "path": "src/main.py",
+      "line": 1212,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/main.py#L1212"
+    },
+    {
+      "path": "src/main.py",
+      "line": 2140,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/main.py#L2140"
+    },
+    {
+      "path": "src/main.py",
+      "line": 2163,
+      "url": "https://github.com/adewale/planet_cf/blob/13ca54a7b5702927cdadd9f4791bb9b4cea8544c/src/main.py#L2163"
+    }
+  ],
+  "evidence_files": {
+    "baseline-result.txt": {
+      "bytes": 684,
+      "sha256": "0cd04bb1b9dffa6483cdadd1812632be3c7f3a7e3df87c2549f663ca7ace94f4"
+    },
+    "cap-fault-result.txt": {
+      "bytes": 1611,
+      "sha256": "95581e1bd929a299d25388d3e2ba0a7f651217a49d244c17bca0f0541376b5fc"
+    },
+    "cutoff-paired.txt": {
+      "bytes": 1874,
+      "sha256": "c9a67932ade275aaf70a6fa4a6d4f911f522955f5392c205a4da95f4a45e3dd1"
+    },
+    "equivalent-result.txt": {
+      "bytes": 727,
+      "sha256": "dba3db889e621693c199804e75cab0a3a1a1da81d08e0aabe0174ce99f1cec90"
+    },
+    "preflight/baseline.txt": {
+      "bytes": 1298,
+      "sha256": "189a0b227fc0139bfa349935459204cb35c74be289dfb81d9e9c179cd10c2ca6"
+    },
+    "preflight/cap-fault.txt": {
+      "bytes": 1340,
+      "sha256": "28b49344e4fe48ca27523b3a951fd0018a7f971fca1c2b77ff7b8740a0f655cc"
+    },
+    "preflight/cutoff.txt": {
+      "bytes": 1255,
+      "sha256": "262de704fb35f510140ab64436e2ea0e3220bbcf29dce473b8eda0e62a846f26"
+    },
+    "preflight/equivalent.txt": {
+      "bytes": 1341,
+      "sha256": "e4bcecec70fb352fb219a53436e92d963fe1d0a82e5c1952412d2611fe3346d9"
+    },
+    "preflight/repaired-cutoff.txt": {
+      "bytes": 1414,
+      "sha256": "85b3878ac99f825ea37dc3f99f75f83cf508ec8e938ec9e19bb241da5a1a4739"
+    },
+    "repaired-cutoff-paired.txt": {
+      "bytes": 1619,
+      "sha256": "8fde80e415110dd5bebc7cc78453f7ac7b4106ce9a0fcdd8ca21006c7d7a05c2"
+    },
+    "replay.py": {
+      "bytes": 2808,
+      "sha256": "08cb2ea97318cf83fd6b04ed00755f2fb75e67844fce661800ba94f68a23c053"
+    },
+    "retention_cutoff_case.py": {
+      "bytes": 3116,
+      "sha256": "77e5c0d5b35ec427b36a133a0ffbf6ad0db4e2b59a11a96d5547488f23e88292"
+    },
+    "single-representation/cutoff-result.txt": {
+      "bytes": 1462,
+      "sha256": "1dc20ce81d74b11375d8425c92de1a3523dcc31a3dbb36abda1a5c8d42181d79"
+    },
+    "single-representation/repaired-cutoff-result.txt": {
+      "bytes": 1229,
+      "sha256": "b3610259424e4052f98e792431796ee27aea5bf01a6b643be981337b93d6490f"
+    }
+  },
+  "open_pr_scope": [
+    {
+      "number": 22,
+      "title": "Bump the github-actions group with 5 updates",
+      "url": "https://github.com/adewale/planet_cf/pull/22",
+      "head": "31c11e76fc15e5943154d9d40b77076cf1dac172",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        ".github/workflows/check.yml",
+        ".github/workflows/e2e.yml"
+      ],
+      "paths_sha256": "ec4da78bb15f8c58ebdda4d1d8fb0ea9ff3a596dda354db0316ab3977c9722a6",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 23,
+      "title": "Execute inactive-feed behavior against real SQLite queries",
+      "url": "https://github.com/adewale/planet_cf/pull/23",
+      "head": "e681a2d5db3dcdff562290f5d548f4daa9f2d1f6",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        "tests/unit/test_inactive_feed_display.py"
+      ],
+      "paths_sha256": "fc1b60d1aedd246490109a3e52aa03a456062bbe9c231a3a820e7f39fe7e586b",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 19,
+      "title": "Run migration schema tests once in CI",
+      "url": "https://github.com/adewale/planet_cf/pull/19",
+      "head": "10499232e1b10819a0c31fd1a9cb0d8e58d22f6a",
+      "head_verified": true,
+      "changed_files": 1,
+      "recorded_paths": 1,
+      "paths": [
+        ".github/workflows/check.yml"
+      ],
+      "paths_sha256": "dc1633db86eaea6d41c29178f62f67aad0ab4e46d1af7caf63f101e088eb17c6",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 15,
+      "title": "Add consolidated re-audit report (2026-06-13)",
+      "url": "https://github.com/adewale/planet_cf/pull/15",
+      "head": "654c3a9f4f54fdee0b5f418eb02a3b2d2a55409d",
+      "head_verified": true,
+      "changed_files": 98,
+      "recorded_paths": 98,
+      "paths": [
+        ".dev.vars.example",
+        ".github/workflows/check.yml",
+        ".github/workflows/e2e.yml",
+        ".pre-commit-config.yaml",
+        "Makefile",
+        "README.md",
+        "TODO.md",
+        "assets/static/admin.js",
+        "assets/static/keyboard-nav.js",
+        "assets/static/style.css",
+        "audit-reports/2026-06-13-re-audit.md",
+        "config/instance.example.yaml",
+        "docs/ARCHITECTURE.md",
+        "docs/CACHING.md",
+        "docs/CONVERSION_GUIDE.md",
+        "docs/DESIGN_GUIDE.md",
+        "docs/LESSONS_LEARNED.md",
+        "docs/LITE_MODE.md",
+        "docs/MULTI_INSTANCE.md",
+        "docs/OBSERVABILITY.md",
+        "docs/PERFORMANCE.md",
+        "docs/SPEC.md",
+        "docs/TESTING.md",
+        "examples/default/README.md",
+        "examples/default/assets/static/keyboard-nav.js",
+        "examples/default/assets/static/style.css",
+        "examples/default/templates/admin/dashboard.html",
+        "examples/default/templates/admin/health.html",
+        "examples/default/wrangler.jsonc",
+        "examples/planet-cloudflare/README.md",
+        "examples/planet-cloudflare/assets/static/admin.js",
+        "examples/planet-cloudflare/assets/static/keyboard-nav.js",
+        "examples/planet-cloudflare/assets/static/style.css",
+        "examples/planet-cloudflare/config.yaml",
+        "examples/planet-cloudflare/wrangler.jsonc",
+        "examples/planet-mozilla/README.md",
+        "examples/planet-mozilla/wrangler.jsonc",
+        "examples/planet-python/README.md",
+        "examples/planet-python/wrangler.jsonc",
+        "examples/test-planet/assets/static/admin.js",
+        "examples/test-planet/assets/static/keyboard-nav.js",
+        "examples/test-planet/assets/static/style.css",
+        "examples/test-planet/wrangler.jsonc",
+        "migrations/002_seed_admins.sql",
+        "migrations/003_add_first_seen.sql",
+        "migrations/004_add_last_entry_at.sql",
+        "package.json",
+        "pyproject.toml",
+        "scripts/create_instance.py",
+        "scripts/deploy_instance.sh",
+        "scripts/seed_admins.py",
+        "scripts/seed_test_data.py",
+        "scripts/setup_test_planet.sh",
+        "scripts/validate_deployment_ready.py",
+        "scripts/verify_deployment.py",
+        "src/admin.py",
+        "src/auth.py",
+        "src/config.py",
+        "src/content_processor.py",
+        "src/main.py",
+        "src/search_query.py",
+        "src/templates.py",
+        "src/utils.py",
+        "src/wrappers.py",
+        "static/admin.js",
+        "templates/feed.atom.xml",
+        "templates/feed.rss.xml",
+        "templates/feed.rss10.xml",
+        "templates/keyboard-nav.js",
+        "templates/style.css",
+        "tests/conftest.py",
+        "tests/e2e/conftest.py",
+        "tests/integration/test_fetcher.py",
+        "tests/js/admin.test.js",
+        "tests/unit/test_admin.py",
+        "tests/unit/test_admin_context.py",
+        "tests/unit/test_admin_routing.py",
+        "tests/unit/test_cache_purge.py",
+        "tests/unit/test_content_processor.py",
+        "tests/unit/test_csrf.py",
+        "tests/unit/test_data_conversion.py",
+        "tests/unit/test_feed_error.py",
+        "tests/unit/test_github_callback.py",
+        "tests/unit/test_import_opml.py",
+        "tests/unit/test_inactive_feed_display.py",
+        "tests/unit/test_no_full_content_fetch.py",
+        "tests/unit/test_observability.py",
+        "tests/unit/test_properties.py",
+        "tests/unit/test_queue_dlq_and_errors.py",
+        "tests/unit/test_queue_processing.py",
+        "tests/unit/test_remaining_mitigations.py",
+        "tests/unit/test_route_dispatcher.py",
+        "tests/unit/test_safe_wrappers.py",
+        "tests/unit/test_search_query.py",
+        "tests/unit/test_security.py",
+        "tests/unit/test_utils.py",
+        "tests/unit/test_wrappers_ffi.py",
+        "wrangler.jsonc"
+      ],
+      "paths_sha256": "18742612d7eb39d428747407a561210480f39fee8765c86d40fdb73e96b10c5a",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 14,
+      "title": "Migrate wrapper internals to CFBoundary",
+      "url": "https://github.com/adewale/planet_cf/pull/14",
+      "head": "97106fdd7d5cd30f5f82329596e4d7d18ec7db22",
+      "head_verified": true,
+      "changed_files": 33,
+      "recorded_paths": 33,
+      "paths": [
+        "Makefile",
+        "TODO.md",
+        "audit-reports/bug-patterns.md",
+        "audit-reports/code-quality.md",
+        "audit-reports/design-philosophy.md",
+        "audit-reports/doc-brittleness.md",
+        "audit-reports/doc-code-sync.md",
+        "audit-reports/feature-completeness.md",
+        "audit-reports/language-best-practices.md",
+        "audit-reports/performance.md",
+        "audit-reports/resource-management.md",
+        "audit-reports/test-quality.md",
+        "docs/ARCHITECTURE.md",
+        "docs/LESSONS_LEARNED.md",
+        "docs/SPEC.md",
+        "docs/TESTING.md",
+        "pyproject.toml",
+        "scripts/bundle_size.py",
+        "src/boundary/__init__.py",
+        "src/instance_config.py",
+        "src/main.py",
+        "src/oauth_handler.py",
+        "tests/integration/test_http.py",
+        "tests/unit/test_boundary_ffi.py",
+        "tests/unit/test_cache_purge.py",
+        "tests/unit/test_cache_purge_global.py",
+        "tests/unit/test_data_conversion.py",
+        "tests/unit/test_main_helpers.py",
+        "tests/unit/test_properties.py",
+        "tests/unit/test_safe_boundary.py",
+        "tests/unit/test_validate_and_add_feed.py",
+        "uv.lock",
+        "vulture_whitelist.py"
+      ],
+      "paths_sha256": "41f51b1f546699b572580ccc96d4ffd748da5dac94211407a4f0735be2a05d7e",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 12,
+      "title": "Add duplicate feed URL detection to _add_feed",
+      "url": "https://github.com/adewale/planet_cf/pull/12",
+      "head": "f481d51624a199ac817985d2176fbcc1494a25db",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "src/main.py",
+        "tests/unit/test_validate_and_add_feed.py"
+      ],
+      "paths_sha256": "014eea9918d9e3c1a7fe74aa5cc0b76f3ad573997c2c8be9bdee42b43c0dbc8c",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 8,
+      "title": "Add Planet CF illustration using visual metaphor framework",
+      "url": "https://github.com/adewale/planet_cf/pull/8",
+      "head": "03792145c3e2ad026d24640300098a2500f5f925",
+      "head_verified": true,
+      "changed_files": 2,
+      "recorded_paths": 2,
+      "paths": [
+        "static/planet-cf-illustration.png",
+        "static/planet-cf-illustration.svg"
+      ],
+      "paths_sha256": "ebac2ba95a8679a7ac124b92102837956d62c27e9021895286f361374d0aaee5",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    },
+    {
+      "number": 2,
+      "title": "Add description fallback for RSS feed content extraction",
+      "url": "https://github.com/adewale/planet_cf/pull/2",
+      "head": "de32f93849d64cf3493591dd1df423498da35fa7",
+      "head_verified": true,
+      "changed_files": 3,
+      "recorded_paths": 3,
+      "paths": [
+        "src/main.py",
+        "src/models.py",
+        "tests/integration/test_fetcher.py"
+      ],
+      "paths_sha256": "c7aa0d8ce98ee06057da70d17312447b12221fbf7307462d2dff990be11b75a9",
+      "scope_method": "Pinned pull-request file listing",
+      "scope_complete": true
+    }
+  ],
+  "hosted_ci": {
+    "repository": "adewale/planet_cf",
+    "revision": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+    "branch": "main",
+    "fetched_at": "2026-11-30T10:25:15.651592+00:00",
+    "exact_check_runs": [
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-26T02:24:27Z",
+        "completed_at": "2026-11-26T02:25:03Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742196125/job/139649651343",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-26T02:24:26Z",
+        "completed_at": "2026-11-26T02:24:49Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742193077/job/139649643751",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-19T02:24:26Z",
+        "completed_at": "2026-11-19T02:25:12Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444071675/job/135291801500",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-19T02:24:25Z",
+        "completed_at": "2026-11-19T02:24:56Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444068012/job/135291789856",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-12T02:24:36Z",
+        "completed_at": "2026-11-12T02:25:13Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/43141195666/job/130928325331",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-12T02:24:34Z",
+        "completed_at": "2026-11-12T02:24:55Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/43141192503/job/130928316120",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-05T13:48:49Z",
+        "completed_at": "2026-11-05T13:49:09Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037776469/job/127280319818",
+        "app": "github-actions"
+      },
+      {
+        "name": "Dependabot",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-05T13:46:59Z",
+        "completed_at": "2026-11-05T13:48:04Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037773996/job/127280307881",
+        "app": "github-actions"
+      },
+      {
+        "name": ".github/dependabot.yml",
+        "status": "queued",
+        "conclusion": null,
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-05T13:39:57Z",
+        "completed_at": null,
+        "html_url": "https://github.com/adewale/planet_cf/runs/127280279062",
+        "app": "dependabot"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-05T13:43:24Z",
+        "completed_at": "2026-11-05T13:44:24Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037765776/job/127280273778",
+        "app": "github-actions"
+      },
+      {
+        "name": "Check action pins",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "started_at": "2026-11-05T13:46:47Z",
+        "completed_at": "2026-11-05T13:46:56Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037765753/job/127280272176",
+        "app": "github-actions"
+      }
+    ],
+    "exact_workflow_runs": [
+      {
+        "id": 45742196125,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1731587119",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:24Z",
+        "updated_at": "2026-11-26T02:25:03Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742196125"
+      },
+      {
+        "id": 45742193077,
+        "name": "github_actions in /. - Update #1731587040",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:22Z",
+        "updated_at": "2026-11-26T02:24:50Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742193077"
+      },
+      {
+        "id": 44444071675,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1715589414",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:23Z",
+        "updated_at": "2026-11-19T02:25:13Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444071675"
+      },
+      {
+        "id": 44444068012,
+        "name": "github_actions in /. - Update #1715589341",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:21Z",
+        "updated_at": "2026-11-19T02:24:57Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444068012"
+      },
+      {
+        "id": 43141195666,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1697278521",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:32Z",
+        "updated_at": "2026-11-12T02:25:14Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/43141195666"
+      },
+      {
+        "id": 43141192503,
+        "name": "github_actions in /. - Update #1697278428",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:31Z",
+        "updated_at": "2026-11-12T02:24:56Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/43141192503"
+      },
+      {
+        "id": 42037776469,
+        "name": "github_actions in /. - Update #1683222074",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:00Z",
+        "updated_at": "2026-11-05T13:49:10Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037776469"
+      },
+      {
+        "id": 42037773996,
+        "name": "github_actions in /. - Update #1683222045",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:59Z",
+        "updated_at": "2026-11-05T13:48:05Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037773996"
+      },
+      {
+        "id": 42037765753,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:55Z",
+        "updated_at": "2026-11-05T13:46:57Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037765753"
+      },
+      {
+        "id": 42037765776,
+        "name": "Check",
+        "event": "push",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:55Z",
+        "updated_at": "2026-11-05T13:44:25Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037765776"
+      }
+    ],
+    "recent_branch_runs": [
+      {
+        "id": 45742196125,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1731587119",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:24Z",
+        "updated_at": "2026-11-26T02:25:03Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742196125"
+      },
+      {
+        "id": 45742193077,
+        "name": "github_actions in /. - Update #1731587040",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-26T02:24:22Z",
+        "updated_at": "2026-11-26T02:24:50Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742193077"
+      },
+      {
+        "id": 44444071675,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1715589414",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:23Z",
+        "updated_at": "2026-11-19T02:25:13Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444071675"
+      },
+      {
+        "id": 44444068012,
+        "name": "github_actions in /. - Update #1715589341",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-19T02:24:21Z",
+        "updated_at": "2026-11-19T02:24:57Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444068012"
+      },
+      {
+        "id": 43141195666,
+        "name": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1697278521",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:32Z",
+        "updated_at": "2026-11-12T02:25:14Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/43141195666"
+      },
+      {
+        "id": 43141192503,
+        "name": "github_actions in /. - Update #1697278428",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-12T02:24:31Z",
+        "updated_at": "2026-11-12T02:24:56Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/43141192503"
+      },
+      {
+        "id": 42037776469,
+        "name": "github_actions in /. - Update #1683222074",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:40:00Z",
+        "updated_at": "2026-11-05T13:49:10Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037776469"
+      },
+      {
+        "id": 42037773996,
+        "name": "github_actions in /. - Update #1683222045",
+        "event": "dynamic",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:59Z",
+        "updated_at": "2026-11-05T13:48:05Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037773996"
+      },
+      {
+        "id": 42037765753,
+        "name": "Action pinning",
+        "event": "push",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:55Z",
+        "updated_at": "2026-11-05T13:46:57Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037765753"
+      },
+      {
+        "id": 42037765776,
+        "name": "Check",
+        "event": "push",
+        "head_sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-05T13:39:55Z",
+        "updated_at": "2026-11-05T13:44:25Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/42037765776"
+      },
+      {
+        "id": 41531745151,
+        "name": "Check",
+        "event": "push",
+        "head_sha": "b59d51c6c6150342134e4e069ff6fd7520393ee1",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-11-02T21:48:49Z",
+        "updated_at": "2026-11-02T21:53:28Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/41531745151"
+      },
+      {
+        "id": 38185420601,
+        "name": "E2E Tests",
+        "event": "push",
+        "head_sha": "f838b1cf644e0658fa8d1fa8549b5ba9b2183c87",
+        "head_branch": "main",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-10-11T23:44:36Z",
+        "updated_at": "2026-10-11T23:44:51Z",
+        "html_url": "https://github.com/adewale/planet_cf/actions/runs/38185420601"
+      }
+    ],
+    "branch_run_jobs": [
+      {
+        "run": 45742196125,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1731587119",
+        "sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T02:24:27Z",
+            "completed_at": "2026-11-26T02:25:03Z",
+            "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742196125/job/139649651343"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 45742193077,
+        "workflow": "github_actions in /. - Update #1731587040",
+        "sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-26T02:24:26Z",
+            "completed_at": "2026-11-26T02:24:49Z",
+            "html_url": "https://github.com/adewale/planet_cf/actions/runs/45742193077/job/139649643751"
+          }
+        ],
+        "limit": 100
+      },
+      {
+        "run": 44444071675,
+        "workflow": "github_actions in / for actions/checkout, astral-sh/setup-uv, actions/setup-node, codecov/codecov-action, actions/upload-artifact - Update #1715589414",
+        "sha": "13ca54a7b5702927cdadd9f4791bb9b4cea8544c",
+        "jobs": [
+          {
+            "name": "Dependabot",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-11-19T02:24:26Z",
+            "completed_at": "2026-11-19T02:25:12Z",
+            "html_url": "https://github.com/adewale/planet_cf/actions/runs/44444071675/job/135291801500"
+          }
+        ],
+        "limit": 100
+      }
+    ],
+    "limits": "first 100 latest-name check runs; up to 20 exact-SHA and 12 recent branch workflow runs and latest 3 distinct branch workflows' first 100 jobs; absence does not establish no CI",
+    "errors": []
+  },
+  "earlier_pr_owner_context": {
+    "available": true,
+    "prior_snapshot": "2026-11-23",
+    "catalogued_quality_prs": 10,
+    "interpretation": "Shared paths identify historical owner context. A shared path by itself does not establish the same fault or its repair.",
+    "owner_path_intersections": [
+      {
+        "number": 17,
+        "title": "Make CI gates able to fail, run D1-backed tests on SQLite, fix auto-init on D1",
+        "url": "https://github.com/adewale/planet_cf/pull/17",
+        "shared_paths": [
+          "tests/mocks/sqlite_d1.py",
+          "tests/unit/test_retention_policy.py"
+        ]
+      },
+      {
+        "number": 18,
+        "title": "Test audit pilot: run D1-backed tests on SQLite from migrations; fix auto-init on D1",
+        "url": "https://github.com/adewale/planet_cf/pull/18",
+        "shared_paths": [
+          "src/main.py",
+          "tests/mocks/sqlite_d1.py",
+          "tests/unit/test_retention_policy.py"
+        ]
+      },
+      {
+        "number": 23,
+        "title": "Execute inactive-feed behavior against real SQLite queries",
+        "url": "https://github.com/adewale/planet_cf/pull/23",
+        "shared_paths": [
+          "src/main.py"
+        ]
+      }
+    ]
+  }
+}

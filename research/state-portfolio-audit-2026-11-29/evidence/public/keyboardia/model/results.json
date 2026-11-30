@@ -1,0 +1,135 @@
+[
+  {
+    "check": "current-invariant",
+    "exit": 12,
+    "engine": {
+      "status": "invariant",
+      "name": "SameSession",
+      "generated": 11,
+      "distinct": 10,
+      "queue": 2,
+      "depth": 5
+    }
+  },
+  {
+    "check": "owner-scoped-invariant",
+    "exit": 0,
+    "engine": {
+      "status": "ok",
+      "generated": 35,
+      "distinct": 22,
+      "queue": 0,
+      "depth": 11
+    }
+  },
+  {
+    "check": "current-trace-A",
+    "exit": 0,
+    "engine": {
+      "status": "conforms",
+      "observations": 5,
+      "ignored": 0,
+      "matched": 5,
+      "candidates": 1
+    }
+  },
+  {
+    "check": "current-trace-B",
+    "exit": 0,
+    "engine": {
+      "status": "conforms",
+      "observations": 5,
+      "ignored": 0,
+      "matched": 5,
+      "candidates": 1
+    }
+  },
+  {
+    "check": "owner-scoped-trace-A",
+    "exit": 0,
+    "engine": {
+      "status": "conforms",
+      "observations": 5,
+      "ignored": 0,
+      "matched": 5,
+      "candidates": 1
+    }
+  },
+  {
+    "check": "owner-scoped-trace-B",
+    "exit": 20,
+    "engine": {
+      "status": "mismatch",
+      "message": "Switch can happen here, but it does not produce the observed values.",
+      "line": 4,
+      "observations": 5,
+      "ignored": 0,
+      "matched": 3,
+      "candidates": 1,
+      "failed": {
+        "index": 4,
+        "line": 4,
+        "observation": {
+          "action": "Switch",
+          "state": {
+            "phase": "awaiting",
+            "session": "B",
+            "pending": "A",
+            "sentFrom": "none",
+            "sentTo": "none"
+          }
+        }
+      },
+      "lastMatched": {
+        "index": 3,
+        "line": 3,
+        "candidates": 1
+      },
+      "before": [
+        {
+          "phase": "offline",
+          "session": "A",
+          "pending": "A",
+          "sentFrom": "none",
+          "sentTo": "none"
+        }
+      ],
+      "nearest": [
+        {
+          "action": "Switch",
+          "differs": [
+            {
+              "var": "pending",
+              "observed": "A",
+              "expected": "none"
+            }
+          ]
+        }
+      ],
+      "enabled": [
+        {
+          "action": "Retry",
+          "produces": {
+            "phase": "awaiting",
+            "session": "A",
+            "pending": "A",
+            "sentFrom": "none",
+            "sentTo": "none"
+          },
+          "matchesState": false
+        },
+        {
+          "action": "Switch",
+          "produces": {
+            "phase": "awaiting",
+            "session": "B",
+            "pending": "none",
+            "sentFrom": "none",
+            "sentTo": "none"
+          },
+          "matchesState": false
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,39 @@
+variant=preview
+/tmp/test-audit-toolchain/go/bin/go test -mod=readonly -count=1 -v -run ^TestOPML ./cmd/rp
+=== RUN   TestOPMLRoundTrip
+--- PASS: TestOPMLRoundTrip (0.01s)
+=== RUN   TestOPMLImportRealWorldFile
+    opml_integration_test.go:205: Should contain feed from news.ycombinator.com
+    opml_integration_test.go:205: Should contain feed from arstechnica.com
+    opml_integration_test.go:205: Should contain feed from alistapart.com
+--- FAIL: TestOPMLImportRealWorldFile (0.01s)
+=== RUN   TestOPMLImportDryRun
+--- PASS: TestOPMLImportDryRun (0.01s)
+=== RUN   TestOPMLImportDuplicateDetection
+    opml_integration_test.go:342: Should add 1 feed, got output: DRY RUN: Importing feeds from /tmp/TestOPMLImportDuplicateDetection2222688511/001/test.opml...
+        
+        Found 2 feeds in OPML file
+        
+          [1/2] Would skip: https://example.com/feed (already exists)
+          [2/2] Would add: https://example.org/feed (New Feed)
+        
+        DRY RUN: Would import 1/2 feeds (1 duplicates skipped)
+    opml_integration_test.go:346: Should skip 1 duplicate, got output: DRY RUN: Importing feeds from /tmp/TestOPMLImportDuplicateDetection2222688511/001/test.opml...
+        
+        Found 2 feeds in OPML file
+        
+          [1/2] Would skip: https://example.com/feed (already exists)
+          [2/2] Would add: https://example.org/feed (New Feed)
+        
+        DRY RUN: Would import 1/2 feeds (1 duplicates skipped)
+--- FAIL: TestOPMLImportDuplicateDetection (0.01s)
+=== RUN   TestOPMLRFC822DateHandling
+=== PAUSE TestOPMLRFC822DateHandling
+=== RUN   TestOPMLExportToStdout
+--- PASS: TestOPMLExportToStdout (0.01s)
+=== CONT  TestOPMLRFC822DateHandling
+--- PASS: TestOPMLRFC822DateHandling (0.00s)
+FAIL
+FAIL	github.com/adewale/rogue_planet/cmd/rp	0.048s
+FAIL
+exit=1

@@ -1,0 +1,84 @@
+{
+  "revision": "3033f9b9425fe82e60484b877a9ac8c4b3107612",
+  "node": "v24.22.3",
+  "runs": [
+    {
+      "exit": 0,
+      "output": {
+        "scenario": "control",
+        "firstDeliveryAfterMinutes": 5,
+        "firstRead": {
+          "operation": "succeeded",
+          "resultHasCheckoutLink": true,
+          "order": "awaiting_payment",
+          "viewHasCheckoutLink": true,
+          "viewSaysExpired": false,
+          "paymentRecorded": false,
+          "secondsLeft": 3300,
+          "job": "done",
+          "attempts": 0,
+          "error": null
+        },
+        "pay": {
+          "ok": true
+        },
+        "recordedPayment": true
+      }
+    },
+    {
+      "exit": 1,
+      "output": {
+        "scenario": "late-link",
+        "firstDeliveryAfterMinutes": 61,
+        "firstRead": {
+          "operation": "succeeded",
+          "resultHasCheckoutLink": true,
+          "order": "awaiting_payment",
+          "viewHasCheckoutLink": true,
+          "viewSaysExpired": true,
+          "paymentRecorded": false,
+          "secondsLeft": -60,
+          "job": "done",
+          "attempts": 0,
+          "error": null
+        },
+        "pay": {
+          "httpStatus": 409,
+          "code": "checkout_expired"
+        },
+        "recordedPayment": false
+      }
+    },
+    {
+      "exit": 1,
+      "output": {
+        "scenario": "terminal-retry",
+        "firstDeliveryAfterMinutes": 1441,
+        "firstRead": {
+          "operation": "failed",
+          "resultHasCheckoutLink": false,
+          "order": "awaiting_payment",
+          "viewHasCheckoutLink": false,
+          "viewSaysExpired": false,
+          "paymentRecorded": false,
+          "secondsLeft": null,
+          "job": "pending",
+          "attempts": 1,
+          "error": "Checkout creation needs operator review."
+        },
+        "nextDueRead": {
+          "operation": "failed",
+          "resultHasCheckoutLink": false,
+          "order": "awaiting_payment",
+          "viewHasCheckoutLink": false,
+          "viewSaysExpired": false,
+          "paymentRecorded": false,
+          "secondsLeft": null,
+          "job": "pending",
+          "attempts": 2,
+          "error": "Checkout creation needs operator review."
+        }
+      }
+    }
+  ]
+}
